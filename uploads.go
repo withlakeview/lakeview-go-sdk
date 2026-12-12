@@ -44,6 +44,16 @@ type UploadResult struct {
 	Video *Video
 }
 
+// check refuses options the finalize request could not carry, before the
+// file is sent to storage and not after.
+func (o UploadOptions) check() error {
+	if o.FolderID == "" {
+		return nil
+	}
+	_, err := numericID(o.FolderID).MarshalJSON()
+	return err
+}
+
 var videoContentTypes = map[string]string{
 	".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".qt": "video/quicktime",
 	".mkv": "video/x-matroska", ".ts": "video/mp2t",
@@ -55,6 +65,9 @@ var audioContentTypes = map[string]string{".aac": "audio/aac", ".mp3": "audio/mp
 // the file to storage one part at a time and finalizes the session.
 func (s *UploadsService) Start(ctx context.Context, filePath string, options UploadOptions) (*UploadResult, error) {
 	ctx = traced(ctx)
+	if err := options.check(); err != nil {
+		return nil, err
+	}
 	params, err := sessionParams(filePath, options.ContentType)
 	if err != nil {
 		return nil, err
@@ -71,6 +84,9 @@ func (s *UploadsService) Start(ctx context.Context, filePath string, options Upl
 // was started for.
 func (s *UploadsService) Resume(ctx context.Context, uploadSessionID, filePath string, options UploadOptions) (*UploadResult, error) {
 	ctx = traced(ctx)
+	if err := options.check(); err != nil {
+		return nil, err
+	}
 	if _, err := fileSize(filePath); err != nil {
 		return nil, err
 	}

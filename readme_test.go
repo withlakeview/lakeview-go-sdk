@@ -84,3 +84,21 @@ func snippet(ctx context.Context, ` + client + ` *lakeview.Client, videoID, scre
 		t.Fatalf("the README's snippets do not build:\n%s", output)
 	}
 }
+
+// The API token's variable has one name in every Lakeview SDK, so a user
+// who moves between them sets it once.
+func TestTheTokenVariableHasOneName(t *testing.T) {
+	named := regexp.MustCompile(`LAKEVIEW_[A-Z_]*TOKEN[A-Z_]*`)
+	found := 0
+	for _, file := range []string{"README.md", "AGENTS.md", "CHANGELOG.md", "client.go"} {
+		for _, name := range named.FindAllString(string(readFile(t, file)), -1) {
+			found++
+			if name != "LAKEVIEW_API_TOKEN" {
+				t.Errorf("%s names the token's variable %s, want LAKEVIEW_API_TOKEN", file, name)
+			}
+		}
+	}
+	if found == 0 {
+		t.Error("no file names the token's variable, so nothing was checked")
+	}
+}

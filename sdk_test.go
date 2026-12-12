@@ -1023,3 +1023,40 @@ func TestAListAnswerThatIsNoListIsAMissingField(t *testing.T) {
 		}
 	}
 }
+
+func TestAFolderIDThatIsNoNumberStopsAnUploadBeforeItStarts(t *testing.T) {
+	var r requests
+	client, ctx := r.client(), context.Background()
+	file := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(file, []byte("video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	options := UploadOptions{FolderID: "fld_12"}
+	_, start := client.Uploads.Start(ctx, file, options)
+	_, resume := client.Uploads.Resume(ctx, "up-1", file, options)
+	for call, err := range map[string]error{"Start": start, "Resume": resume} {
+		var invalid *InvalidArgumentError
+		if !errors.As(err, &invalid) {
+			t.Errorf("Uploads.%s: want an invalid argument error, got %v", call, err)
+		}
+	}
+	if r.sent != 0 {
+		t.Fatalf("%d requests were sent for an upload that could never be finalized", r.sent)
+	}
+	if _, err := client.Uploads.Start(ctx, file, UploadOptions{FolderID: "12"}); !errors.Is(err, ErrServerError) || r.sent != 1 {
+		t.Errorf("a Folder's id must let the upload start: %v after %d requests", err, r.sent)
+	}
+}
+
+func TestAnErrorEntryWithAnOddSourceKeepsItsCode(t *testing.T) {
+	body := `{"errors":[{"status":"429","code":"rate_limited","title":"Slow down","source":[],"meta":{"retryable":false,"retry_after_seconds":30,"category":"rate_limit"}}]}`
+	client := testClient(func(*http.Request) (*http.Response, error) { return answer(429, nil, body), nil })
+	_, err := client.Videos.Get(context.Background(), "vid-1", VideosGetParams{})
+	var apiError *APIError
+	if !errors.As(err, &apiError) || !errors.Is(err, ErrRateLimited) || apiError.RetryAfterSeconds == nil || *apiError.RetryAfterSeconds != 30 {
+		t.Fatalf("want a rate limit error with its wait, got %+v", err)
+	}
+	if len(apiError.Errors) != 1 || apiError.Errors[0].Code != "rate_limited" || apiError.Errors[0].Pointer != "" {
+		t.Errorf("Errors = %+v", apiError.Errors)
+	}
+}

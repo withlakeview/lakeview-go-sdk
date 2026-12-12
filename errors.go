@@ -151,11 +151,10 @@ func apiErrorFrom(status int, header http.Header, body []byte) *APIError {
 			Code   *string `json:"code"`
 			Title  *string `json:"title"`
 			Detail *string `json:"detail"`
-			Source struct {
-				Pointer   *string `json:"pointer"`
-				Parameter *string `json:"parameter"`
-			} `json:"source"`
-			Meta struct {
+			// Read on its own below: a source of an unexpected shape must
+			// not cost the entry its code and its retry rule.
+			Source json.RawMessage `json:"source"`
+			Meta   struct {
 				Retryable         any     `json:"retryable"`
 				RetryAfterSeconds any     `json:"retry_after_seconds"`
 				Remediation       *string `json:"remediation"`
@@ -177,9 +176,16 @@ func apiErrorFrom(status int, header http.Header, body []byte) *APIError {
 	e := &APIError{Kind: ErrUnknown, Status: status, Retryable: status == 429 || status >= 500}
 	var hint any
 	for _, entry := range document.Errors {
+		var source struct {
+			Pointer   *string `json:"pointer"`
+			Parameter *string `json:"parameter"`
+		}
+		if len(entry.Source) > 0 && json.Unmarshal(entry.Source, &source) != nil {
+			source.Pointer, source.Parameter = nil, nil
+		}
 		e.Errors = append(e.Errors, APIErrorEntry{
 			Code: text(entry.Code), Title: text(entry.Title), Detail: text(entry.Detail),
-			Pointer: text(entry.Source.Pointer), Parameter: text(entry.Source.Parameter),
+			Pointer: text(source.Pointer), Parameter: text(source.Parameter),
 		})
 	}
 	if len(document.Errors) > 0 {
