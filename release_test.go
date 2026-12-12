@@ -40,8 +40,17 @@ func newReleaseRepo(t *testing.T, changelogHeading string) *releaseRepo {
 	write(filepath.Join(r.dir, "scripts", "check.sh"), "echo checks passed\n", 0o755)
 	write(filepath.Join(r.dir, "CHANGELOG.md"), "# Changelog\n\n"+changelogHeading+"\n\n- Everything.\n", 0o644)
 	write(filepath.Join(r.dir, "client.go"), "package lakeview\n\nconst Version = \"0.1.0\"\n", 0o644)
-	// The user's own git settings, such as signed tags or hooks, stay out.
-	r.env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
+	// The user's own git settings, such as signed tags or hooks, stay out. So
+	// does every GIT_ variable: a pre-push hook run from a worktree sets
+	// GIT_DIR, and with it each git call here would commit into the real
+	// repository instead of the scratch one.
+	var env []string
+	for _, variable := range os.Environ() {
+		if !strings.HasPrefix(variable, "GIT_") {
+			env = append(env, variable)
+		}
+	}
+	r.env = append(env, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.test", "GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.test")
 
