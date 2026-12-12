@@ -14,9 +14,11 @@ const TraceIDHeader = "X-Trace-Id"
 type traceKey struct{}
 
 // WithTraceID returns a context whose calls send traceID as the X-Trace-Id
-// header, so your own logs and Lakeview's can be matched. Without one, or
-// with a blank one, each call gets a fresh ULID; every request and every try
-// of one call carries the same id. Read it back from [APIError.TraceID].
+// header, so your own logs and Lakeview's can be matched. The id must be a
+// ULID: Lakeview replaces any other value with an id of its own. Without one,
+// or with a blank one, each call gets a fresh ULID; every request and every
+// try of one call carries the same id. Read it back from [APIError.TraceID].
+// Uploads to and downloads from storage never carry it.
 func WithTraceID(ctx context.Context, traceID string) context.Context {
 	return context.WithValue(ctx, traceKey{}, traceID)
 }

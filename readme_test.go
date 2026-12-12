@@ -34,6 +34,12 @@ func TestReadmeSnippetsCompile(t *testing.T) {
 		if !strings.HasPrefix(source, "package ") {
 			// A fragment becomes the body of a function that has what the
 			// README's prose assumes: a context, a client and some ids.
+			client, unused := "client", ""
+			if strings.Contains(source, "client := ") {
+				// The fragment makes the client itself, to replace the quick
+				// start's. Nothing after it reads the client, which Go refuses.
+				client, unused = "_", "\t_ = client\n"
+			}
 			source = `package main
 
 import (
@@ -57,8 +63,8 @@ var (
 
 func main() {}
 
-func snippet(ctx context.Context, client *lakeview.Client, videoID, folderID, screeningID string) error {
-` + source + `
+func snippet(ctx context.Context, ` + client + ` *lakeview.Client, videoID, screeningID string) error {
+` + source + unused + `
 	return nil
 }
 `
