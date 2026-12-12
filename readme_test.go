@@ -57,7 +57,7 @@ var (
 
 func main() {}
 
-func snippet(ctx context.Context, client *lakeview.Client, videoID, screeningID string) error {
+func snippet(ctx context.Context, client *lakeview.Client, videoID, folderID, screeningID string) error {
 ` + source + `
 	return nil
 }

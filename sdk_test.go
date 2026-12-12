@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -129,20 +130,20 @@ func TestAnAPIErrorCarriesTheTraceID(t *testing.T) {
 	client := testClient(func(r *http.Request) (*http.Response, error) { return answer(404, header, notFound), nil })
 	ctx := WithTraceID(context.Background(), "sent-by-me")
 
-	_, err := client.Videos.Get(ctx, "vid-1")
+	_, err := client.Videos.Get(ctx, "vid-1", VideosGetParams{})
 	var apiError *APIError
 	if !errors.As(err, &apiError) || apiError.TraceID != "from-the-server" || !strings.Contains(err.Error(), "from-the-server") {
 		t.Errorf("want the server's trace id on the error and in its message, got %v", err)
 	}
 
 	delete(header, TraceIDHeader)
-	_, err = client.Videos.Get(ctx, "vid-1")
+	_, err = client.Videos.Get(ctx, "vid-1", VideosGetParams{})
 	if !errors.As(err, &apiError) || apiError.TraceID != "sent-by-me" {
 		t.Errorf("without the header the error must carry the id that was sent, got %v", err)
 	}
 
 	client = testClient(func(r *http.Request) (*http.Response, error) { return nil, errors.New("connection refused") })
-	_, err = client.Videos.Get(ctx, "vid-1")
+	_, err = client.Videos.Get(ctx, "vid-1", VideosGetParams{})
 	var transport *TransportError
 	if !errors.As(err, &transport) || transport.TraceID != "sent-by-me" || !strings.Contains(err.Error(), "sent-by-me") {
 		t.Errorf("an error without an answer must carry the id that was sent, got %v", err)
@@ -183,9 +184,9 @@ func TestTheTokenAndSignaturesStayOutOfOutput(t *testing.T) {
 	slog.New(slog.NewTextHandler(&log, nil)).Info("client", "client", *client)
 	outputs := []string{fmt.Sprintf("%v %+v %#v %s", client, client, client, client), fmt.Sprintf("%v %+v %#v", *client, *client, *client), log.String()}
 
-	_, err := client.Videos.Get(ctx, "gone")
+	_, err := client.Videos.Get(ctx, "gone", VideosGetParams{})
 	outputs = append(outputs, err.Error(), fmt.Sprintf("%+v %#v", err, err))
-	_, err = client.Videos.Get(ctx, "unreachable")
+	_, err = client.Videos.Get(ctx, "unreachable", VideosGetParams{})
 	outputs = append(outputs, err.Error())
 	for _, noAnswer := range []bool{false, true} {
 		fail = noAnswer
@@ -260,6 +261,123 @@ func TestAShortDownloadIsTriedAgainAndLeavesNoPartialFile(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
 		t.Errorf("the folder holds %d files, want only the download", len(entries))
+	}
+}
+
+// manualTimer stands in for the silence timer: the test fires it by hand, so
+// no test waits 60 seconds.
+type manualTimer struct {
+	started time.Duration
+	fire    func()
+	resets  atomic.Int32
+}
+
+func (m *manualTimer) Reset(time.Duration) bool { m.resets.Add(1); return true }
+func (m *manualTimer) Stop() bool               { return true }
+
+func TestADownloadFailsAfterSixtySilentSecondsHoweverLongItRuns(t *testing.T) {
+	sentSome, silent := make(chan struct{}), make(chan struct{})
+	storage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "10")
+		_, _ = w.Write([]byte("0123"))
+		w.(http.Flusher).Flush()
+		if r.URL.Path == "/stalls" {
+			close(sentSome)
+			<-silent
+			return
+		}
+		_, _ = w.Write([]byte("456789"))
+	}))
+	defer storage.Close()
+	defer close(silent)
+
+	timer := &manualTimer{}
+	client := New("secret-token")
+	client.newTimer = func(d time.Duration, f func()) silenceTimer {
+		timer.started, timer.fire = d, f
+		return timer
+	}
+	dir := t.TempDir()
+
+	if _, err := client.download(context.Background(), storage.URL+"/whole", filepath.Join(dir, "whole")); err != nil {
+		t.Fatal(err)
+	}
+	// Once for the answer's start, then for each read that brought bytes.
+	if timer.started != 60*time.Second || timer.resets.Load() < 2 {
+		t.Errorf("the timer started at %v and was reset %d times, want 60s and a reset whenever bytes arrive", timer.started, timer.resets.Load())
+	}
+
+	go func() {
+		<-sentSome
+		timer.fire()
+	}()
+	_, err := client.download(context.Background(), storage.URL+"/stalls", filepath.Join(dir, "stalled"))
+	var failure *StorageError
+	if !errors.As(err, &failure) || !failure.retryable() || !strings.Contains(err.Error(), "60 seconds") {
+		t.Errorf("want a storage error for 60 silent seconds that is tried again, got %v", err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Errorf("the folder holds %d files, want only the finished download", len(entries))
+	}
+
+	// A caller that gives up gets its own context error, not a storage error.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := client.download(ctx, storage.URL+"/whole", filepath.Join(dir, "cancelled")); !errors.Is(err, context.Canceled) {
+		t.Errorf("want context.Canceled, got %v", err)
+	}
+}
+
+func TestIncludeAsksForRelatedRecordsAndReadsThemTyped(t *testing.T) {
+	var whole conformanceCase
+	for _, c := range loadCases(t) {
+		if c.ID == "uploads/whole-file" {
+			whole = c
+		}
+	}
+	var video struct{ Data map[string]json.RawMessage }
+	last := whole.Exchanges[len(whole.Exchanges)-1].Response.JSON
+	if err := json.Unmarshal(last, &video); err != nil {
+		t.Fatal(err)
+	}
+	folderAttributes := `{"team_id":1,"created_by":null,"name":"Clips","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}`
+	folder := func(id string) string {
+		return `{"id":"` + id + `","type":"folders","attributes":` + folderAttributes + `}`
+	}
+	videoRecord := `{"id":"vid-1","type":"videos","attributes":` + string(video.Data["attributes"]) + `}`
+
+	var query string
+	client := testClient(func(r *http.Request) (*http.Response, error) {
+		query = r.URL.RawQuery
+		if strings.Contains(r.URL.Path, "/folders/") {
+			return answer(200, nil, `{"data":{"id":"f-1","type":"folders","attributes":`+folderAttributes+`,
+				"relationships":{"parent":{"data":{"id":"f-0","type":"folders"}},"subfolders":{"data":[{"id":"f-2","type":"folders"}]},"videos":{"data":[{"id":"vid-1","type":"videos"}]}}},
+				"included":[`+folder("f-0")+`,`+folder("f-2")+`,`+videoRecord+`],"meta":{"subfolders_count":1,"videos_count":1}}`), nil
+		}
+		return answer(200, nil, `{"data":`+videoRecord+`,"included":[`+folder("f-1")+`,{"id":"x","type":"something-new","attributes":{}}]}`), nil
+	})
+	ctx := context.Background()
+
+	got, err := client.Folders.Get(ctx, "f-1", FoldersGetParams{Include: []string{IncludeSubfolders, IncludeVideos}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if query != "include=subfolders%2Cvideos" {
+		t.Errorf("the query is %q, want include=subfolders,videos", query)
+	}
+	if sub, videos := got.Subfolders(), got.Videos(); len(sub) != 1 || sub[0].ID != "f-2" || len(videos) != 1 || videos[0].ID != "vid-1" {
+		t.Errorf("subfolders %+v and videos must be the related ones, not the parent", sub)
+	}
+
+	one, err := client.Videos.Get(ctx, "vid-1", VideosGetParams{Include: []string{IncludeFolder}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in := one.IncludedFolder(); query != "include=folder" || in == nil || in.ID != "f-1" || len(one.Renditions()) != 0 {
+		t.Errorf("query %q, folder %+v", query, in)
+	}
+	if _, err := client.Videos.Get(ctx, "vid-1", VideosGetParams{}); err != nil || query != "" {
+		t.Errorf("without Include no query is sent, got %q (%v)", query, err)
 	}
 }
 
@@ -375,6 +493,13 @@ func TestDefaults(t *testing.T) {
 	}
 	if client.api.Timeout != 8*time.Second || client.storage.Timeout != 300*time.Second {
 		t.Errorf("time limits are %v and %v, want 8s and 300s", client.api.Timeout, client.storage.Timeout)
+	}
+	if client.downloads.Timeout != 0 || downloadSilence != 60*time.Second {
+		t.Errorf("a download must have no limit on its whole time (got %v) and 60s of silence (got %v)", client.downloads.Timeout, downloadSilence)
+	}
+	// A caller's own limit on the whole transfer must not come back for downloads.
+	if own := New("t", WithStorageHTTPClient(&http.Client{Timeout: time.Minute})); own.downloads.Timeout != 0 || own.storage.Timeout != time.Minute {
+		t.Errorf("with the caller's client: downloads %v, uploads %v", own.downloads.Timeout, own.storage.Timeout)
 	}
 	if other := New("t", WithBaseURL("http://localhost:8000/api/v1/")); other.baseURL != "http://localhost:8000/api/v1" {
 		t.Errorf("the set API address is %q", other.baseURL)

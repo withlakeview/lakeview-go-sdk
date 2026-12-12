@@ -173,7 +173,7 @@ func (c *Client) uploadParts(ctx context.Context, filePath string, session *Uplo
 	progress := UploadProgress{TotalBytes: size, TotalParts: int(session.TotalParts)}
 	parts := make([]uploadedPart, 0, len(plan.CompletedParts)+len(plan.PresignedURLs))
 	for _, done := range plan.CompletedParts {
-		parts = append(parts, uploadedPart{PartNumber: done.PartNumber, ETag: done.Etag})
+		parts = append(parts, uploadedPart(done))
 		progress.BytesUploaded += partLength(done.PartNumber)
 		progress.PartsCompleted++
 	}
@@ -220,7 +220,7 @@ func (s *AudioTracksService) Upload(ctx context.Context, videoID, filePath strin
 	}
 	params := AudioTracksFinalizeUploadParams{DeclaredDurationSeconds: durationSeconds}
 	for _, part := range parts {
-		params.Parts = append(params.Parts, AudioTracksFinalizeUploadParamsPart{PartNumber: part.PartNumber, Etag: part.ETag})
+		params.Parts = append(params.Parts, AudioTracksFinalizeUploadParamsPart(part))
 	}
 	return s.FinalizeUpload(ctx, videoID, plan.ID, params)
 }

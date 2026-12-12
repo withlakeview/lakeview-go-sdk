@@ -13,7 +13,7 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 
 - Standard library only. `scripts/check-module.sh` fails on any dependency.
 - Behaviour is defined by `conformance/README.md` and its cases; `TestConformance` runs every case. A case you think is wrong is reported to the hub, not skipped or bent.
-- Names come from `names.json` in Go's casing. A new spec operation needs its row in the hub first; the generator fails without it.
+- Names come from `names.json`, spelled the Go way (`APITokens`, `HLSLinks`, `CreateFromURL`): `gen.Initialisms` holds the short forms, and a test checks every exported name. A new spec operation needs its row in the hub first; the generator fails without it.
 - The API token and the query string of a presigned URL never reach an error, a log or printed output. A storage request carries no token and no trace id and follows no redirect.
 - Every public method starts with `ctx = traced(ctx)`, so all its requests share one trace id.
 - An error has a `Kind` and answers `errors.Is` for it; details live on its own type for `errors.As`.

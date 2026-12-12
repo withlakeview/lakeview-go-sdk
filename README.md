@@ -36,7 +36,7 @@ func main() {
 |---|---|
 | `lakeview.WithBaseURL(url)` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
 | `lakeview.WithHTTPClient(client)` | Your own `*http.Client` for API requests. The default allows 3 seconds to connect and 8 seconds for an answer. |
-| `lakeview.WithStorageHTTPClient(client)` | Your own `*http.Client` for uploads and downloads. The default allows 10 seconds to connect and 300 seconds for a transfer. |
+| `lakeview.WithStorageHTTPClient(client)` | Your own `*http.Client` for uploads and downloads. The default allows 10 seconds to connect and 300 seconds to upload a part. A download has no limit on its whole time: it fails when no byte arrives for 60 seconds. |
 
 No account yet? `lakeview.New("").TestAccounts.Create(ctx)` returns a key for a short-lived test account. Its Videos carry a TEST mark and play only in embeds on localhost. Open the claim link it returns to keep the account as a Free Team; otherwise it is deleted with its Videos.
 
@@ -49,12 +49,15 @@ if err != nil {
 	return err
 }
 
-// Read it back. result.Video is nil only when you paused the upload.
-video, err := client.Videos.Get(ctx, result.Video.ID)
+// Read it back, with its renditions and assets. result.Video is nil only
+// when you paused the upload.
+video, err := client.Videos.Get(ctx, result.Video.ID, lakeview.VideosGetParams{
+	Include: []string{lakeview.IncludeRenditions, lakeview.IncludeAssets},
+})
 if err != nil {
 	return err
 }
-fmt.Println(video.Title, video.Status)
+fmt.Println(video.Title, video.Status, len(video.Renditions()), "renditions")
 
 // List every video. List reads every page.
 for video, err := range client.Videos.List(ctx, lakeview.VideosListParams{}) {
@@ -69,7 +72,7 @@ Every call takes a `context.Context` first, and stops when it is cancelled. Each
 
 ## Guide
 
-Each part of the API has its own entry point on the client: `Videos`, `Uploads`, `Imports`, `Operations`, `Folders`, `Search`, `LiveStreams`, `Screenings`, `Exports`, `WebhookEndpoints`, `Stats`, `Team`, `ApiTokens`, `Assets`, `AudioTracks`, `Renditions`, `FieldSchemas`, `Capabilities` and `TestAccounts`. A method takes the ids of its path first, then one params struct when the operation has a body or a query.
+Each part of the API has its own entry point on the client: `Videos`, `Uploads`, `Imports`, `Operations`, `Folders`, `Search`, `LiveStreams`, `Screenings`, `Exports`, `WebhookEndpoints`, `Stats`, `Team`, `APITokens`, `Assets`, `AudioTracks`, `Renditions`, `FieldSchemas`, `Capabilities` and `TestAccounts`. A method takes the ids of its path first, then one params struct when the operation has a body or a query. Names are the API's, spelled the Go way: `APITokens`, `HLSLinks`, `CreateFromURL`.
 
 ### Optional and nullable fields
 
@@ -85,6 +88,22 @@ _, err := client.Screenings.Update(ctx, screeningID, lakeview.ScreeningsUpdatePa
 })
 if err != nil {
 	return err
+}
+```
+
+### Included records
+
+`Videos.Get` and `Folders.Get` take an `Include` list that asks for related records in the same answer. Read them through the answer's methods: `Renditions()`, `Assets()`, `AudioTracks()`, `IncludedFolder()` and `LatestProcessingJob()` on a video, `Subfolders()` and `Videos()` on a folder. The raw list is in `Included`.
+
+```go
+folder, err := client.Folders.Get(ctx, folderID, lakeview.FoldersGetParams{
+	Include: []string{lakeview.IncludeSubfolders, lakeview.IncludeVideos},
+})
+if err != nil {
+	return err
+}
+for _, video := range folder.Videos() {
+	fmt.Println(video.Title)
 }
 ```
 
@@ -172,7 +191,7 @@ Every API request carries an `X-Trace-Id` header, so one call can be followed th
 
 ```go
 ctx = lakeview.WithTraceID(ctx, "checkout-7f3a")
-_, err := client.Videos.Get(ctx, videoID)
+_, err := client.Videos.Get(ctx, videoID, lakeview.VideosGetParams{})
 
 var apiError *lakeview.APIError
 if errors.As(err, &apiError) {
@@ -191,7 +210,7 @@ Point a client at an `httptest.Server` with `lakeview.WithBaseURL`, or give it a
 Every error from this package has a kind, and each kind is a value you can test for:
 
 ```go
-_, err := client.Videos.Get(ctx, videoID)
+_, err := client.Videos.Get(ctx, videoID, lakeview.VideosGetParams{})
 switch {
 case errors.Is(err, lakeview.ErrResourceNotFound):
 	fmt.Println("no such video")

@@ -3,6 +3,10 @@ package lakeview
 import (
 	"bytes"
 	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
 	"os"
 	"reflect"
 	"slices"
@@ -80,9 +84,9 @@ func TestEveryNameInNamesJSONIsAMethod(t *testing.T) {
 				continue
 			}
 			resource, method, _ := strings.Cut(name, ".")
-			service := client.Elem().FieldByName(strings.ToUpper(resource[:1]) + resource[1:])
-			if !service.IsValid() || !service.MethodByName(strings.ToUpper(method[:1])+method[1:]).IsValid() {
-				t.Errorf("no method for %s", name)
+			service := client.Elem().FieldByName(goName(resource))
+			if !service.IsValid() || !service.MethodByName(goName(method)).IsValid() {
+				t.Errorf("no method %s.%s for %s", goName(resource), goName(method), name)
 			}
 		}
 	}
@@ -142,5 +146,64 @@ func TestWebhookEventsAreTheSpecsEvents(t *testing.T) {
 	sort.Strings(got)
 	if !slices.Equal(got, want) {
 		t.Errorf("WebhookEvents = %v\nspec events = %v", got, want)
+	}
+}
+
+// goName spells a names.json name the Go way: names.json fixes the words,
+// each language its capitals.
+func goName(name string) string {
+	var b strings.Builder
+	for _, word := range gen.Words(name) {
+		if upper, ok := gen.Initialisms[strings.ToLower(word)]; ok {
+			b.WriteString(upper)
+		} else {
+			b.WriteString(strings.ToUpper(word[:1]) + word[1:])
+		}
+	}
+	return b.String()
+}
+
+// Go writes an initialism in one case: APITokens, HLSLinks, CreateFromURL.
+// Every exported name of the package, generated or written by hand, is read
+// from the source and checked word by word.
+func TestExportedNamesSpellInitialismsTheGoWay(t *testing.T) {
+	packages, err := parser.ParseDir(token.NewFileSet(), ".", func(info fs.FileInfo) bool {
+		return !strings.HasSuffix(info.Name(), "_test.go")
+	}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, file := range packages["lakeview"].Files {
+		ast.Inspect(file, func(node ast.Node) bool {
+			switch node := node.(type) {
+			case *ast.FuncDecl:
+				names[node.Name.Name] = true
+			case *ast.TypeSpec:
+				names[node.Name.Name] = true
+			case *ast.ValueSpec:
+				for _, name := range node.Names {
+					names[name.Name] = true
+				}
+			case *ast.Field:
+				for _, name := range node.Names {
+					names[name.Name] = true
+				}
+			}
+			return true
+		})
+	}
+	if !names["APITokensService"] || !names["CreateFromURL"] || !names["HLSLinks"] || len(names) < 500 {
+		t.Fatalf("the source was not read as expected: %d names", len(names))
+	}
+	for name := range names {
+		if !ast.IsExported(name) {
+			continue
+		}
+		for _, word := range gen.Words(name) {
+			if upper, ok := gen.Initialisms[strings.ToLower(word)]; ok && word != upper {
+				t.Errorf("%s spells %q as %q", name, upper, word)
+			}
+		}
 	}
 }

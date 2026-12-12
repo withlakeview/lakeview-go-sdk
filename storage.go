@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -103,28 +104,72 @@ func (c *Client) putPart(ctx context.Context, address string, file io.ReaderAt, 
 	return etag, nil
 }
 
+// downloadSilence is how long a download may go without a byte before it
+// fails. There is no limit on the whole transfer.
+const downloadSilence = 60 * time.Second
+
+// silenceTimer is the part of *time.Timer a download uses.
+type silenceTimer interface {
+	Reset(d time.Duration) bool
+	Stop() bool
+}
+
+// watched resets the silence timer each time bytes arrive.
+type watched struct {
+	body  io.Reader
+	timer silenceTimer
+}
+
+func (w watched) Read(p []byte) (int, error) {
+	n, err := w.body.Read(p)
+	if n > 0 {
+		w.timer.Reset(downloadSilence)
+	}
+	return n, err
+}
+
 // download fetches address into destination and returns its size. It writes
 // to a temporary file beside the destination and moves it into place when
 // complete, so a failed download leaves no partial file.
-func (c *Client) download(ctx context.Context, address, destination string) (written int64, err error) {
+func (c *Client) download(caller context.Context, address, destination string) (written int64, err error) {
 	if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 		return 0, err
 	}
+	// The timer cancels the request when storage goes silent, while waiting
+	// for the answer or in the middle of the body.
+	ctx, cancel := context.WithCancel(caller)
+	defer cancel()
+	var silent atomic.Bool
+	timer := c.newTimer(downloadSilence, func() {
+		silent.Store(true)
+		cancel()
+	})
+	defer timer.Stop()
+	// stopped says why a transfer ended early: storage went silent, the
+	// caller gave up, or else the reason the request itself gives.
+	stopped := func(otherwise error) error {
+		switch {
+		case silent.Load():
+			return &StorageError{Method: http.MethodGet, URL: scrub(address), Reason: "no byte arrived for 60 seconds"}
+		case caller.Err() != nil:
+			return caller.Err()
+		}
+		return otherwise
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return 0, &StorageError{Method: http.MethodGet, URL: scrub(address), Reason: "the URL cannot be used"}
 	}
-	resp, err := c.storage.Do(req)
+	resp, err := c.downloads.Do(req)
 	if err != nil {
-		if ctx.Err() != nil {
-			return 0, ctx.Err()
-		}
-		return 0, noAnswer(http.MethodGet, address, err)
+		return 0, stopped(noAnswer(http.MethodGet, address, err))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return 0, &StorageError{Method: http.MethodGet, URL: scrub(address), Status: resp.StatusCode, Reason: fmt.Sprintf("HTTP %d", resp.StatusCode)}
 	}
+	timer.Reset(downloadSilence)
 
 	temp, err := os.CreateTemp(filepath.Dir(destination), ".lkv-*")
 	if err != nil {
@@ -136,16 +181,14 @@ func (c *Client) download(ctx context.Context, address, destination string) (wri
 			os.Remove(temp.Name())
 		}
 	}()
-	written, err = io.Copy(temp, resp.Body)
+	written, err = io.Copy(temp, watched{body: resp.Body, timer: timer})
 	if err == nil && resp.ContentLength >= 0 && written != resp.ContentLength {
 		err = io.ErrUnexpectedEOF
 	}
 	if err != nil {
-		if ctx.Err() != nil {
-			return 0, ctx.Err()
-		}
 		// Cut short on the way: a fresh try can get the whole object.
-		return 0, &StorageError{Method: http.MethodGet, URL: scrub(address), Reason: "the download was cut short"}
+		err = stopped(&StorageError{Method: http.MethodGet, URL: scrub(address), Reason: "the download was cut short"})
+		return 0, err
 	}
 	if err = temp.Chmod(0o644); err != nil {
 		return 0, err

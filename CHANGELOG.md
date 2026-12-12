@@ -9,7 +9,8 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 - A typed client for every operation of version 1 of the Lakeview API, under the same resource and method names as the PHP SDK.
 - Uploads in parts with progress, pause and resume; audio track uploads.
 - Waiting for an Operation at the pace the server asks for.
-- Export downloads for one video or the whole library, with unsafe keys refused and expired URLs renewed.
+- Export downloads for one video or the whole library, with unsafe keys refused and expired URLs renewed. A download is limited by silence (60 seconds without a byte), not by its total time.
+- `Include` on `Videos.Get` and `Folders.Get`, with typed access to the included records.
 - Lists as iterators over every page, page-numbered and cursor.
 - Errors that work with `errors.Is` and `errors.As`: one kind for each API error code, and typed errors for the SDK's own failures.
 - Retries of what is safe to retry, with one idempotency key for all tries of a write.

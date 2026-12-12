@@ -4,8 +4,8 @@ package lakeview
 
 import "encoding/json"
 
-// ApiToken is a api-token in the Lakeview API.
-type ApiToken struct {
+// APIToken is a api-token in the Lakeview API.
+type APIToken struct {
 	ID string `json:"-"`
 	// The name you gave the token, to tell your tokens apart.
 	Name string `json:"name"`
@@ -18,8 +18,8 @@ type ApiToken struct {
 }
 
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
-func (v *ApiToken) UnmarshalJSON(b []byte) error {
-	type plain ApiToken
+func (v *APIToken) UnmarshalJSON(b []byte) error {
+	type plain APIToken
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "name", "abilities", "created_at")
 }
 
@@ -139,7 +139,7 @@ type AudioTracksFinalizeUploadParamsPart struct {
 	// The part's number, counting from 1: the number it was uploaded with.
 	PartNumber int64 `json:"part_number"`
 	// The `ETag` header from the response to that part's upload, quotes included.
-	Etag string `json:"etag"`
+	ETag string `json:"etag"`
 }
 
 // AudioTracksUpdateParams holds what AudioTracks.Update sends besides the ids in its path.
@@ -769,6 +769,13 @@ type FoldersCreateShareLinkParams struct {
 	Expiry WatchLinkExpiry `json:"expiry"`
 }
 
+// FoldersGetParams holds what Folders.Get sends besides the ids in its path.
+type FoldersGetParams struct {
+	// Include names the related records to send along, such as "renditions".
+	// Read them from the answer's Included, or through its methods.
+	Include []string `json:"-"`
+}
+
 // FoldersGetResult is an answer of the API: its data, with what the API sends beside it.
 type FoldersGetResult struct {
 	Folder
@@ -827,8 +834,8 @@ type FoldersUpdateParams struct {
 	Name string `json:"name"`
 }
 
-// HlsLink is a hls-link in the Lakeview API.
-type HlsLink struct {
+// HLSLink is a hls-link in the Lakeview API.
+type HLSLink struct {
 	ID string `json:"-"`
 	// The Team this belongs to.
 	TeamID int64 `json:"team_id"`
@@ -859,8 +866,8 @@ type HlsLink struct {
 }
 
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
-func (v *HlsLink) UnmarshalJSON(b []byte) error {
-	type plain HlsLink
+func (v *HLSLink) UnmarshalJSON(b []byte) error {
+	type plain HLSLink
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "screening_id", "url", "status", "plays", "created_at")
 }
 
@@ -948,8 +955,8 @@ func (v *ImportOperationRollup) UnmarshalJSON(b []byte) error {
 	return decodeObject(b, (*plain)(v), "total", "landed", "failed", "skipped")
 }
 
-// ImportsCreateFromUrlParams holds what Imports.CreateFromUrl sends besides the ids in its path.
-type ImportsCreateFromUrlParams struct {
+// ImportsCreateFromURLParams holds what Imports.CreateFromURL sends besides the ids in its path.
+type ImportsCreateFromURLParams struct {
 	// The address to pull the video from: an `http` or `https` URL of at most 1024
 	// characters. An address on a private or internal network is refused.
 	URL string `json:"url"`
@@ -1163,7 +1170,7 @@ type LiveStream struct {
 	// gets its Video from the meeting recording instead. With it off, no Video is made.
 	// It is always off for a Shorelive Studio stream, whose replay Shorelive uploads from
 	// the Studio's own recording, so `video_url` stays null.
-	DvrMode bool `json:"dvr_mode"`
+	DVRMode bool `json:"dvr_mode"`
 	// True while the recording of an ended `realtime` stream with `dvr_mode` on is still
 	// on its way into a Video. False once the stream reaches `archived`, and false as soon
 	// as no recording can arrive: the processing failed, the meeting platform never
@@ -1299,7 +1306,7 @@ type LiveStreamCredential struct {
 	// gets its Video from the meeting recording instead. With it off, no Video is made.
 	// It is always off for a Shorelive Studio stream, whose replay Shorelive uploads from
 	// the Studio's own recording, so `video_url` stays null.
-	DvrMode bool `json:"dvr_mode"`
+	DVRMode bool `json:"dvr_mode"`
 	// True while the recording of an ended `realtime` stream with `dvr_mode` on is still
 	// on its way into a Video. False once the stream reaches `archived`, and false as soon
 	// as no recording can arrive: the processing failed, the meeting platform never
@@ -1547,7 +1554,7 @@ type LiveStreamsReserveParams struct {
 	// Whether the stream is kept as a Video when it ends. Defaults to true. With it off, no
 	// Video is made. A Shorelive Studio stream (`source: studio`) must send `false`: its
 	// replay is made from the Studio's own recording.
-	DvrMode *bool `json:"dvr_mode,omitzero"`
+	DVRMode *bool `json:"dvr_mode,omitzero"`
 	// What sends the feed. `encoder`, the default, is your own encoder. `studio` is
 	// Shorelive Studio, and only Shorelive may send it.
 	//
@@ -1840,7 +1847,7 @@ type Playback struct {
 	// The Video's chapters as WebVTT, or null if it has none.
 	ChaptersURL *string `json:"chapters_url"`
 	// The same chapters as JSON, or null if the Video has none.
-	ChaptersJsonURL *string `json:"chapters_json_url"`
+	ChaptersJSONURL *string `json:"chapters_json_url"`
 	// One WebVTT Caption file per language.
 	Captions []PlaybackCaption `json:"captions"`
 	// The Video's Audio Tracks. The one with `is_default` plays first.
@@ -2088,8 +2095,8 @@ func (v *ScreeningPlayback) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "screening_id", "pass_url")
 }
 
-// ScreeningsCreateHlsLinkParams holds what Screenings.CreateHlsLink sends besides the ids in its path.
-type ScreeningsCreateHlsLinkParams struct {
+// ScreeningsCreateHLSLinkParams holds what Screenings.CreateHLSLink sends besides the ids in its path.
+type ScreeningsCreateHLSLinkParams struct {
 	// A name for the link, such as who you gave it to, to tell your links apart. At most
 	// 255 characters, or null for no name.
 	Label Nullable[string] `json:"label,omitzero"`
@@ -2487,9 +2494,9 @@ type TestAccount struct {
 	// included.
 	ClaimURL string `json:"claim_url"`
 	// The MCP server's address. The token works there too.
-	McpURL string `json:"mcp_url"`
+	MCPURL string `json:"mcp_url"`
 	// A ready command that adds the MCP server to Claude Code with this token.
-	ClaudeMcpAdd string `json:"claude_mcp_add"`
+	ClaudeMCPAdd string `json:"claude_mcp_add"`
 }
 
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
@@ -2556,10 +2563,10 @@ type TranscriptFormat string
 
 // The values of TranscriptFormat.
 const (
-	TranscriptFormatTxt  TranscriptFormat = "txt"
-	TranscriptFormatSrt  TranscriptFormat = "srt"
-	TranscriptFormatVtt  TranscriptFormat = "vtt"
-	TranscriptFormatJson TranscriptFormat = "json"
+	TranscriptFormatTXT  TranscriptFormat = "txt"
+	TranscriptFormatSRT  TranscriptFormat = "srt"
+	TranscriptFormatVTT  TranscriptFormat = "vtt"
+	TranscriptFormatJSON TranscriptFormat = "json"
 )
 
 // TranscriptSegment is part of the Lakeview API.
@@ -2595,7 +2602,7 @@ func (v *UploadPlan) UnmarshalJSON(b []byte) error {
 // UploadPlanCompletedPart is part of the Lakeview API.
 type UploadPlanCompletedPart struct {
 	PartNumber int64  `json:"part_number"`
-	Etag       string `json:"etag"`
+	ETag       string `json:"etag"`
 }
 
 // UnmarshalJSON checks that the fields the API always sends are there.
@@ -2721,7 +2728,7 @@ type UploadsFinalizeParamsPart struct {
 	// The part's number, counting from 1: the number it was uploaded with.
 	PartNumber int64 `json:"part_number"`
 	// The `ETag` header from the response to that part's upload, quotes included.
-	Etag string `json:"etag"`
+	ETag string `json:"etag"`
 }
 
 // What your client already knows about the file: `duration_seconds`,
@@ -3207,6 +3214,13 @@ type VideosExportTranscriptParams struct {
 	Format TranscriptFormat `json:"-"`
 }
 
+// VideosGetParams holds what Videos.Get sends besides the ids in its path.
+type VideosGetParams struct {
+	// Include names the related records to send along, such as "renditions".
+	// Read them from the answer's Included, or through its methods.
+	Include []string `json:"-"`
+}
+
 // VideosListParams holds what Videos.List sends besides the ids in its path.
 type VideosListParams struct {
 	FolderID *string `json:"-"`
@@ -3363,7 +3377,7 @@ type VideosReplaceSourceParamsPart struct {
 	// The part's number, counting from 1: the number it was uploaded with.
 	PartNumber int64 `json:"part_number"`
 	// The `ETag` header from the response to that part's upload, quotes included.
-	Etag string `json:"etag"`
+	ETag string `json:"etag"`
 }
 
 // What your client already knows about the new file: `duration_seconds`,
@@ -3662,7 +3676,7 @@ type WebhookDeliveryAttempt struct {
 	AttemptNumber int64 `json:"attempt_number"`
 	// The HTTP status your endpoint answered with, or null if it never answered, for
 	// example because the connection timed out.
-	HttpStatusCode *int64 `json:"http_status_code"`
+	HTTPStatusCode *int64 `json:"http_status_code"`
 	// How long the request took, in milliseconds, or null if it was not measured.
 	ResponseTimeMs *int64 `json:"response_time_ms"`
 	// The error Lakeview got for a failed attempt, cut to 1000 characters, or null when

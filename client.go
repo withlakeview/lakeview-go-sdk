@@ -33,6 +33,12 @@ type Client struct {
 	token   func() string
 	api     *http.Client
 	storage *http.Client
+	// downloads is storage without a limit on the whole transfer: a download
+	// is limited by silence instead, so a large file can finish on a slow line.
+	downloads *http.Client
+
+	// newTimer starts the timer that ends a silent download. Tests replace it.
+	newTimer func(d time.Duration, f func()) silenceTimer
 
 	// Tests replace these two so that no test really waits.
 	sleep  func(ctx context.Context, d time.Duration) error
@@ -56,8 +62,10 @@ func WithHTTPClient(client *http.Client) Option {
 
 // WithStorageHTTPClient sets the HTTP client for uploads to and downloads from
 // presigned storage URLs. The default allows 10 seconds to connect and 300
-// seconds for a transfer. Whatever client is given, a storage request never
-// follows a redirect and never carries the API token.
+// seconds for the upload of a part. A download has no limit on its whole
+// time, whatever the client's Timeout says: it fails when no byte arrives
+// for 60 seconds. A storage request never follows a redirect and never
+// carries the API token.
 func WithStorageHTTPClient(client *http.Client) Option {
 	return func(c *Client) { c.storage = client }
 }
@@ -66,12 +74,13 @@ func WithStorageHTTPClient(client *http.Client) Option {
 // empty for the one call that needs none, TestAccounts.Create.
 func New(token string, options ...Option) *Client {
 	c := &Client{
-		baseURL: DefaultBaseURL,
-		token:   func() string { return token },
-		api:     httpClient(3*time.Second, 8*time.Second),
-		storage: httpClient(10*time.Second, 300*time.Second),
-		sleep:   sleepFor,
-		jitter:  func() time.Duration { return rand.N(time.Second) },
+		baseURL:  DefaultBaseURL,
+		token:    func() string { return token },
+		api:      httpClient(3*time.Second, 8*time.Second),
+		storage:  httpClient(10*time.Second, 300*time.Second),
+		sleep:    sleepFor,
+		newTimer: func(d time.Duration, f func()) silenceTimer { return time.AfterFunc(d, f) },
+		jitter:   func() time.Duration { return rand.N(time.Second) },
 	}
 	for _, option := range options {
 		option(c)
@@ -80,6 +89,9 @@ func New(token string, options ...Option) *Client {
 	storage := *c.storage
 	storage.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	c.storage = &storage
+	downloads := storage
+	downloads.Timeout = 0
+	c.downloads = &downloads
 	c.initServices()
 	return c
 }

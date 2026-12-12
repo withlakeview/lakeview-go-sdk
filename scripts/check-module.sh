@@ -57,7 +57,7 @@ func main() {
 	}))
 	defer api.Close()
 	client := lakeview.New("scratch-token", lakeview.WithBaseURL(api.URL+"/api/v1"))
-	_, err := client.Videos.Get(context.Background(), "vid-1")
+	_, err := client.Videos.Get(context.Background(), "vid-1", lakeview.VideosGetParams{})
 	if !errors.Is(err, lakeview.ErrResourceNotFound) {
 		panic(fmt.Sprint("want resource_not_found, got ", err))
 	}

@@ -31,6 +31,10 @@ var rawNames = map[string]string{
 	"v1.operations.show":                     "Get",
 }
 
+// includes lists the operations that take the `include` query parameter.
+// The spec describes it only in its introduction, so it is named here by hand.
+var includes = map[string]bool{"v1.videos.show": true, "v1.folders.show": true}
+
 // shapeNames names inline objects the spec repeats without naming them, by
 // their sorted property names.
 var shapeNames = map[string]string{
@@ -51,7 +55,13 @@ var typeOverrides = map[string]string{"ExportManifest.objects": "[]ExportObject"
 // Operation's type, and the shared conformance cases send partial ones.
 var lenientShapes = map[string]bool{"OperationResult": true}
 
-var initialisms = map[string]string{"id": "ID", "ids": "IDs", "url": "URL", "urls": "URLs", "api": "API", "hls": "HLS", "uri": "URI", "ip": "IP"}
+// Initialisms are the short forms Go writes in capitals in a name, by their
+// lower-case spelling. The root package's tests read this list too.
+var Initialisms = map[string]string{
+	"id": "ID", "ids": "IDs", "url": "URL", "urls": "URLs", "api": "API", "hls": "HLS", "uri": "URI", "ip": "IP",
+	"dvr": "DVR", "mcp": "MCP", "vtt": "VTT", "srt": "SRT", "json": "JSON", "html": "HTML", "http": "HTTP",
+	"rtmp": "RTMP", "etag": "ETag", "cdn": "CDN", "utc": "UTC", "ttl": "TTL", "txt": "TXT",
+}
 
 type generator struct {
 	schemas  *obj
@@ -66,6 +76,7 @@ type field struct {
 	name, typ, wire, doc string
 	always               bool
 	requiredList         bool
+	joined               bool // a list sent as one comma-separated query value
 	query, queryMap      bool
 }
 
@@ -120,7 +131,7 @@ func Generate(specJSON, namesJSON []byte) (files map[string][]byte, err error) {
 		named[id] = true
 		name := rawNames[id]
 		if name == "" {
-			name = upperFirst(row.str("method"))
+			name = pascal(row.str("method"))
 		}
 		g.operation(pascal(row.str("resource")), name, found.method, found.path, found.op)
 	}
@@ -137,7 +148,7 @@ func Generate(specJSON, namesJSON []byte) (files map[string][]byte, err error) {
 		types.WriteString(g.types[name] + "\n")
 	}
 	var ops strings.Builder
-	ops.WriteString(header + "import (\n\"context\"\n\"encoding/json\"\n\"iter\"\n\"net/url\"\n\"strconv\"\n)\n\n")
+	ops.WriteString(header + "import (\n\"context\"\n\"encoding/json\"\n\"iter\"\n\"net/url\"\n\"strconv\"\n\"strings\"\n)\n\n")
 	ops.WriteString("// services holds one entry point for each part of the API.\ntype services struct {\n")
 	for _, service := range sortedKeys(g.services) {
 		fmt.Fprintf(&ops, "%s *%sService\n", service, service)
@@ -242,13 +253,13 @@ func (g *generator) ref(ref, dir string) string {
 		panic("unknown $ref " + ref)
 	}
 	if target.has("enum") {
-		g.enum(name, target)
-		return name
+		g.enum(pascal(name), target)
+		return pascal(name)
 	}
 	if target.obj("properties").obj("attributes") != nil {
 		return g.resource(name, target)
 	}
-	return g.structType(target, []string{name}, dir)
+	return g.structType(target, []string{pascal(name)}, dir)
 }
 
 func (g *generator) anyOf(variants []any, names []string, dir string) (string, bool) {
@@ -453,7 +464,7 @@ func (g *generator) structType(s *obj, names []string, dir string) string {
 }
 
 func (g *generator) resource(component string, s *obj) string {
-	name := strings.TrimSuffix(component, "Resource")
+	name := pascal(strings.TrimSuffix(component, "Resource"))
 	if _, fresh := g.claim([]string{name}, "resource "+component); !fresh {
 		return name
 	}
@@ -541,6 +552,10 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 		}
 		fields = append(fields, f)
 	}
+	if includes[op.str("operationId")] {
+		fields = append(fields, field{name: "Include", typ: "[]string", wire: "include", query: true, joined: true,
+			doc: "Include names the related records to send along, such as \"renditions\".\nRead them from the answer's Included, or through its methods."})
+	}
 	body := ""
 	var bodyFields []field
 	if content := op.obj("requestBody").obj("content"); content != nil {
@@ -573,6 +588,8 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 		switch {
 		case f.queryMap:
 			fmt.Fprintf(w, "for key, value := range p.%s {\nr.query.Set(%q+key+\"]\", value)\n}\n", f.name, f.wire)
+		case f.joined:
+			fmt.Fprintf(w, "if len(p.%s) > 0 {\nr.query.Set(%q, strings.Join(p.%s, \",\"))\n}\n", f.name, f.wire, f.name)
 		case f.query:
 			fmt.Fprintf(w, "setQuery(r.query, %q, p.%s)\n", f.wire, f.name)
 		}
@@ -714,7 +731,7 @@ func (g *generator) answer(resource, method string, schema *obj) answer {
 		}
 	}
 	if ref := meta.str("$ref"); ref != "" && !isList {
-		names = append([]string{strings.TrimSuffix(ref[strings.LastIndexByte(ref, '/')+1:], "Meta") + "Document"}, names...)
+		names = append([]string{pascal(strings.TrimSuffix(ref[strings.LastIndexByte(ref, '/')+1:], "Meta")) + "Document"}, names...)
 	}
 	name, fresh := g.claim(names, "document"+signature(schema))
 	a.result = name
@@ -757,14 +774,28 @@ func comment(text, fallback string) string {
 
 var separators = regexp.MustCompile(`[^A-Za-z0-9]+`)
 
-// pascal turns a wire name such as presigned_urls into PresignedURLs.
+// camelWord finds the words of a camelCase or PascalCase name.
+var camelWord = regexp.MustCompile(`[A-Z]+[a-z0-9]*|[a-z0-9]+`)
+
+// Words splits a name into its words: at separators and at each capital.
+func Words(name string) []string {
+	var words []string
+	for _, part := range separators.Split(name, -1) {
+		words = append(words, camelWord.FindAllString(part, -1)...)
+	}
+	return words
+}
+
+// pascal turns a wire or spec name into an exported Go name, with Go's
+// spelling for initialisms: presigned_urls and presignedUrls both become
+// PresignedURLs, and ApiToken becomes APIToken.
 func pascal(name string) string {
 	var b strings.Builder
-	for _, part := range separators.Split(name, -1) {
-		if upper, ok := initialisms[strings.ToLower(part)]; ok {
+	for _, word := range Words(name) {
+		if upper, ok := Initialisms[strings.ToLower(word)]; ok {
 			b.WriteString(upper)
 		} else {
-			b.WriteString(upperFirst(part))
+			b.WriteString(upperFirst(word))
 		}
 	}
 	return b.String()

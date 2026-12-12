@@ -357,7 +357,7 @@ func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any
 
 	switch c.Call.Resource + "." + c.Call.Method {
 	case "videos.get":
-		video, err := client.Videos.Get(ctx, text("video_id"))
+		video, err := client.Videos.Get(ctx, text("video_id"), VideosGetParams{})
 		if err != nil {
 			return nil, err
 		}

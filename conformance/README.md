@@ -219,7 +219,7 @@ These hold for every SDK, but no case here can show them:
 - A download shorter than its `Content-Length` is a failure that is tried again.
 - A wait the server asked for gets a random extra of up to one second, so many clients do not come back at the same moment.
 - A quota or budget error carries the cost estimate from the document's top-level `meta.cost`, when it can be read.
-- Time limits: 3 seconds to connect to the API and 8 seconds for its answer; 10 seconds to connect to storage and 300 seconds for the transfer.
+- Time limits: 3 seconds to connect to the API and 8 seconds for its answer; 10 seconds to connect to storage. A part upload has 300 seconds for the whole transfer. A download has no limit on the whole transfer, so a large file can finish on a slow line: it fails when no byte arrives for 60 seconds, and that failure is tried again like any other without an answer.
 
 ## Adding a case
 

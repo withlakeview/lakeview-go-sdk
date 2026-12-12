@@ -8,11 +8,12 @@ import (
 	"iter"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // services holds one entry point for each part of the API.
 type services struct {
-	ApiTokens        *ApiTokensService
+	APITokens        *APITokensService
 	Assets           *AssetsService
 	AudioTracks      *AudioTracksService
 	Capabilities     *CapabilitiesService
@@ -34,7 +35,7 @@ type services struct {
 }
 
 func (c *Client) initServices() {
-	c.ApiTokens = &ApiTokensService{c: c}
+	c.APITokens = &APITokensService{c: c}
 	c.Assets = &AssetsService{c: c}
 	c.AudioTracks = &AudioTracksService{c: c}
 	c.Capabilities = &CapabilitiesService{c: c}
@@ -55,8 +56,8 @@ func (c *Client) initServices() {
 	c.WebhookEndpoints = &WebhookEndpointsService{c: c}
 }
 
-// ApiTokensService is client.ApiTokens.
-type ApiTokensService struct{ c *Client }
+// APITokensService is client.APITokens.
+type APITokensService struct{ c *Client }
 
 // AssetsService is client.Assets.
 type AssetsService struct{ c *Client }
@@ -112,13 +113,13 @@ type VideosService struct{ c *Client }
 // WebhookEndpointsService is client.WebhookEndpoints.
 type WebhookEndpointsService struct{ c *Client }
 
-func (s *ApiTokensService) revokeRequest(tokenID string) (*request, error) {
+func (s *APITokensService) revokeRequest(tokenID string) (*request, error) {
 	r := &request{method: "DELETE", path: "/team/tokens/" + escape(tokenID) + "", query: url.Values{}}
 	return r, nil
 }
 
 // Revoke sends DELETE /team/tokens/{tokenId}: Revoke an API token.
-func (s *ApiTokensService) Revoke(ctx context.Context, tokenID string) error {
+func (s *APITokensService) Revoke(ctx context.Context, tokenID string) error {
 	ctx = traced(ctx)
 	r, err := s.revokeRequest(tokenID)
 	if err != nil {
@@ -127,19 +128,19 @@ func (s *ApiTokensService) Revoke(ctx context.Context, tokenID string) error {
 	return s.c.call(ctx, r, nil)
 }
 
-func (s *ApiTokensService) listRequest() (*request, error) {
+func (s *APITokensService) listRequest() (*request, error) {
 	r := &request{method: "GET", path: "/team/tokens", query: url.Values{}}
 	return r, nil
 }
 
 // List sends GET /team/tokens: List API tokens.
-func (s *ApiTokensService) List(ctx context.Context) ([]ApiToken, error) {
+func (s *APITokensService) List(ctx context.Context) ([]APIToken, error) {
 	ctx = traced(ctx)
 	r, err := s.listRequest()
 	if err != nil {
 		return nil, err
 	}
-	var out []ApiToken
+	var out []APIToken
 	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
 		return nil, err
 	}
@@ -549,15 +550,18 @@ func (s *FoldersService) CreateShareLink(ctx context.Context, folderID string, p
 	return &out, nil
 }
 
-func (s *FoldersService) getRequest(folderID string) (*request, error) {
+func (s *FoldersService) getRequest(folderID string, p FoldersGetParams) (*request, error) {
 	r := &request{method: "GET", path: "/folders/" + escape(folderID) + "", query: url.Values{}}
+	if len(p.Include) > 0 {
+		r.query.Set("include", strings.Join(p.Include, ","))
+	}
 	return r, nil
 }
 
 // Get sends GET /folders/{folder}: Retrieve a Folder.
-func (s *FoldersService) Get(ctx context.Context, folderID string) (*FoldersGetResult, error) {
+func (s *FoldersService) Get(ctx context.Context, folderID string, p FoldersGetParams) (*FoldersGetResult, error) {
 	ctx = traced(ctx)
-	r, err := s.getRequest(folderID)
+	r, err := s.getRequest(folderID, p)
 	if err != nil {
 		return nil, err
 	}
@@ -654,7 +658,7 @@ func (s *ImportsService) Get(ctx context.Context, importID string) (*ImportOpera
 	return &out, nil
 }
 
-func (s *ImportsService) createFromUrlRequest(p ImportsCreateFromUrlParams) (*request, error) {
+func (s *ImportsService) createFromURLRequest(p ImportsCreateFromURLParams) (*request, error) {
 	r := &request{method: "POST", path: "/imports", query: url.Values{}}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -664,10 +668,10 @@ func (s *ImportsService) createFromUrlRequest(p ImportsCreateFromUrlParams) (*re
 	return r, nil
 }
 
-// CreateFromUrl sends POST /imports: Create a Video from a caller-controlled URL.
-func (s *ImportsService) CreateFromUrl(ctx context.Context, p ImportsCreateFromUrlParams) (*ImportOperationDocument, error) {
+// CreateFromURL sends POST /imports: Create a Video from a caller-controlled URL.
+func (s *ImportsService) CreateFromURL(ctx context.Context, p ImportsCreateFromURLParams) (*ImportOperationDocument, error) {
 	ctx = traced(ctx)
-	r, err := s.createFromUrlRequest(p)
+	r, err := s.createFromURLRequest(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1102,26 +1106,26 @@ func (s *ScreeningsService) Cancel(ctx context.Context, screeningID string) (*Sc
 	return &out, nil
 }
 
-func (s *ScreeningsService) hlsLinksRequest(screeningID string) (*request, error) {
+func (s *ScreeningsService) hLSLinksRequest(screeningID string) (*request, error) {
 	r := &request{method: "GET", path: "/screenings/" + escape(screeningID) + "/hls-links", query: url.Values{}}
 	return r, nil
 }
 
-// HlsLinks sends GET /screenings/{screening}/hls-links: List a Screening's HLS links.
-func (s *ScreeningsService) HlsLinks(ctx context.Context, screeningID string) ([]HlsLink, error) {
+// HLSLinks sends GET /screenings/{screening}/hls-links: List a Screening's HLS links.
+func (s *ScreeningsService) HLSLinks(ctx context.Context, screeningID string) ([]HLSLink, error) {
 	ctx = traced(ctx)
-	r, err := s.hlsLinksRequest(screeningID)
+	r, err := s.hLSLinksRequest(screeningID)
 	if err != nil {
 		return nil, err
 	}
-	var out []HlsLink
+	var out []HLSLink
 	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (s *ScreeningsService) createHlsLinkRequest(screeningID string, p ScreeningsCreateHlsLinkParams) (*request, error) {
+func (s *ScreeningsService) createHLSLinkRequest(screeningID string, p ScreeningsCreateHLSLinkParams) (*request, error) {
 	r := &request{method: "POST", path: "/screenings/" + escape(screeningID) + "/hls-links", query: url.Values{}}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -1131,14 +1135,14 @@ func (s *ScreeningsService) createHlsLinkRequest(screeningID string, p Screening
 	return r, nil
 }
 
-// CreateHlsLink sends POST /screenings/{screening}/hls-links: Create an HLS link.
-func (s *ScreeningsService) CreateHlsLink(ctx context.Context, screeningID string, p ScreeningsCreateHlsLinkParams) (*HlsLink, error) {
+// CreateHLSLink sends POST /screenings/{screening}/hls-links: Create an HLS link.
+func (s *ScreeningsService) CreateHLSLink(ctx context.Context, screeningID string, p ScreeningsCreateHLSLinkParams) (*HLSLink, error) {
 	ctx = traced(ctx)
-	r, err := s.createHlsLinkRequest(screeningID, p)
+	r, err := s.createHLSLinkRequest(screeningID, p)
 	if err != nil {
 		return nil, err
 	}
-	var out HlsLink
+	var out HLSLink
 	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
 		return nil, err
 	}
@@ -2171,15 +2175,18 @@ func (s *VideosService) PreviewRetryFailed(ctx context.Context, videoID string) 
 	return &out.cost, nil
 }
 
-func (s *VideosService) getRequest(videoID string) (*request, error) {
+func (s *VideosService) getRequest(videoID string, p VideosGetParams) (*request, error) {
 	r := &request{method: "GET", path: "/videos/" + escape(videoID) + "", query: url.Values{}}
+	if len(p.Include) > 0 {
+		r.query.Set("include", strings.Join(p.Include, ","))
+	}
 	return r, nil
 }
 
 // Get sends GET /videos/{video}: Retrieve a Video.
-func (s *VideosService) Get(ctx context.Context, videoID string) (*VideoDocument, error) {
+func (s *VideosService) Get(ctx context.Context, videoID string, p VideosGetParams) (*VideoDocument, error) {
 	ctx = traced(ctx)
-	r, err := s.getRequest(videoID)
+	r, err := s.getRequest(videoID, p)
 	if err != nil {
 		return nil, err
 	}
