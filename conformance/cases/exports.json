@@ -2512,5 +2512,77 @@
         "teams/t1/vid-1/source.mp4": "source-bytes"
       }
     }
+  },
+  {
+    "id": "exports/unsafe-key-later-in-the-manifest",
+    "about": "Every key is checked before the first download. One unsafe key, wherever it is in the manifest, refuses the whole export: nothing is fetched and nothing is written.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 2
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              },
+              {
+                "video_id": "vid-1",
+                "kind": "asset",
+                "type": "caption",
+                "language": null,
+                "key": "../escape.txt",
+                "url": "https://storage.example.test/a/escape.txt?X-Amz-Signature=a2"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unsafe_export_key"
+      },
+      "files": {}
+    }
   }
 ]

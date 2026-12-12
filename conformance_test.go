@@ -198,9 +198,9 @@ func loadCases(t *testing.T) []conformanceCase {
 
 func TestConformance(t *testing.T) {
 	cases := loadCases(t)
-	// The hub has 189 cases; a lower number means some were not found.
-	if len(cases) < 189 {
-		t.Fatalf("found %d cases, want at least 189", len(cases))
+	// The hub has 194 cases; a lower number means some were not found.
+	if len(cases) < 194 {
+		t.Fatalf("found %d cases, want at least 194", len(cases))
 	}
 	for _, c := range cases {
 		t.Run(c.ID, func(t *testing.T) {

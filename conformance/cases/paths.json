@@ -1113,5 +1113,77 @@
     "expect": {
       "result": null
     }
+  },
+  {
+    "id": "paths/empty-id-is-refused",
+    "about": "An empty id would turn the call into another one: `GET /videos/` is the list. It is refused before anything is sent.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": ""
+      }
+    },
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
+  },
+  {
+    "id": "paths/dot-id-is-refused",
+    "about": "Percent-encoding leaves `.` as it is, and a server or proxy reads it as the folder itself. It is refused before anything is sent.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "."
+      }
+    },
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
+  },
+  {
+    "id": "paths/dot-dot-id-is-refused",
+    "about": "Percent-encoding leaves `..` as it is, and a server or proxy reads it as the parent folder, which is another endpoint. It is refused before anything is sent.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": ".."
+      }
+    },
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
+  },
+  {
+    "id": "paths/dot-dot-id-is-refused-on-a-write",
+    "about": "A write is refused the same way: no request, so nothing to be applied at another path.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "delete",
+      "args": {
+        "video_id": ".."
+      }
+    },
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
   }
 ]

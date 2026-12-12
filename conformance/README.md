@@ -178,13 +178,13 @@ Errors the SDK raises itself:
 | `storage` | A request to a presigned storage URL failed for good. | `status` (`null` when no answer arrived) |
 | `unsafe_export_key` | An export manifest has a key that would write outside the destination. | none |
 | `export_manifest_missing` | An Export succeeded without a manifest. | none |
-| `invalid_argument` | The caller's input cannot work: a missing or empty file, a file ending with no known content type, a file of another size than its Upload Session. | none |
+| `invalid_argument` | The caller's input cannot work: a missing or empty file, a file ending with no known content type, a file of another size than its Upload Session, an id that is empty, `.` or `..`, a `max_polls` below 1. Nothing is sent. | none |
 
 ## The rules behind the cases
 
 The cases are examples of these rules. Build the rule, not the example.
 
-**API requests.** Each carries `Authorization: Bearer <token>` and `Accept: application/vnd.api+json`. A path parameter is percent-encoded so that only `A-Z a-z 0-9 - _ . ~` stay as they are.
+**API requests.** Each carries `Authorization: Bearer <token>` and `Accept: application/vnd.api+json`. A path parameter is percent-encoded so that only `A-Z a-z 0-9 - _ . ~` stay as they are. Encoding leaves an empty id, `.` and `..` as they are, and a server or proxy reads those as another path, so each is `invalid_argument` before anything is sent.
 
 **Retries.** An API request is sent at most 3 times. It is sent again when no answer arrived, or when the answer is an error that is `retryable` as defined above. Before try 2 the SDK waits 250 ms and before try 3 it waits 500 ms; when the failed answer has a `retry_after_seconds` (as defined above, so already between 1 and 300), that many seconds are added to the wait. After the last try the answer becomes the error, or `transport` when there was none.
 
@@ -205,7 +205,7 @@ The cases are examples of these rules. Build the rule, not the example.
 
 **Storage requests** (part PUTs and export GETs). Sent at most 3 times: again after no answer, a 5xx, a 408 or a 429, waiting 100 ms then 200 ms. Any other failure ends at once. A PUT answered without an `ETag` is a failure with that status.
 
-**Exports.** Read the manifest, then GET each object and write it at `out/<key>`. A key is refused, before anything is fetched for it, when it is empty, starts with `/` or `\`, starts with a drive letter and `:`, or has a `..` segment (with `/` or `\` as the separator). On a 403 from storage the URLs have expired: read the manifest again (a video export asks for it again, a library export polls the Export again) and go on with the fresh URLs, at most twice for one object.
+**Exports.** Read the manifest, check every key in it, then GET each object and write it at `out/<key>`. One refused key refuses the whole export, before anything is fetched. A key is refused when it is empty, starts with `/` or `\`, starts with a drive letter and `:`, or has a `..` segment (with `/` or `\` as the separator). On a 403 from storage the URLs have expired: read the manifest again (a video export asks for it again, a library export polls the Export again) and go on with the fresh URLs, at most twice for one object.
 
 ## Not in the cases
 
@@ -213,10 +213,15 @@ These hold for every SDK, but no case here can show them:
 
 - The API token never appears in an error, in debug output or in a log. A presigned URL's query string never does either.
 - A storage request never follows a redirect.
-- The PHP SDK sends an `X-Trace-Id` header on every API request: the caller's trace id when there is one, otherwise a fresh ULID, and the same value on every try of a request. The cases neither ask for the header nor forbid it.
+- Every API request carries an `X-Trace-Id` header, and every try of a request carries the same value. It is the caller's trace id when that is a ULID, and a fresh ULID when the caller gave none or a blank one. Any other value is refused as `invalid_argument` before sending, because Lakeview would replace it and the caller would look for an id that never arrived. The PHP SDK reads the id from Laravel's Context, where an app may keep its own kind of id for its logs: there such a value gets a fresh ULID for the request, and the call goes on. A storage request never carries the header. The cases neither ask for it nor forbid it.
+- An API error gives the trace id of the answer's `X-Trace-Id` header, or the one that was sent when the answer has none, and its message names it.
+- Every API request names the SDK in `User-Agent`, as `lakeview-<language>-sdk/<version>`, where the runtime lets the SDK set it.
+- Without a token, or with an empty one, an API request carries no `Authorization` header. The cases always have a token.
+- A wait with a `max_polls` below 1 is `invalid_argument` before anything is sent, so `exports.library` creates no Export. No case shows it, because a runner may read `max_polls: 0` as "left out".
+- Each of the six writes the API can estimate has a dry run, which sends the same request with `Prefer: dry-run` and returns the cost: `uploads.start`, and `retranscribe`, `transcribeAnyway`, `reprocess`, `retryFailed` and `requestCaptionTranslations` on `videos`. `names.json` lists each under `also`.
 - A download is written to a temporary file and moved into place when complete, so a failed download leaves no partial file.
 - An export key that resolves outside the destination through a symbolic link is refused too.
-- A download shorter than its `Content-Length` is a failure that is tried again.
+- A download shorter than its `Content-Length` is a failure that is tried again. When every try ends that way the `storage` error has no status, because the HTTP status was fine.
 - A wait the server asked for gets a random extra of up to one second, so many clients do not come back at the same moment.
 - A quota or budget error carries the cost estimate from the document's top-level `meta.cost`, when it can be read.
 - Time limits: 3 seconds to connect to the API and 8 seconds for its answer; 10 seconds to connect to storage. A part upload has 300 seconds for the whole transfer. A download has no limit on the whole transfer, so a large file can finish on a slow line: it fails when no byte arrives for 60 seconds, and that failure is tried again like any other without an answer.
