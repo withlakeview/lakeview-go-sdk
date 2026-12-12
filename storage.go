@@ -128,6 +128,21 @@ func (w watched) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// recordingWriter remembers a failed write, so a full disk is not taken for a
+// download cut short by the network.
+type recordingWriter struct {
+	to  io.Writer
+	err error
+}
+
+func (w *recordingWriter) Write(p []byte) (int, error) {
+	n, err := w.to.Write(p)
+	if err != nil {
+		w.err = err
+	}
+	return n, err
+}
+
 // download fetches address into destination and returns its size. It writes
 // to a temporary file beside the destination and moves it into place when
 // complete, so a failed download leaves no partial file.
@@ -181,7 +196,14 @@ func (c *Client) download(caller context.Context, address, destination string) (
 			os.Remove(temp.Name())
 		}
 	}()
-	written, err = io.Copy(temp, watched{body: resp.Body, timer: timer})
+	file := &recordingWriter{to: temp}
+	written, err = io.Copy(file, watched{body: resp.Body, timer: timer})
+	if file.err != nil {
+		// The disk refused the bytes. Fetching again cannot help, and the
+		// caller needs the real reason, so this is not a storage error.
+		err = fmt.Errorf("lakeview: writing the download beside %s: %w", destination, file.err)
+		return 0, err
+	}
 	if err == nil && resp.ContentLength >= 0 && written != resp.ContentLength {
 		err = io.ErrUnexpectedEOF
 	}

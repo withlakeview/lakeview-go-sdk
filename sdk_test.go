@@ -328,6 +328,29 @@ func TestADownloadFailsAfterSixtySilentSecondsHoweverLongItRuns(t *testing.T) {
 	}
 }
 
+func TestAFailedWriteIsNotRetriedAsAStorageFailure(t *testing.T) {
+	failed := errors.New("no space left on device")
+	w := &recordingWriter{to: writerFunc(func([]byte) (int, error) { return 0, failed })}
+	if _, err := io.Copy(w, strings.NewReader("bytes")); !errors.Is(err, failed) || !errors.Is(w.err, failed) {
+		t.Fatalf("the failed write was not recorded: %v, %v", err, w.err)
+	}
+
+	// The other side of the rule: a body cut short stays a storage failure.
+	storage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "10")
+		_, _ = w.Write([]byte("0123"))
+	}))
+	defer storage.Close()
+	_, err := New("secret-token").download(context.Background(), storage.URL+"/short", filepath.Join(t.TempDir(), "short"))
+	if !errors.Is(err, ErrStorage) {
+		t.Errorf("a short body must stay a storage failure, got %v", err)
+	}
+}
+
+type writerFunc func([]byte) (int, error)
+
+func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
+
 func TestIncludeAsksForRelatedRecordsAndReadsThemTyped(t *testing.T) {
 	var whole conformanceCase
 	for _, c := range loadCases(t) {
