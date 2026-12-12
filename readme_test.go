@@ -1,0 +1,80 @@
+package lakeview
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+var goSnippet = regexp.MustCompile("(?s)```go\n(.*?)```")
+
+// Every Go snippet in the README is built against this package, in a module
+// of its own as a user's code would be, so the README cannot show code that
+// does not compile.
+func TestReadmeSnippetsCompile(t *testing.T) {
+	snippets := goSnippet.FindAllStringSubmatch(string(readFile(t, "README.md")), -1)
+	if len(snippets) < 8 {
+		t.Fatalf("found %d Go snippets in README.md, want at least 8", len(snippets))
+	}
+	repo, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	module := t.TempDir()
+	goMod := "module example.test/readme\n\ngo 1.24\n\nrequire github.com/withlakeview/lakeview-go-sdk v0.0.0\n\nreplace github.com/withlakeview/lakeview-go-sdk => " + repo + "\n"
+	if err := os.WriteFile(filepath.Join(module, "go.mod"), []byte(goMod), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for i, snippet := range snippets {
+		source := snippet[1]
+		if !strings.HasPrefix(source, "package ") {
+			// A fragment becomes the body of a function that has what the
+			// README's prose assumes: a context, a client and some ids.
+			source = `package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+
+	lakeview "github.com/withlakeview/lakeview-go-sdk"
+)
+
+var (
+	_ = errors.New
+	_ = fmt.Sprint
+	_ = log.Println
+	_ = http.Handle
+	_ = os.Getenv
+)
+
+func main() {}
+
+func snippet(ctx context.Context, client *lakeview.Client, videoID, screeningID string) error {
+` + source + `
+	return nil
+}
+`
+		}
+		dir := filepath.Join(module, fmt.Sprintf("snippet%d", i+1))
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	build := exec.Command("go", "vet", "./...")
+	build.Dir = module
+	build.Env = append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off")
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("the README's snippets do not build:\n%s", output)
+	}
+}

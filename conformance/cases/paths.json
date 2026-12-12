@@ -1,0 +1,1117 @@
+[
+  {
+    "id": "paths/plain",
+    "about": "An ordinary id goes into the path unchanged.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-123"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-123",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/unreserved",
+    "about": "Letters, digits and `-` `_` `.` `~` are never encoded.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "A-z_0.9~"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/A-z_0.9~",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/traversal",
+    "about": "A `/` in an id is encoded, so `../` cannot send the request, and the token, to another endpoint.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "../team/tokens"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/..%2Fteam%2Ftokens",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/query-and-fragment",
+    "about": "`?` and `#` are encoded, so an id cannot add a query.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1?foo=bar#frag"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1%3Ffoo%3Dbar%23frag",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/space",
+    "about": "A space becomes `%20`, not `+`.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "a b"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/a%20b",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/plus-and-ampersand",
+    "about": "`+`, `&` and `=` are encoded.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "a+b&c=d"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/a%2Bb%26c%3Dd",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/percent",
+    "about": "A `%` is encoded, so an id that is already encoded is not decoded by the server into something else.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "50%2F"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/50%252F",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/sub-delims",
+    "about": "`!` `'` `(` `)` `*` are encoded too; some URL helpers leave them alone.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "!'()*"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/%21%27%28%29%2A",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/non-ascii",
+    "about": "Other characters are encoded as their UTF-8 bytes, in upper-case hex.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "café"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/caf%C3%A9",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "status": "ready",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "paths/parameter-in-the-middle",
+    "about": "An id followed by more path is encoded the same way.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "renditions",
+      "args": {
+        "video_id": "../team/tokens"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/..%2Fteam%2Ftokens/renditions",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": []
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "ids": []
+      }
+    }
+  },
+  {
+    "id": "paths/write",
+    "about": "A write encodes its id the same way.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "delete",
+      "args": {
+        "video_id": "../team/tokens"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "DELETE",
+          "url": "https://api.example.test/api/v1/videos/..%2Fteam%2Ftokens",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "write"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 204
+        }
+      }
+    ],
+    "expect": {
+      "result": null
+    }
+  }
+]

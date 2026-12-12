@@ -1,0 +1,174 @@
+[
+  {
+    "id": "webhooks/valid",
+    "about": "The signature is the lower-case hex HMAC-SHA256 of the body bytes under the secret.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "705fbea631467deeabaa7916f2297f3c63a475f21e1c2f0118d535993e1a1ed3",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/tampered-body",
+    "about": "A body that changed after signing is refused.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{},\"injected\":true}",
+    "signature": "705fbea631467deeabaa7916f2297f3c63a475f21e1c2f0118d535993e1a1ed3",
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/wrong-secret",
+    "about": "A signature made with another secret is refused.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "31c9e387ae935c6a2b70d606b263630463048d1365c73233dcd194626c6a36a4",
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/several-secrets-new",
+    "about": "With several secrets, a delivery signed with the first one passes.",
+    "kind": "webhook",
+    "secrets": [
+      "new-secret",
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "8d2afb5c75d12c017ccba16c310d2108704481ea560ef6674f59b0661cd93ce4",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/several-secrets-old",
+    "about": "With several secrets, a delivery signed with a later one passes too. That keeps deliveries signed before a rotation working.",
+    "kind": "webhook",
+    "secrets": [
+      "new-secret",
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "705fbea631467deeabaa7916f2297f3c63a475f21e1c2f0118d535993e1a1ed3",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/retired-secret",
+    "about": "A signature made with a secret that is no longer in the list is refused.",
+    "kind": "webhook",
+    "secrets": [
+      "new-secret",
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "8e73586bc616c51951c8936486750f6e56a8fef620c01ac7402ef77e1027e85a",
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/no-signature",
+    "about": "A delivery without a `Signature` header is refused.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": null,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/empty-signature",
+    "about": "An empty `Signature` header is refused.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "",
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/no-secrets",
+    "about": "With no secret configured every delivery is refused, also one signed with the empty string.",
+    "kind": "webhook",
+    "secrets": [],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "3df4d763d7a70ae397c3eb3721265fe989ff7249c39fa7116434d7f2aec9f7af",
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/empty-secret-is-ignored",
+    "about": "An empty secret in the list is skipped, never used as a key.",
+    "kind": "webhook",
+    "secrets": [
+      "",
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "3df4d763d7a70ae397c3eb3721265fe989ff7249c39fa7116434d7f2aec9f7af",
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/empty-secret-beside-a-real-one",
+    "about": "A real secret beside an empty one still works.",
+    "kind": "webhook",
+    "secrets": [
+      "",
+      "test-secret"
+    ],
+    "body": "{\"event\":\"operation.succeeded\",\"data\":{}}",
+    "signature": "705fbea631467deeabaa7916f2297f3c63a475f21e1c2f0118d535993e1a1ed3",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/non-ascii-body",
+    "about": "The signature covers the body's bytes as sent, here UTF-8.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"title\":\"Café ☕\"}",
+    "signature": "488d62ad6cb01548d3f4d19d316fc1d96bb935fbdd6861c94bf0a0c4e107f8a6",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/empty-body",
+    "about": "An empty body has a signature like any other.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "",
+    "signature": "a41bc6d81d6413576ae0994995e0ad89a416ec97389515c3604f47722122eeeb",
+    "expect": {
+      "valid": true
+    }
+  }
+]

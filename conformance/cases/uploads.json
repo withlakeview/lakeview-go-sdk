@@ -1,0 +1,4214 @@
+[
+  {
+    "id": "uploads/whole-file",
+    "about": "An upload creates a session, PUTs each part to its presigned URL in order without the API token, then finalizes with every ETag exactly as storage sent it.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/3",
+          "query": {
+            "X-Amz-Signature": "sig-3"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "89"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-3\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"etag-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"etag-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"etag-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      },
+      "progress": [
+        {
+          "bytes_uploaded": 4,
+          "total_bytes": 10,
+          "parts_completed": 1,
+          "total_parts": 3
+        },
+        {
+          "bytes_uploaded": 8,
+          "total_bytes": 10,
+          "parts_completed": 2,
+          "total_parts": 3
+        },
+        {
+          "bytes_uploaded": 10,
+          "total_bytes": 10,
+          "parts_completed": 3,
+          "total_parts": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "uploads/part-size-comes-from-the-session",
+    "about": "The part size is the session's `part_size`, never a number the SDK assumes.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 7,
+                "total_parts": 2,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 7,
+              "total_parts": 2,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123456"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "789"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"etag-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"etag-2\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      },
+      "progress": [
+        {
+          "bytes_uploaded": 7,
+          "total_bytes": 10,
+          "parts_completed": 1,
+          "total_parts": 2
+        },
+        {
+          "bytes_uploaded": 10,
+          "total_bytes": 10,
+          "parts_completed": 2,
+          "total_parts": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "uploads/source-metadata-and-folder",
+    "about": "The caller's `source_metadata` is merged over the three null defaults, and `folder_id` is sent when given.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4",
+        "source_metadata": {
+          "duration_seconds": 12,
+          "probe_metadata": {
+            "codec": "h264"
+          }
+        },
+        "folder_id": 99
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/3",
+          "query": {
+            "X-Amz-Signature": "sig-3"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "89"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-3\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"etag-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"etag-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"etag-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": 12,
+              "resolution_width": null,
+              "resolution_height": null,
+              "probe_metadata": {
+                "codec": "h264"
+              }
+            },
+            "folder_id": 99
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "uploads/content-type-from-the-ending",
+    "about": "The content type comes from the file ending, case ignored: mp4, webm, mov and qt, mkv, ts.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "Clip.MOV"
+      }
+    },
+    "files": {
+      "Clip.MOV": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "Clip.MOV",
+            "file_size": 10,
+            "content_type": "video/quicktime"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/3",
+          "query": {
+            "X-Amz-Signature": "sig-3"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "89"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-3\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"etag-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"etag-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"etag-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "uploads/content-type-webm",
+    "about": "A `.webm` file is sent as `video/webm`.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.webm",
+        "pause_after": 1
+      }
+    },
+    "files": {
+      "clip.webm": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.webm",
+            "file_size": 10,
+            "content_type": "video/webm"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": false,
+        "session_id": "u-1",
+        "video_id": null
+      }
+    }
+  },
+  {
+    "id": "uploads/content-type-qt",
+    "about": "A `.qt` file is sent as `video/quicktime`.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.qt",
+        "pause_after": 1
+      }
+    },
+    "files": {
+      "clip.qt": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.qt",
+            "file_size": 10,
+            "content_type": "video/quicktime"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": false,
+        "session_id": "u-1",
+        "video_id": null
+      }
+    }
+  },
+  {
+    "id": "uploads/content-type-mkv",
+    "about": "A `.mkv` file is sent as `video/x-matroska`.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mkv",
+        "pause_after": 1
+      }
+    },
+    "files": {
+      "clip.mkv": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mkv",
+            "file_size": 10,
+            "content_type": "video/x-matroska"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": false,
+        "session_id": "u-1",
+        "video_id": null
+      }
+    }
+  },
+  {
+    "id": "uploads/content-type-ts",
+    "about": "A `.ts` file is sent as `video/mp2t`.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.ts",
+        "pause_after": 1
+      }
+    },
+    "files": {
+      "clip.ts": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.ts",
+            "file_size": 10,
+            "content_type": "video/mp2t"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": false,
+        "session_id": "u-1",
+        "video_id": null
+      }
+    }
+  },
+  {
+    "id": "uploads/content-type-given",
+    "about": "A content type the caller gives is sent as it is, whatever the file ending.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.bin",
+        "content_type": "video/mp4",
+        "pause_after": 1
+      }
+    },
+    "files": {
+      "clip.bin": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.bin",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": false,
+        "session_id": "u-1",
+        "video_id": null
+      }
+    }
+  },
+  {
+    "id": "uploads/unknown-ending",
+    "about": "A file ending the SDK does not know, with no content type given, is refused before any request.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.bin"
+      }
+    },
+    "files": {
+      "clip.bin": "0123456789"
+    },
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
+  },
+  {
+    "id": "uploads/empty-file",
+    "about": "An empty file is refused before any request: its session could never be finalized.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": ""
+    },
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
+  },
+  {
+    "id": "uploads/missing-file",
+    "about": "A file that is not there is refused before any request.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {},
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
+  },
+  {
+    "id": "uploads/part-retried-after-5xx",
+    "about": "A part that storage answers with a 5xx is sent again, after 100 ms and then 200 ms, with the same bytes.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 100,
+        "response": {
+          "status": 503
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 200,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/3",
+          "query": {
+            "X-Amz-Signature": "sig-3"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "89"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-3\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"etag-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"etag-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"etag-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      },
+      "progress": [
+        {
+          "bytes_uploaded": 4,
+          "total_bytes": 10,
+          "parts_completed": 1,
+          "total_parts": 3
+        },
+        {
+          "bytes_uploaded": 8,
+          "total_bytes": 10,
+          "parts_completed": 2,
+          "total_parts": 3
+        },
+        {
+          "bytes_uploaded": 10,
+          "total_bytes": 10,
+          "parts_completed": 3,
+          "total_parts": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "uploads/part-retried-after-no-answer",
+    "about": "A part that got no answer is sent again.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "network_error": true
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 100,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/3",
+          "query": {
+            "X-Amz-Signature": "sig-3"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "89"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-3\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"etag-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"etag-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"etag-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "uploads/part-retried-after-408-and-429",
+    "about": "A 408 and a 429 from storage are retried as well.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 408
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 100,
+        "response": {
+          "status": 429
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 200,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/3",
+          "query": {
+            "X-Amz-Signature": "sig-3"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "89"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-3\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"etag-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"etag-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"etag-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      }
+    }
+  },
+  {
+    "id": "uploads/part-gives-up-after-three-tries",
+    "about": "A part that fails three times ends the upload as a `storage` error. Nothing is finalized.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 100,
+        "response": {
+          "status": 503
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 200,
+        "response": {
+          "status": 503
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage",
+        "status": 503
+      }
+    }
+  },
+  {
+    "id": "uploads/part-no-answer-three-times",
+    "about": "Three tries without an answer end as a `storage` error with no status.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "network_error": true
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 100,
+        "response": {
+          "network_error": true
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 200,
+        "response": {
+          "network_error": true
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage",
+        "status": null
+      }
+    }
+  },
+  {
+    "id": "uploads/part-403-is-not-retried",
+    "about": "A 403 from storage usually means the presigned URL expired, so the same URL is not tried again.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage",
+        "status": 403
+      }
+    }
+  },
+  {
+    "id": "uploads/part-without-etag",
+    "about": "A part stored without an `ETag` header ends the upload: finalize needs a real ETag for every part.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage",
+        "status": 200
+      }
+    }
+  },
+  {
+    "id": "uploads/pause",
+    "about": "When the progress callback asks to pause, the upload stops after the current part and does not finalize.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4",
+        "pause_after": 2
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                },
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": []
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": false,
+        "session_id": "u-1",
+        "video_id": null
+      },
+      "progress": [
+        {
+          "bytes_uploaded": 4,
+          "total_bytes": 10,
+          "parts_completed": 1,
+          "total_parts": 3
+        },
+        {
+          "bytes_uploaded": 8,
+          "total_bytes": 10,
+          "parts_completed": 2,
+          "total_parts": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "uploads/resume",
+    "about": "A resume asks the server which parts it has, PUTs only the missing ones, and finalizes with all parts in order. Progress counts the parts the server already had.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "resume",
+      "args": {
+        "upload_session_id": "u-1",
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/resume",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "resume"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": [
+                {
+                  "part_number": 1,
+                  "etag": "\"srv-1\""
+                },
+                {
+                  "part_number": 2,
+                  "etag": "\"srv-2\""
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/3",
+          "query": {
+            "X-Amz-Signature": "sig-3"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "89"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-3\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"srv-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"srv-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"etag-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      },
+      "progress": [
+        {
+          "bytes_uploaded": 10,
+          "total_bytes": 10,
+          "parts_completed": 3,
+          "total_parts": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "uploads/resume-out-of-order",
+    "about": "Parts go up in the order the server lists them, and finalize still lists every part by ascending number.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "resume",
+      "args": {
+        "upload_session_id": "u-1",
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/resume",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "resume"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                },
+                {
+                  "part_number": 1,
+                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                }
+              ],
+              "completed_parts": [
+                {
+                  "part_number": 2,
+                  "etag": "\"srv-2\""
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/3",
+          "query": {
+            "X-Amz-Signature": "sig-3"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "89"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-3\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/1",
+          "query": {
+            "X-Amz-Signature": "sig-1"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "0123"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-1\""
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"etag-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"srv-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"etag-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      },
+      "progress": [
+        {
+          "bytes_uploaded": 6,
+          "total_bytes": 10,
+          "parts_completed": 2,
+          "total_parts": 3
+        },
+        {
+          "bytes_uploaded": 10,
+          "total_bytes": 10,
+          "parts_completed": 3,
+          "total_parts": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "uploads/resume-pause",
+    "about": "A resumed upload can be paused again.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "resume",
+      "args": {
+        "upload_session_id": "u-1",
+        "file": "clip.mp4",
+        "pause_after": 1
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/resume",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "resume"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 2,
+                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                },
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": [
+                {
+                  "part_number": 1,
+                  "etag": "\"srv-1\""
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "PUT",
+          "url": "https://storage.example.test/uploads/u-1/parts/2",
+          "query": {
+            "X-Amz-Signature": "sig-2"
+          },
+          "headers": {
+            "Authorization": null,
+            "Content-Type": "application/octet-stream"
+          },
+          "text": "4567"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "headers": {
+            "ETag": "\"etag-2\""
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": false,
+        "session_id": "u-1",
+        "video_id": null
+      },
+      "progress": [
+        {
+          "bytes_uploaded": 8,
+          "total_bytes": 10,
+          "parts_completed": 2,
+          "total_parts": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "uploads/resume-nothing-missing",
+    "about": "When the server already has every part, a resume only finalizes.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "resume",
+      "args": {
+        "upload_session_id": "u-1",
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/resume",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "resume"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [],
+              "completed_parts": [
+                {
+                  "part_number": 1,
+                  "etag": "\"srv-1\""
+                },
+                {
+                  "part_number": 2,
+                  "etag": "\"srv-2\""
+                },
+                {
+                  "part_number": 3,
+                  "etag": "\"srv-3\""
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/finalize",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "finalize",
+          "json": {
+            "parts": [
+              {
+                "part_number": 1,
+                "etag": "\"srv-1\""
+              },
+              {
+                "part_number": 2,
+                "etag": "\"srv-2\""
+              },
+              {
+                "part_number": 3,
+                "etag": "\"srv-3\""
+              }
+            ],
+            "source_metadata": {
+              "duration_seconds": null,
+              "resolution_width": null,
+              "resolution_height": null
+            }
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "vid-1",
+              "type": "videos",
+              "attributes": {
+                "title": "clip.mp4",
+                "description": "A short walkthrough",
+                "status": "queued",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": 12,
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "complete": true,
+        "session_id": "u-1",
+        "video_id": "vid-1"
+      },
+      "progress": []
+    }
+  },
+  {
+    "id": "uploads/resume-with-another-file",
+    "about": "A file that is not the size the session was started for is refused before any part goes up: it would be cut at the wrong offsets.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "resume",
+      "args": {
+        "upload_session_id": "u-1",
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads/u-1/resume",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "resume"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "u-1",
+              "type": "upload-sessions",
+              "attributes": {
+                "purpose": "video",
+                "target_video_id": null,
+                "file_name": "clip.mp4",
+                "content_type": "video/mp4",
+                "file_size": 10,
+                "part_size": 4,
+                "total_parts": 3,
+                "status": "uploading",
+                "video_id": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                },
+                "created_at": "2025-01-01T00:00:00Z",
+                "updated_at": "2025-01-01T00:00:00Z"
+              }
+            },
+            "meta": {
+              "part_size": 4,
+              "total_parts": 3,
+              "presigned_urls": [
+                {
+                  "part_number": 3,
+                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                }
+              ],
+              "completed_parts": [
+                {
+                  "part_number": 1,
+                  "etag": "\"srv-1\""
+                },
+                {
+                  "part_number": 2,
+                  "etag": "\"srv-2\""
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
+  },
+  {
+    "id": "uploads/create-refused",
+    "about": "An error from the API ends the upload with that error, before any part goes up.",
+    "kind": "call",
+    "call": {
+      "resource": "uploads",
+      "method": "start",
+      "args": {
+        "file": "clip.mp4"
+      }
+    },
+    "files": {
+      "clip.mp4": "0123456789"
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/uploads",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "file_name": "clip.mp4",
+            "file_size": 10,
+            "content_type": "video/mp4"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "storage_quota_exceeded",
+                "title": "Title for storage_quota_exceeded.",
+                "detail": "Detail for storage_quota_exceeded.",
+                "meta": {
+                  "retryable": false,
+                  "category": "quota"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-storage_quota_exceeded"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage_quota_exceeded",
+        "status": 402,
+        "category": "quota"
+      }
+    }
+  }
+]

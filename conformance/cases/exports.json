@@ -1,0 +1,2516 @@
+[
+  {
+    "id": "exports/video",
+    "about": "A video export reads the manifest, then GETs each object from its presigned URL without the API token and writes it at its key under the destination.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 2
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              },
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/captions/en.vtt",
+                "url": "https://storage.example.test/a/en.vtt?X-Amz-Signature=b1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "text": "source-bytes"
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/en.vtt",
+          "query": {
+            "X-Amz-Signature": "b1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "text": "WEBVTT"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [
+          "teams/t1/vid-1/source.mp4",
+          "teams/t1/vid-1/captions/en.vtt"
+        ],
+        "paused": false
+      },
+      "files": {
+        "teams/t1/vid-1/source.mp4": "source-bytes",
+        "teams/t1/vid-1/captions/en.vtt": "WEBVTT"
+      },
+      "progress": [
+        {
+          "objects_completed": 1,
+          "total_objects": 2,
+          "bytes_downloaded": 12
+        },
+        {
+          "objects_completed": 2,
+          "total_objects": 2,
+          "bytes_downloaded": 18
+        }
+      ]
+    }
+  },
+  {
+    "id": "exports/tiers",
+    "about": "The tiers go out as one comma-separated `tiers` query value.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1",
+        "tiers": [
+          "renditions",
+          "assets"
+        ]
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {
+            "tiers": "renditions,assets"
+          },
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [
+                "renditions",
+                "assets"
+              ],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "text": "source-bytes"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [
+          "teams/t1/vid-1/source.mp4"
+        ],
+        "paused": false
+      },
+      "files": {
+        "teams/t1/vid-1/source.mp4": "source-bytes"
+      }
+    }
+  },
+  {
+    "id": "exports/empty-manifest",
+    "about": "A manifest with no objects downloads nothing.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 0
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": []
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [],
+        "paused": false
+      },
+      "files": {},
+      "progress": []
+    }
+  },
+  {
+    "id": "exports/pause",
+    "about": "When the progress callback asks to pause, the download stops after the current object.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1",
+        "pause_after": 1
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 2
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              },
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/captions/en.vtt",
+                "url": "https://storage.example.test/a/en.vtt?X-Amz-Signature=b1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "text": "source-bytes"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [
+          "teams/t1/vid-1/source.mp4"
+        ],
+        "paused": true
+      },
+      "files": {
+        "teams/t1/vid-1/source.mp4": "source-bytes"
+      },
+      "progress": [
+        {
+          "objects_completed": 1,
+          "total_objects": 2,
+          "bytes_downloaded": 12
+        }
+      ]
+    }
+  },
+  {
+    "id": "exports/object-retried-after-5xx",
+    "about": "An object that storage answers with a 5xx is fetched again, after 100 ms and then 200 ms.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 100,
+        "response": {
+          "status": 503
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 200,
+        "response": {
+          "status": 200,
+          "text": "source-bytes"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [
+          "teams/t1/vid-1/source.mp4"
+        ],
+        "paused": false
+      },
+      "files": {
+        "teams/t1/vid-1/source.mp4": "source-bytes"
+      }
+    }
+  },
+  {
+    "id": "exports/object-retried-after-no-answer",
+    "about": "An object fetch that got no answer is tried again.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "network_error": true
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 100,
+        "response": {
+          "status": 200,
+          "text": "source-bytes"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [
+          "teams/t1/vid-1/source.mp4"
+        ],
+        "paused": false
+      },
+      "files": {
+        "teams/t1/vid-1/source.mp4": "source-bytes"
+      }
+    }
+  },
+  {
+    "id": "exports/object-gives-up-after-three-tries",
+    "about": "An object that fails three times ends the export as a `storage` error and leaves no file behind.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 100,
+        "response": {
+          "status": 503
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 200,
+        "response": {
+          "status": 503
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage",
+        "status": 503
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/object-404-is-not-retried",
+    "about": "A 404 from storage ends the export at once.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 404
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage",
+        "status": 404
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/expired-url-refetches-the-manifest",
+    "about": "A 403 from storage means the presigned URLs expired: the manifest is read again and the fresh URLs are used for this object and every later one.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 2
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              },
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/captions/en.vtt",
+                "url": "https://storage.example.test/a/en.vtt?X-Amz-Signature=b1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 2
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a2"
+              },
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/captions/en.vtt",
+                "url": "https://storage.example.test/a/en.vtt?X-Amz-Signature=b2"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a2"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "text": "source-bytes"
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/en.vtt",
+          "query": {
+            "X-Amz-Signature": "b2"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "text": "WEBVTT"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [
+          "teams/t1/vid-1/source.mp4",
+          "teams/t1/vid-1/captions/en.vtt"
+        ],
+        "paused": false
+      },
+      "files": {
+        "teams/t1/vid-1/source.mp4": "source-bytes",
+        "teams/t1/vid-1/captions/en.vtt": "WEBVTT"
+      }
+    }
+  },
+  {
+    "id": "exports/expired-url-gives-up-after-two-refetches",
+    "about": "The manifest is read again at most twice for one object; a third 403 ends the export.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a2"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a2"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "teams/t1/vid-1/source.mp4",
+                "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a3"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a3"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage",
+        "status": 403
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/unsafe-key-parent-folder",
+    "about": "A key that climbs out with `..` is refused. Keys come from the server, so one must never write outside the destination. Nothing is fetched.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "../escape.txt",
+                "url": "https://storage.example.test/a/escape.txt?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unsafe_export_key"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/unsafe-key-parent-folder-inside",
+    "about": "A `..` anywhere in the key is refused. Keys come from the server, so one must never write outside the destination. Nothing is fetched.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "a/../../escape.txt",
+                "url": "https://storage.example.test/a/escape.txt?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unsafe_export_key"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/unsafe-key-parent-folder-backslash",
+    "about": "A `..` behind a backslash is refused too. Keys come from the server, so one must never write outside the destination. Nothing is fetched.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "..\\escape.txt",
+                "url": "https://storage.example.test/a/escape.txt?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unsafe_export_key"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/unsafe-key-absolute",
+    "about": "An absolute key is refused. Keys come from the server, so one must never write outside the destination. Nothing is fetched.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "/etc/passwd",
+                "url": "https://storage.example.test/a/escape.txt?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unsafe_export_key"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/unsafe-key-absolute-backslash",
+    "about": "A key that starts with a backslash is refused. Keys come from the server, so one must never write outside the destination. Nothing is fetched.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "\\escape.txt",
+                "url": "https://storage.example.test/a/escape.txt?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unsafe_export_key"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/unsafe-key-windows-drive",
+    "about": "A key with a Windows drive letter is refused. Keys come from the server, so one must never write outside the destination. Nothing is fetched.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "C:escape.txt",
+                "url": "https://storage.example.test/a/escape.txt?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unsafe_export_key"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/unsafe-key-empty",
+    "about": "An empty key is refused. Keys come from the server, so one must never write outside the destination. Nothing is fetched.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "video",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1/export",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "export": {
+              "scope": "video",
+              "tiers": [],
+              "expires_in_seconds": 3600
+            },
+            "counts": {
+              "videos": 1,
+              "objects": 1
+            },
+            "videos": [
+              {
+                "id": "vid-1",
+                "title": "clip.mp4",
+                "description": null
+              }
+            ],
+            "objects": [
+              {
+                "video_id": "vid-1",
+                "kind": "source",
+                "type": null,
+                "language": null,
+                "key": "",
+                "url": "https://storage.example.test/a/escape.txt?X-Amz-Signature=a1"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unsafe_export_key"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/library",
+    "about": "A library export creates the Export, polls it like an Operation until it has succeeded, then downloads its manifest.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "library",
+      "args": {}
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/exports",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 202,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "queued",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "running",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 3000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "succeeded",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": {
+                "export": {
+                  "scope": "library",
+                  "tiers": [],
+                  "expires_in_seconds": 3600
+                },
+                "counts": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "videos": [
+                  {
+                    "id": "vid-1",
+                    "title": "clip.mp4",
+                    "description": null
+                  }
+                ],
+                "objects": [
+                  {
+                    "video_id": "vid-1",
+                    "kind": "source",
+                    "type": null,
+                    "language": null,
+                    "key": "teams/t1/vid-1/source.mp4",
+                    "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "text": "source-bytes"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [
+          "teams/t1/vid-1/source.mp4"
+        ],
+        "paused": false
+      },
+      "files": {
+        "teams/t1/vid-1/source.mp4": "source-bytes"
+      }
+    }
+  },
+  {
+    "id": "exports/library-tiers",
+    "about": "The tiers of a library export go in the body.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "library",
+      "args": {
+        "tiers": [
+          "renditions"
+        ]
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/exports",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create",
+          "json": {
+            "tiers": [
+              "renditions"
+            ]
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 202,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "queued",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "succeeded",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": {
+                "export": {
+                  "scope": "library",
+                  "tiers": [
+                    "renditions"
+                  ],
+                  "expires_in_seconds": 3600
+                },
+                "counts": {
+                  "videos": 1,
+                  "objects": 0
+                },
+                "videos": [
+                  {
+                    "id": "vid-1",
+                    "title": "clip.mp4",
+                    "description": null
+                  }
+                ],
+                "objects": []
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [],
+        "paused": false
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/library-failed",
+    "about": "An Export that ends `failed` becomes `operation_failed`.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "library",
+      "args": {}
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/exports",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 202,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "queued",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "failed",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": {
+                  "class": "ExportFailed",
+                  "reason": "storage unavailable"
+                },
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "operation_failed",
+        "operation_id": "exp-1",
+        "status": "failed",
+        "error_class": "ExportFailed",
+        "error_reason": "storage unavailable"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/library-times-out",
+    "about": "An Export still running after `max_polls` polls becomes `operation_timed_out`.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "library",
+      "args": {
+        "max_polls": 2
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/exports",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 202,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "queued",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "running",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 1,
+              "manifest": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "running",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 1,
+              "manifest": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "operation_timed_out",
+        "operation_id": "exp-1",
+        "last_status": "running",
+        "max_polls": 2
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/library-succeeded-without-manifest",
+    "about": "An Export that has succeeded but carries no manifest becomes `export_manifest_missing`.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "library",
+      "args": {}
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/exports",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 202,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "queued",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "succeeded",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "export_manifest_missing"
+      },
+      "files": {}
+    }
+  },
+  {
+    "id": "exports/library-expired-url-polls-again",
+    "about": "For a library export, fresh URLs come from polling the Export again.",
+    "kind": "call",
+    "call": {
+      "resource": "exports",
+      "method": "library",
+      "args": {}
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/exports",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "create"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 202,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "queued",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "succeeded",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": {
+                "export": {
+                  "scope": "library",
+                  "tiers": [],
+                  "expires_in_seconds": 3600
+                },
+                "counts": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "videos": [
+                  {
+                    "id": "vid-1",
+                    "title": "clip.mp4",
+                    "description": null
+                  }
+                ],
+                "objects": [
+                  {
+                    "video_id": "vid-1",
+                    "kind": "source",
+                    "type": null,
+                    "language": null,
+                    "key": "teams/t1/vid-1/source.mp4",
+                    "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a1"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a1"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/exports/exp-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "exp-1",
+              "type": "exports",
+              "attributes": {
+                "type": "export",
+                "status": "succeeded",
+                "rollup": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "error": null,
+                "team_id": 42,
+                "created_by": {
+                  "type": "api_key",
+                  "id": 7
+                }
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 3,
+              "manifest": {
+                "export": {
+                  "scope": "library",
+                  "tiers": [],
+                  "expires_in_seconds": 3600
+                },
+                "counts": {
+                  "videos": 1,
+                  "objects": 1
+                },
+                "videos": [
+                  {
+                    "id": "vid-1",
+                    "title": "clip.mp4",
+                    "description": null
+                  }
+                ],
+                "objects": [
+                  {
+                    "video_id": "vid-1",
+                    "kind": "source",
+                    "type": null,
+                    "language": null,
+                    "key": "teams/t1/vid-1/source.mp4",
+                    "url": "https://storage.example.test/a/source.mp4?X-Amz-Signature=a2"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://storage.example.test/a/source.mp4",
+          "query": {
+            "X-Amz-Signature": "a2"
+          },
+          "headers": {
+            "Authorization": null
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "text": "source-bytes"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "downloaded_keys": [
+          "teams/t1/vid-1/source.mp4"
+        ],
+        "paused": false
+      },
+      "files": {
+        "teams/t1/vid-1/source.mp4": "source-bytes"
+      }
+    }
+  }
+]

@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
+
+## [0.1.0] - unreleased
+
+### Added
+
+- A typed client for every operation of version 1 of the Lakeview API, under the same resource and method names as the PHP SDK.
+- Uploads in parts with progress, pause and resume; audio track uploads.
+- Waiting for an Operation at the pace the server asks for.
+- Export downloads for one video or the whole library, with unsafe keys refused and expired URLs renewed.
+- Lists as iterators over every page, page-numbered and cursor.
+- Errors that work with `errors.Is` and `errors.As`: one kind for each API error code, and typed errors for the SDK's own failures.
+- Retries of what is safe to retry, with one idempotency key for all tries of a write.
+- An `X-Trace-Id` on every API request, set through the context or made fresh for each call, and readable on API errors.
+- Webhook signature checks: `VerifyWebhookSignature` and the `net/http` wrapper `WebhookHandler`.

@@ -1,0 +1,4382 @@
+[
+  {
+    "id": "errors/validation_failed",
+    "about": "The code `validation_failed` becomes the error kind `validation_failed`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "validation_failed",
+                "title": "Title for validation_failed.",
+                "detail": "Detail for validation_failed.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from validation_failed.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-validation_failed"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "validation_failed",
+        "code": "validation_failed",
+        "status": 422,
+        "category": "claimed_by_server",
+        "title": "Title for validation_failed.",
+        "detail": "Detail for validation_failed.",
+        "remediation": "Recover from validation_failed.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-validation_failed"
+      }
+    }
+  },
+  {
+    "id": "errors/unauthenticated",
+    "about": "The code `unauthenticated` becomes the error kind `unauthenticated`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 401,
+          "json": {
+            "errors": [
+              {
+                "status": "401",
+                "code": "unauthenticated",
+                "title": "Title for unauthenticated.",
+                "detail": "Detail for unauthenticated.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from unauthenticated.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-unauthenticated"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unauthenticated",
+        "code": "unauthenticated",
+        "status": 401,
+        "category": "claimed_by_server",
+        "title": "Title for unauthenticated.",
+        "detail": "Detail for unauthenticated.",
+        "remediation": "Recover from unauthenticated.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-unauthenticated"
+      }
+    }
+  },
+  {
+    "id": "errors/forbidden",
+    "about": "The code `forbidden` becomes the error kind `forbidden`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403,
+          "json": {
+            "errors": [
+              {
+                "status": "403",
+                "code": "forbidden",
+                "title": "Title for forbidden.",
+                "detail": "Detail for forbidden.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from forbidden.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-forbidden"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "forbidden",
+        "code": "forbidden",
+        "status": 403,
+        "category": "claimed_by_server",
+        "title": "Title for forbidden.",
+        "detail": "Detail for forbidden.",
+        "remediation": "Recover from forbidden.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-forbidden"
+      }
+    }
+  },
+  {
+    "id": "errors/missing_ability",
+    "about": "The code `missing_ability` becomes the error kind `missing_ability`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403,
+          "json": {
+            "errors": [
+              {
+                "status": "403",
+                "code": "missing_ability",
+                "title": "Title for missing_ability.",
+                "detail": "Detail for missing_ability.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from missing_ability.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-missing_ability"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "missing_ability",
+        "code": "missing_ability",
+        "status": 403,
+        "category": "claimed_by_server",
+        "title": "Title for missing_ability.",
+        "detail": "Detail for missing_ability.",
+        "remediation": "Recover from missing_ability.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-missing_ability"
+      }
+    }
+  },
+  {
+    "id": "errors/team_blocked",
+    "about": "The code `team_blocked` becomes the error kind `team_blocked`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403,
+          "json": {
+            "errors": [
+              {
+                "status": "403",
+                "code": "team_blocked",
+                "title": "Title for team_blocked.",
+                "detail": "Detail for team_blocked.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from team_blocked.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-team_blocked"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "team_blocked",
+        "code": "team_blocked",
+        "status": 403,
+        "category": "claimed_by_server",
+        "title": "Title for team_blocked.",
+        "detail": "Detail for team_blocked.",
+        "remediation": "Recover from team_blocked.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-team_blocked"
+      }
+    }
+  },
+  {
+    "id": "errors/resource_not_found",
+    "about": "The code `resource_not_found` becomes the error kind `resource_not_found`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 404,
+          "json": {
+            "errors": [
+              {
+                "status": "404",
+                "code": "resource_not_found",
+                "title": "Title for resource_not_found.",
+                "detail": "Detail for resource_not_found.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from resource_not_found.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-resource_not_found"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "resource_not_found",
+        "code": "resource_not_found",
+        "status": 404,
+        "category": "claimed_by_server",
+        "title": "Title for resource_not_found.",
+        "detail": "Detail for resource_not_found.",
+        "remediation": "Recover from resource_not_found.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-resource_not_found"
+      }
+    }
+  },
+  {
+    "id": "errors/method_not_allowed",
+    "about": "The code `method_not_allowed` becomes the error kind `method_not_allowed`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 405,
+          "json": {
+            "errors": [
+              {
+                "status": "405",
+                "code": "method_not_allowed",
+                "title": "Title for method_not_allowed.",
+                "detail": "Detail for method_not_allowed.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from method_not_allowed.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-method_not_allowed"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "method_not_allowed",
+        "code": "method_not_allowed",
+        "status": 405,
+        "category": "claimed_by_server",
+        "title": "Title for method_not_allowed.",
+        "detail": "Detail for method_not_allowed.",
+        "remediation": "Recover from method_not_allowed.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-method_not_allowed"
+      }
+    }
+  },
+  {
+    "id": "errors/rate_limited",
+    "about": "The code `rate_limited` becomes the error kind `rate_limited`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "title": "Title for rate_limited.",
+                "detail": "Detail for rate_limited.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from rate_limited.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 30
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-rate_limited"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 30250,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "title": "Title for rate_limited.",
+                "detail": "Detail for rate_limited.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from rate_limited.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 30
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-rate_limited"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 30500,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "title": "Title for rate_limited.",
+                "detail": "Detail for rate_limited.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from rate_limited.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 30
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-rate_limited"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "rate_limited",
+        "code": "rate_limited",
+        "status": 429,
+        "category": "claimed_by_server",
+        "title": "Title for rate_limited.",
+        "detail": "Detail for rate_limited.",
+        "remediation": "Recover from rate_limited.",
+        "retryable": true,
+        "retry_after_seconds": 30,
+        "docs_url": "https://withlakeview.com/docs#error-rate_limited"
+      }
+    }
+  },
+  {
+    "id": "errors/storage_quota_exceeded",
+    "about": "The code `storage_quota_exceeded` becomes the error kind `storage_quota_exceeded`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "storage_quota_exceeded",
+                "title": "Title for storage_quota_exceeded.",
+                "detail": "Detail for storage_quota_exceeded.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from storage_quota_exceeded.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-storage_quota_exceeded"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage_quota_exceeded",
+        "code": "storage_quota_exceeded",
+        "status": 402,
+        "category": "claimed_by_server",
+        "title": "Title for storage_quota_exceeded.",
+        "detail": "Detail for storage_quota_exceeded.",
+        "remediation": "Recover from storage_quota_exceeded.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-storage_quota_exceeded"
+      }
+    }
+  },
+  {
+    "id": "errors/feature_not_on_plan",
+    "about": "The code `feature_not_on_plan` becomes the error kind `feature_not_on_plan`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "feature_not_on_plan",
+                "title": "Title for feature_not_on_plan.",
+                "detail": "Detail for feature_not_on_plan.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from feature_not_on_plan.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-feature_not_on_plan"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "feature_not_on_plan",
+        "code": "feature_not_on_plan",
+        "status": 402,
+        "category": "claimed_by_server",
+        "title": "Title for feature_not_on_plan.",
+        "detail": "Detail for feature_not_on_plan.",
+        "remediation": "Recover from feature_not_on_plan.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-feature_not_on_plan"
+      }
+    }
+  },
+  {
+    "id": "errors/allowance_exceeded",
+    "about": "The code `allowance_exceeded` becomes the error kind `allowance_exceeded`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "allowance_exceeded",
+                "title": "Title for allowance_exceeded.",
+                "detail": "Detail for allowance_exceeded.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from allowance_exceeded.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-allowance_exceeded"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "allowance_exceeded",
+        "code": "allowance_exceeded",
+        "status": 402,
+        "category": "claimed_by_server",
+        "title": "Title for allowance_exceeded.",
+        "detail": "Detail for allowance_exceeded.",
+        "remediation": "Recover from allowance_exceeded.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-allowance_exceeded"
+      }
+    }
+  },
+  {
+    "id": "errors/overage_budget_exceeded",
+    "about": "The code `overage_budget_exceeded` becomes the error kind `overage_budget_exceeded`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "overage_budget_exceeded",
+                "title": "Title for overage_budget_exceeded.",
+                "detail": "Detail for overage_budget_exceeded.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from overage_budget_exceeded.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-overage_budget_exceeded"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "overage_budget_exceeded",
+        "code": "overage_budget_exceeded",
+        "status": 402,
+        "category": "claimed_by_server",
+        "title": "Title for overage_budget_exceeded.",
+        "detail": "Detail for overage_budget_exceeded.",
+        "remediation": "Recover from overage_budget_exceeded.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-overage_budget_exceeded"
+      }
+    }
+  },
+  {
+    "id": "errors/provider_budget_exhausted",
+    "about": "The code `provider_budget_exhausted` becomes the error kind `provider_budget_exhausted`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "provider_budget_exhausted",
+                "title": "Title for provider_budget_exhausted.",
+                "detail": "Detail for provider_budget_exhausted.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from provider_budget_exhausted.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 60
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-provider_budget_exhausted"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 60250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "provider_budget_exhausted",
+                "title": "Title for provider_budget_exhausted.",
+                "detail": "Detail for provider_budget_exhausted.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from provider_budget_exhausted.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 60
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-provider_budget_exhausted"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 60500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "provider_budget_exhausted",
+                "title": "Title for provider_budget_exhausted.",
+                "detail": "Detail for provider_budget_exhausted.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from provider_budget_exhausted.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 60
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-provider_budget_exhausted"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "provider_budget_exhausted",
+        "code": "provider_budget_exhausted",
+        "status": 503,
+        "category": "claimed_by_server",
+        "title": "Title for provider_budget_exhausted.",
+        "detail": "Detail for provider_budget_exhausted.",
+        "remediation": "Recover from provider_budget_exhausted.",
+        "retryable": true,
+        "retry_after_seconds": 60,
+        "docs_url": "https://withlakeview.com/docs#error-provider_budget_exhausted"
+      }
+    }
+  },
+  {
+    "id": "errors/idempotency_key_reused",
+    "about": "The code `idempotency_key_reused` becomes the error kind `idempotency_key_reused`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "idempotency_key_reused",
+                "title": "Title for idempotency_key_reused.",
+                "detail": "Detail for idempotency_key_reused.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from idempotency_key_reused.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-idempotency_key_reused"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "idempotency_key_reused",
+        "code": "idempotency_key_reused",
+        "status": 422,
+        "category": "claimed_by_server",
+        "title": "Title for idempotency_key_reused.",
+        "detail": "Detail for idempotency_key_reused.",
+        "remediation": "Recover from idempotency_key_reused.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-idempotency_key_reused"
+      }
+    }
+  },
+  {
+    "id": "errors/idempotency_conflict_in_flight",
+    "about": "The code `idempotency_conflict_in_flight` becomes the error kind `idempotency_conflict_in_flight`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "idempotency_conflict_in_flight",
+                "title": "Title for idempotency_conflict_in_flight.",
+                "detail": "Detail for idempotency_conflict_in_flight.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from idempotency_conflict_in_flight.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 2
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-idempotency_conflict_in_flight"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 2250,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "idempotency_conflict_in_flight",
+                "title": "Title for idempotency_conflict_in_flight.",
+                "detail": "Detail for idempotency_conflict_in_flight.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from idempotency_conflict_in_flight.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 2
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-idempotency_conflict_in_flight"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 2500,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "idempotency_conflict_in_flight",
+                "title": "Title for idempotency_conflict_in_flight.",
+                "detail": "Detail for idempotency_conflict_in_flight.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from idempotency_conflict_in_flight.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 2
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-idempotency_conflict_in_flight"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "idempotency_conflict_in_flight",
+        "code": "idempotency_conflict_in_flight",
+        "status": 409,
+        "category": "claimed_by_server",
+        "title": "Title for idempotency_conflict_in_flight.",
+        "detail": "Detail for idempotency_conflict_in_flight.",
+        "remediation": "Recover from idempotency_conflict_in_flight.",
+        "retryable": true,
+        "retry_after_seconds": 2,
+        "docs_url": "https://withlakeview.com/docs#error-idempotency_conflict_in_flight"
+      }
+    }
+  },
+  {
+    "id": "errors/live_capacity_unavailable",
+    "about": "The code `live_capacity_unavailable` becomes the error kind `live_capacity_unavailable`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_capacity_unavailable",
+                "title": "Title for live_capacity_unavailable.",
+                "detail": "Detail for live_capacity_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from live_capacity_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_capacity_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 15250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_capacity_unavailable",
+                "title": "Title for live_capacity_unavailable.",
+                "detail": "Detail for live_capacity_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from live_capacity_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_capacity_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 15500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_capacity_unavailable",
+                "title": "Title for live_capacity_unavailable.",
+                "detail": "Detail for live_capacity_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from live_capacity_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_capacity_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_capacity_unavailable",
+        "code": "live_capacity_unavailable",
+        "status": 503,
+        "category": "claimed_by_server",
+        "title": "Title for live_capacity_unavailable.",
+        "detail": "Detail for live_capacity_unavailable.",
+        "remediation": "Recover from live_capacity_unavailable.",
+        "retryable": true,
+        "retry_after_seconds": 15,
+        "docs_url": "https://withlakeview.com/docs#error-live_capacity_unavailable"
+      }
+    }
+  },
+  {
+    "id": "errors/live_allowance_exhausted",
+    "about": "The code `live_allowance_exhausted` becomes the error kind `live_allowance_exhausted`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "live_allowance_exhausted",
+                "title": "Title for live_allowance_exhausted.",
+                "detail": "Detail for live_allowance_exhausted.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from live_allowance_exhausted.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_allowance_exhausted"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_allowance_exhausted",
+        "code": "live_allowance_exhausted",
+        "status": 402,
+        "category": "claimed_by_server",
+        "title": "Title for live_allowance_exhausted.",
+        "detail": "Detail for live_allowance_exhausted.",
+        "remediation": "Recover from live_allowance_exhausted.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-live_allowance_exhausted"
+      }
+    }
+  },
+  {
+    "id": "errors/live_concurrency_limit_reached",
+    "about": "The code `live_concurrency_limit_reached` becomes the error kind `live_concurrency_limit_reached`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "live_concurrency_limit_reached",
+                "title": "Title for live_concurrency_limit_reached.",
+                "detail": "Detail for live_concurrency_limit_reached.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from live_concurrency_limit_reached.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_concurrency_limit_reached"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_concurrency_limit_reached",
+        "code": "live_concurrency_limit_reached",
+        "status": 409,
+        "category": "claimed_by_server",
+        "title": "Title for live_concurrency_limit_reached.",
+        "detail": "Detail for live_concurrency_limit_reached.",
+        "remediation": "Recover from live_concurrency_limit_reached.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-live_concurrency_limit_reached"
+      }
+    }
+  },
+  {
+    "id": "errors/live_disabled",
+    "about": "The code `live_disabled` becomes the error kind `live_disabled`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_disabled",
+                "title": "Title for live_disabled.",
+                "detail": "Detail for live_disabled.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from live_disabled.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_disabled"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_disabled",
+        "code": "live_disabled",
+        "status": 503,
+        "category": "claimed_by_server",
+        "title": "Title for live_disabled.",
+        "detail": "Detail for live_disabled.",
+        "remediation": "Recover from live_disabled.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-live_disabled"
+      }
+    }
+  },
+  {
+    "id": "errors/live_bridge_dispatch_failed",
+    "about": "The code `live_bridge_dispatch_failed` becomes the error kind `live_bridge_dispatch_failed`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 502,
+          "json": {
+            "errors": [
+              {
+                "status": "502",
+                "code": "live_bridge_dispatch_failed",
+                "title": "Title for live_bridge_dispatch_failed.",
+                "detail": "Detail for live_bridge_dispatch_failed.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from live_bridge_dispatch_failed.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_bridge_dispatch_failed"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 15250,
+        "response": {
+          "status": 502,
+          "json": {
+            "errors": [
+              {
+                "status": "502",
+                "code": "live_bridge_dispatch_failed",
+                "title": "Title for live_bridge_dispatch_failed.",
+                "detail": "Detail for live_bridge_dispatch_failed.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from live_bridge_dispatch_failed.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_bridge_dispatch_failed"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 15500,
+        "response": {
+          "status": 502,
+          "json": {
+            "errors": [
+              {
+                "status": "502",
+                "code": "live_bridge_dispatch_failed",
+                "title": "Title for live_bridge_dispatch_failed.",
+                "detail": "Detail for live_bridge_dispatch_failed.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from live_bridge_dispatch_failed.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_bridge_dispatch_failed"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_bridge_dispatch_failed",
+        "code": "live_bridge_dispatch_failed",
+        "status": 502,
+        "category": "claimed_by_server",
+        "title": "Title for live_bridge_dispatch_failed.",
+        "detail": "Detail for live_bridge_dispatch_failed.",
+        "remediation": "Recover from live_bridge_dispatch_failed.",
+        "retryable": true,
+        "retry_after_seconds": 15,
+        "docs_url": "https://withlakeview.com/docs#error-live_bridge_dispatch_failed"
+      }
+    }
+  },
+  {
+    "id": "errors/live_stream_state_conflict",
+    "about": "The code `live_stream_state_conflict` becomes the error kind `live_stream_state_conflict`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "live_stream_state_conflict",
+                "title": "Title for live_stream_state_conflict.",
+                "detail": "Detail for live_stream_state_conflict.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from live_stream_state_conflict.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_stream_state_conflict"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_stream_state_conflict",
+        "code": "live_stream_state_conflict",
+        "status": 409,
+        "category": "claimed_by_server",
+        "title": "Title for live_stream_state_conflict.",
+        "detail": "Detail for live_stream_state_conflict.",
+        "remediation": "Recover from live_stream_state_conflict.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-live_stream_state_conflict"
+      }
+    }
+  },
+  {
+    "id": "errors/service_unavailable",
+    "about": "The code `service_unavailable` becomes the error kind `service_unavailable`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "service_unavailable",
+                "title": "Title for service_unavailable.",
+                "detail": "Detail for service_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from service_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 30
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-service_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 30250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "service_unavailable",
+                "title": "Title for service_unavailable.",
+                "detail": "Detail for service_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from service_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 30
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-service_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 30500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "service_unavailable",
+                "title": "Title for service_unavailable.",
+                "detail": "Detail for service_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from service_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 30
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-service_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "service_unavailable",
+        "code": "service_unavailable",
+        "status": 503,
+        "category": "claimed_by_server",
+        "title": "Title for service_unavailable.",
+        "detail": "Detail for service_unavailable.",
+        "remediation": "Recover from service_unavailable.",
+        "retryable": true,
+        "retry_after_seconds": 30,
+        "docs_url": "https://withlakeview.com/docs#error-service_unavailable"
+      }
+    }
+  },
+  {
+    "id": "errors/server_error",
+    "about": "The code `server_error` becomes the error kind `server_error`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 500,
+          "json": {
+            "errors": [
+              {
+                "status": "500",
+                "code": "server_error",
+                "title": "Title for server_error.",
+                "detail": "Detail for server_error.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from server_error.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 5
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-server_error"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 5250,
+        "response": {
+          "status": 500,
+          "json": {
+            "errors": [
+              {
+                "status": "500",
+                "code": "server_error",
+                "title": "Title for server_error.",
+                "detail": "Detail for server_error.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from server_error.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 5
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-server_error"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 5500,
+        "response": {
+          "status": 500,
+          "json": {
+            "errors": [
+              {
+                "status": "500",
+                "code": "server_error",
+                "title": "Title for server_error.",
+                "detail": "Detail for server_error.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from server_error.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 5
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-server_error"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "server_error",
+        "code": "server_error",
+        "status": 500,
+        "category": "claimed_by_server",
+        "title": "Title for server_error.",
+        "detail": "Detail for server_error.",
+        "remediation": "Recover from server_error.",
+        "retryable": true,
+        "retry_after_seconds": 5,
+        "docs_url": "https://withlakeview.com/docs#error-server_error"
+      }
+    }
+  },
+  {
+    "id": "errors/conflict",
+    "about": "The code `conflict` becomes the error kind `conflict`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "conflict",
+                "title": "Title for conflict.",
+                "detail": "Detail for conflict.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from conflict.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-conflict"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "conflict",
+        "code": "conflict",
+        "status": 409,
+        "category": "claimed_by_server",
+        "title": "Title for conflict.",
+        "detail": "Detail for conflict.",
+        "remediation": "Recover from conflict.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-conflict"
+      }
+    }
+  },
+  {
+    "id": "errors/request_rejected",
+    "about": "The code `request_rejected` becomes the error kind `request_rejected`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 415,
+          "json": {
+            "errors": [
+              {
+                "status": "415",
+                "code": "request_rejected",
+                "title": "Title for request_rejected.",
+                "detail": "Detail for request_rejected.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from request_rejected.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-request_rejected"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "request_rejected",
+        "code": "request_rejected",
+        "status": 415,
+        "category": "claimed_by_server",
+        "title": "Title for request_rejected.",
+        "detail": "Detail for request_rejected.",
+        "remediation": "Recover from request_rejected.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-request_rejected"
+      }
+    }
+  },
+  {
+    "id": "errors/validation_failed-without-meta",
+    "about": "Without `meta`, `validation_failed` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "validation_failed",
+                "title": "Title for validation_failed.",
+                "detail": "Detail for validation_failed.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-validation_failed"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "validation_failed",
+        "code": "validation_failed",
+        "status": 422,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unauthenticated-without-meta",
+    "about": "Without `meta`, `unauthenticated` gets its own category `authentication` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 401,
+          "json": {
+            "errors": [
+              {
+                "status": "401",
+                "code": "unauthenticated",
+                "title": "Title for unauthenticated.",
+                "detail": "Detail for unauthenticated.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-unauthenticated"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unauthenticated",
+        "code": "unauthenticated",
+        "status": 401,
+        "category": "authentication",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/forbidden-without-meta",
+    "about": "Without `meta`, `forbidden` gets its own category `authorization` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403,
+          "json": {
+            "errors": [
+              {
+                "status": "403",
+                "code": "forbidden",
+                "title": "Title for forbidden.",
+                "detail": "Detail for forbidden.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-forbidden"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "forbidden",
+        "code": "forbidden",
+        "status": 403,
+        "category": "authorization",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/missing_ability-without-meta",
+    "about": "Without `meta`, `missing_ability` gets its own category `authorization` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403,
+          "json": {
+            "errors": [
+              {
+                "status": "403",
+                "code": "missing_ability",
+                "title": "Title for missing_ability.",
+                "detail": "Detail for missing_ability.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-missing_ability"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "missing_ability",
+        "code": "missing_ability",
+        "status": 403,
+        "category": "authorization",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/team_blocked-without-meta",
+    "about": "Without `meta`, `team_blocked` gets its own category `authorization` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 403,
+          "json": {
+            "errors": [
+              {
+                "status": "403",
+                "code": "team_blocked",
+                "title": "Title for team_blocked.",
+                "detail": "Detail for team_blocked.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-team_blocked"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "team_blocked",
+        "code": "team_blocked",
+        "status": 403,
+        "category": "authorization",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/resource_not_found-without-meta",
+    "about": "Without `meta`, `resource_not_found` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 404,
+          "json": {
+            "errors": [
+              {
+                "status": "404",
+                "code": "resource_not_found",
+                "title": "Title for resource_not_found.",
+                "detail": "Detail for resource_not_found.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-resource_not_found"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "resource_not_found",
+        "code": "resource_not_found",
+        "status": 404,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/method_not_allowed-without-meta",
+    "about": "Without `meta`, `method_not_allowed` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 405,
+          "json": {
+            "errors": [
+              {
+                "status": "405",
+                "code": "method_not_allowed",
+                "title": "Title for method_not_allowed.",
+                "detail": "Detail for method_not_allowed.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-method_not_allowed"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "method_not_allowed",
+        "code": "method_not_allowed",
+        "status": 405,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/rate_limited-without-meta",
+    "about": "Without `meta`, `rate_limited` gets its own category `rate_limit` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "title": "Title for rate_limited.",
+                "detail": "Detail for rate_limited.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-rate_limited"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "title": "Title for rate_limited.",
+                "detail": "Detail for rate_limited.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-rate_limited"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "title": "Title for rate_limited.",
+                "detail": "Detail for rate_limited.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-rate_limited"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "rate_limited",
+        "code": "rate_limited",
+        "status": 429,
+        "category": "rate_limit",
+        "remediation": null,
+        "retryable": true,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/storage_quota_exceeded-without-meta",
+    "about": "Without `meta`, `storage_quota_exceeded` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "storage_quota_exceeded",
+                "title": "Title for storage_quota_exceeded.",
+                "detail": "Detail for storage_quota_exceeded.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-storage_quota_exceeded"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "storage_quota_exceeded",
+        "code": "storage_quota_exceeded",
+        "status": 402,
+        "category": "quota",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/feature_not_on_plan-without-meta",
+    "about": "Without `meta`, `feature_not_on_plan` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "feature_not_on_plan",
+                "title": "Title for feature_not_on_plan.",
+                "detail": "Detail for feature_not_on_plan.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-feature_not_on_plan"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "feature_not_on_plan",
+        "code": "feature_not_on_plan",
+        "status": 402,
+        "category": "quota",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/allowance_exceeded-without-meta",
+    "about": "Without `meta`, `allowance_exceeded` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "allowance_exceeded",
+                "title": "Title for allowance_exceeded.",
+                "detail": "Detail for allowance_exceeded.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-allowance_exceeded"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "allowance_exceeded",
+        "code": "allowance_exceeded",
+        "status": 402,
+        "category": "quota",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/overage_budget_exceeded-without-meta",
+    "about": "Without `meta`, `overage_budget_exceeded` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "overage_budget_exceeded",
+                "title": "Title for overage_budget_exceeded.",
+                "detail": "Detail for overage_budget_exceeded.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-overage_budget_exceeded"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "overage_budget_exceeded",
+        "code": "overage_budget_exceeded",
+        "status": 402,
+        "category": "quota",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/provider_budget_exhausted-without-meta",
+    "about": "Without `meta`, `provider_budget_exhausted` gets its own category `provider` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "provider_budget_exhausted",
+                "title": "Title for provider_budget_exhausted.",
+                "detail": "Detail for provider_budget_exhausted.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-provider_budget_exhausted"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "provider_budget_exhausted",
+                "title": "Title for provider_budget_exhausted.",
+                "detail": "Detail for provider_budget_exhausted.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-provider_budget_exhausted"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "provider_budget_exhausted",
+                "title": "Title for provider_budget_exhausted.",
+                "detail": "Detail for provider_budget_exhausted.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-provider_budget_exhausted"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "provider_budget_exhausted",
+        "code": "provider_budget_exhausted",
+        "status": 503,
+        "category": "provider",
+        "remediation": null,
+        "retryable": true,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/idempotency_key_reused-without-meta",
+    "about": "Without `meta`, `idempotency_key_reused` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "idempotency_key_reused",
+                "title": "Title for idempotency_key_reused.",
+                "detail": "Detail for idempotency_key_reused.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-idempotency_key_reused"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "idempotency_key_reused",
+        "code": "idempotency_key_reused",
+        "status": 422,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/idempotency_conflict_in_flight-without-meta",
+    "about": "Without `meta`, `idempotency_conflict_in_flight` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "idempotency_conflict_in_flight",
+                "title": "Title for idempotency_conflict_in_flight.",
+                "detail": "Detail for idempotency_conflict_in_flight.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-idempotency_conflict_in_flight"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "idempotency_conflict_in_flight",
+        "code": "idempotency_conflict_in_flight",
+        "status": 409,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/live_capacity_unavailable-without-meta",
+    "about": "Without `meta`, `live_capacity_unavailable` gets its own category `provider` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_capacity_unavailable",
+                "title": "Title for live_capacity_unavailable.",
+                "detail": "Detail for live_capacity_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_capacity_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_capacity_unavailable",
+                "title": "Title for live_capacity_unavailable.",
+                "detail": "Detail for live_capacity_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_capacity_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_capacity_unavailable",
+                "title": "Title for live_capacity_unavailable.",
+                "detail": "Detail for live_capacity_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_capacity_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_capacity_unavailable",
+        "code": "live_capacity_unavailable",
+        "status": 503,
+        "category": "provider",
+        "remediation": null,
+        "retryable": true,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/live_allowance_exhausted-without-meta",
+    "about": "Without `meta`, `live_allowance_exhausted` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "live_allowance_exhausted",
+                "title": "Title for live_allowance_exhausted.",
+                "detail": "Detail for live_allowance_exhausted.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_allowance_exhausted"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_allowance_exhausted",
+        "code": "live_allowance_exhausted",
+        "status": 402,
+        "category": "quota",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/live_concurrency_limit_reached-without-meta",
+    "about": "Without `meta`, `live_concurrency_limit_reached` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "live_concurrency_limit_reached",
+                "title": "Title for live_concurrency_limit_reached.",
+                "detail": "Detail for live_concurrency_limit_reached.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_concurrency_limit_reached"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_concurrency_limit_reached",
+        "code": "live_concurrency_limit_reached",
+        "status": 409,
+        "category": "quota",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/live_disabled-without-meta",
+    "about": "Without `meta`, `live_disabled` gets its own category `provider` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_disabled",
+                "title": "Title for live_disabled.",
+                "detail": "Detail for live_disabled.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_disabled"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_disabled",
+                "title": "Title for live_disabled.",
+                "detail": "Detail for live_disabled.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_disabled"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_disabled",
+                "title": "Title for live_disabled.",
+                "detail": "Detail for live_disabled.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_disabled"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_disabled",
+        "code": "live_disabled",
+        "status": 503,
+        "category": "provider",
+        "remediation": null,
+        "retryable": true,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/live_bridge_dispatch_failed-without-meta",
+    "about": "Without `meta`, `live_bridge_dispatch_failed` gets its own category `provider` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 502,
+          "json": {
+            "errors": [
+              {
+                "status": "502",
+                "code": "live_bridge_dispatch_failed",
+                "title": "Title for live_bridge_dispatch_failed.",
+                "detail": "Detail for live_bridge_dispatch_failed.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_bridge_dispatch_failed"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 502,
+          "json": {
+            "errors": [
+              {
+                "status": "502",
+                "code": "live_bridge_dispatch_failed",
+                "title": "Title for live_bridge_dispatch_failed.",
+                "detail": "Detail for live_bridge_dispatch_failed.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_bridge_dispatch_failed"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 502,
+          "json": {
+            "errors": [
+              {
+                "status": "502",
+                "code": "live_bridge_dispatch_failed",
+                "title": "Title for live_bridge_dispatch_failed.",
+                "detail": "Detail for live_bridge_dispatch_failed.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_bridge_dispatch_failed"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_bridge_dispatch_failed",
+        "code": "live_bridge_dispatch_failed",
+        "status": 502,
+        "category": "provider",
+        "remediation": null,
+        "retryable": true,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/live_stream_state_conflict-without-meta",
+    "about": "Without `meta`, `live_stream_state_conflict` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "live_stream_state_conflict",
+                "title": "Title for live_stream_state_conflict.",
+                "detail": "Detail for live_stream_state_conflict.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_stream_state_conflict"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_stream_state_conflict",
+        "code": "live_stream_state_conflict",
+        "status": 409,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/service_unavailable-without-meta",
+    "about": "Without `meta`, `service_unavailable` gets its own category `server` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "service_unavailable",
+                "title": "Title for service_unavailable.",
+                "detail": "Detail for service_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-service_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "service_unavailable",
+                "title": "Title for service_unavailable.",
+                "detail": "Detail for service_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-service_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "service_unavailable",
+                "title": "Title for service_unavailable.",
+                "detail": "Detail for service_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-service_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "service_unavailable",
+        "code": "service_unavailable",
+        "status": 503,
+        "category": "server",
+        "remediation": null,
+        "retryable": true,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/server_error-without-meta",
+    "about": "Without `meta`, `server_error` gets its own category `server` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 500,
+          "json": {
+            "errors": [
+              {
+                "status": "500",
+                "code": "server_error",
+                "title": "Title for server_error.",
+                "detail": "Detail for server_error.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-server_error"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 500,
+          "json": {
+            "errors": [
+              {
+                "status": "500",
+                "code": "server_error",
+                "title": "Title for server_error.",
+                "detail": "Detail for server_error.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-server_error"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 500,
+          "json": {
+            "errors": [
+              {
+                "status": "500",
+                "code": "server_error",
+                "title": "Title for server_error.",
+                "detail": "Detail for server_error.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-server_error"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "server_error",
+        "code": "server_error",
+        "status": 500,
+        "category": "server",
+        "remediation": null,
+        "retryable": true,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/conflict-without-meta",
+    "about": "Without `meta`, `conflict` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "conflict",
+                "title": "Title for conflict.",
+                "detail": "Detail for conflict.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-conflict"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "conflict",
+        "code": "conflict",
+        "status": 409,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/request_rejected-without-meta",
+    "about": "Without `meta`, `request_rejected` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 415,
+          "json": {
+            "errors": [
+              {
+                "status": "415",
+                "code": "request_rejected",
+                "title": "Title for request_rejected.",
+                "detail": "Detail for request_rejected.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-request_rejected"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "request_rejected",
+        "code": "request_rejected",
+        "status": 415,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unknown-code",
+    "about": "A code the SDK does not know becomes the kind `unknown` and keeps the code.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 418,
+          "json": {
+            "errors": [
+              {
+                "status": "418",
+                "code": "teapot",
+                "title": "I am a teapot."
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "teapot",
+        "status": 418,
+        "category": null,
+        "title": "I am a teapot.",
+        "detail": null,
+        "retryable": false
+      }
+    }
+  },
+  {
+    "id": "errors/no-code",
+    "about": "An error body without a code becomes the kind `unknown` with an empty code.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 404,
+          "json": {
+            "errors": [
+              {
+                "status": "404"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 404,
+        "retryable": false
+      }
+    }
+  },
+  {
+    "id": "errors/unreadable-body-number",
+    "about": "A body that is not an error document still becomes the kind `unknown`; on a 400 it is not retried.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 400,
+          "text": "42"
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 400,
+        "category": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unreadable-body-string",
+    "about": "A body that is not an error document still becomes the kind `unknown`; on a 400 it is not retried.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 400,
+          "text": "\"a string\""
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 400,
+        "category": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unreadable-body-null",
+    "about": "A body that is not an error document still becomes the kind `unknown`; on a 400 it is not retried.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 400,
+          "text": "null"
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 400,
+        "category": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unreadable-body-empty-object",
+    "about": "A body that is not an error document still becomes the kind `unknown`; on a 400 it is not retried.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 400,
+          "text": "{}"
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 400,
+        "category": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unreadable-body-empty-errors",
+    "about": "A body that is not an error document still becomes the kind `unknown`; on a 400 it is not retried.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 400,
+          "text": "{\"errors\":[]}"
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 400,
+        "category": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unreadable-body-not-json",
+    "about": "A body that is not an error document still becomes the kind `unknown`; on a 400 it is not retried.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 400,
+          "text": "not json{"
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 400,
+        "category": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unreadable-body-errors-not-a-list",
+    "about": "A body that is not an error document still becomes the kind `unknown`; on a 400 it is not retried.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 400,
+          "text": "{\"errors\":\"nope\"}"
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 400,
+        "category": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/unreadable-body-first-error-not-an-object",
+    "about": "A body that is not an error document still becomes the kind `unknown`; on a 400 it is not retried.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 400,
+          "text": "{\"errors\":[\"nope\"]}"
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unknown",
+        "code": "",
+        "status": 400,
+        "category": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/server-flag-beats-code",
+    "about": "`meta.retryable` false wins over a code and status that look retryable.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "meta": {
+                  "retryable": false
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "rate_limited",
+        "status": 429,
+        "category": "rate_limit",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "id": "errors/retry-after-is-capped-on-the-error",
+    "about": "A huge `meta.retry_after_seconds` reaches the caller as the 300 second ceiling.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "meta": {
+                  "retryable": true,
+                  "retry_after_seconds": 9000000000
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 300250,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "meta": {
+                  "retryable": true,
+                  "retry_after_seconds": 9000000000
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 300500,
+        "response": {
+          "status": 429,
+          "json": {
+            "errors": [
+              {
+                "status": "429",
+                "code": "rate_limited",
+                "meta": {
+                  "retryable": true,
+                  "retry_after_seconds": 9000000000
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "rate_limited",
+        "retryable": true,
+        "retry_after_seconds": 300
+      }
+    }
+  }
+]

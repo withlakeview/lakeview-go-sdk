@@ -1,0 +1,1437 @@
+[
+  {
+    "id": "operations/polls-until-succeeded",
+    "about": "Each poll that is not final is followed by the wait it asks for; the final poll is followed by none.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "queued",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 1
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 2
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 2000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": {
+                  "renditions": 3
+                },
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/already-succeeded",
+    "about": "An Operation that is final on the first poll returns without waiting.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/failed",
+    "about": "An Operation that ends `failed` becomes `operation_failed`, with the server's reason.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 1
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "failed",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": {
+                  "class": "TranscodeFailed",
+                  "reason": "source codec unsupported"
+                },
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "operation_failed",
+        "operation_id": "op-1",
+        "operation_type": "media.transcode",
+        "status": "failed",
+        "error_class": "TranscodeFailed",
+        "error_reason": "source codec unsupported"
+      }
+    }
+  },
+  {
+    "id": "operations/cancelled",
+    "about": "An Operation that ends `cancelled` becomes `operation_failed` too.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "cancelled",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "operation_failed",
+        "operation_id": "op-1",
+        "status": "cancelled",
+        "error_class": null,
+        "error_reason": null
+      }
+    }
+  },
+  {
+    "id": "operations/wait-from-document-meta",
+    "about": "When the Operation's own `poll_after_seconds` is null, the document's `meta.poll_after_seconds` gives the wait.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 5
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 5000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/own-wait-beats-document-meta",
+    "about": "The Operation's own `poll_after_seconds` wins over the document's.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 3
+              }
+            },
+            "meta": {
+              "poll_after_seconds": 9
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 3000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/default-wait",
+    "about": "With no `poll_after_seconds` anywhere, the wait is 2 seconds.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 2000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/wait-zero",
+    "about": "A wait of zero becomes the one second floor, so polling never spins.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 0
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/wait-negative",
+    "about": "A negative wait becomes the one second floor.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": -2
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/wait-ceiling",
+    "about": "A wait of 9000 seconds is cut to the 300 second ceiling.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 9000
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 300000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/times-out",
+    "about": "After `max_polls` polls without a final status the wait ends as `operation_timed_out`, with no wait after the last poll.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1",
+        "max_polls": 3
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 1
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 1
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 1
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "operation_timed_out",
+        "operation_id": "op-1",
+        "last_status": "running",
+        "max_polls": 3
+      }
+    }
+  },
+  {
+    "id": "operations/unknown-status",
+    "about": "A status the SDK does not know stops the wait at once as `unexpected_operation_status`.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "awaiting_worker",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 1
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "unexpected_operation_status",
+        "operation_id": "op-1",
+        "status": "awaiting_worker"
+      }
+    }
+  },
+  {
+    "id": "operations/poll-is-retried",
+    "about": "A poll that fails is retried like any request, and the waiting goes on after it.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 1
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "succeeded",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": null
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "op-1",
+        "status": "succeeded"
+      }
+    }
+  },
+  {
+    "id": "operations/poll-error-ends-the-wait",
+    "about": "A poll answered with an error that is not retryable ends the wait with that error.",
+    "kind": "call",
+    "call": {
+      "resource": "operations",
+      "method": "wait",
+      "args": {
+        "operation_id": "op-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "op-1",
+              "type": "operations",
+              "attributes": {
+                "type": "media.transcode",
+                "status": "running",
+                "status_reason": null,
+                "progress": {
+                  "percentage": 0,
+                  "stages": {
+                    "transcode": {
+                      "status": "pending",
+                      "percentage": 0
+                    }
+                  }
+                },
+                "result": null,
+                "error": null,
+                "poll_after_seconds": 1
+              }
+            },
+            "meta": {
+              "poll_after_seconds": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/operations/op-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 1000,
+        "response": {
+          "status": 404,
+          "json": {
+            "errors": [
+              {
+                "status": "404",
+                "code": "resource_not_found"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "resource_not_found",
+        "status": 404
+      }
+    }
+  }
+]

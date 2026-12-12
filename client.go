@@ -1,0 +1,113 @@
+// Package lakeview is a typed client for the Lakeview API.
+//
+// Make a client with [New] and call the API through its services:
+// client.Videos, client.Uploads, client.Operations and the rest. Every call
+// takes a context first, sends the API token, adds an idempotency key to each
+// write and retries what is safe to retry. A failed call returns an error that
+// works with errors.Is and errors.As; see [Kind].
+package lakeview
+
+//go:generate go run ./internal/gen/cmd
+
+import (
+	"context"
+	"log/slog"
+	"math/rand/v2"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// DefaultBaseURL is the API address a client uses unless [WithBaseURL] sets another.
+const DefaultBaseURL = "https://withlakeview.com/api/v1"
+
+// Client sends requests to the Lakeview API. Make one with [New]; it is safe
+// to use from several goroutines.
+type Client struct {
+	services
+
+	baseURL string
+	token   string
+	api     *http.Client
+	storage *http.Client
+
+	// Tests replace these two so that no test really waits.
+	sleep  func(ctx context.Context, d time.Duration) error
+	jitter func() time.Duration
+}
+
+// Option changes how [New] builds a [Client].
+type Option func(*Client)
+
+// WithBaseURL sets the API address, version included, such as
+// "http://localhost:8000/api/v1".
+func WithBaseURL(baseURL string) Option {
+	return func(c *Client) { c.baseURL = strings.TrimRight(baseURL, "/") }
+}
+
+// WithHTTPClient sets the HTTP client for requests to the API. The default
+// allows 3 seconds to connect and 8 seconds for the whole answer.
+func WithHTTPClient(client *http.Client) Option {
+	return func(c *Client) { c.api = client }
+}
+
+// WithStorageHTTPClient sets the HTTP client for uploads to and downloads from
+// presigned storage URLs. The default allows 10 seconds to connect and 300
+// seconds for a transfer. Whatever client is given, a storage request never
+// follows a redirect and never carries the API token.
+func WithStorageHTTPClient(client *http.Client) Option {
+	return func(c *Client) { c.storage = client }
+}
+
+// New returns a client that sends token as a bearer token. The token may be
+// empty for the one call that needs none, TestAccounts.Create.
+func New(token string, options ...Option) *Client {
+	c := &Client{
+		baseURL: DefaultBaseURL,
+		token:   token,
+		api:     httpClient(3*time.Second, 8*time.Second),
+		storage: httpClient(10*time.Second, 300*time.Second),
+		sleep:   sleepFor,
+		jitter:  func() time.Duration { return rand.N(time.Second) },
+	}
+	for _, option := range options {
+		option(c)
+	}
+	// A copy, so the caller's client keeps its own redirect rule.
+	storage := *c.storage
+	storage.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	c.storage = &storage
+	c.initServices()
+	return c
+}
+
+func httpClient(connect, total time.Duration) *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = (&net.Dialer{Timeout: connect, KeepAlive: 30 * time.Second}).DialContext
+	return &http.Client{Transport: transport, Timeout: total}
+}
+
+func sleepFor(ctx context.Context, d time.Duration) error {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
+// String, GoString and LogValue keep the API token out of anything that
+// prints or logs a client.
+func (c *Client) String() string { return "lakeview.Client(" + c.baseURL + ")" }
+
+// GoString is what %#v prints.
+func (c *Client) GoString() string { return c.String() }
+
+// LogValue is what log/slog records.
+func (c *Client) LogValue() slog.Value { return slog.StringValue(c.String()) }
+
+// Ptr returns a pointer to v, for the optional fields of a params struct.
+func Ptr[T any](v T) *T { return &v }
