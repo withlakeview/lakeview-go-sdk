@@ -28,7 +28,9 @@ type Client struct {
 	services
 
 	baseURL string
-	token   string
+	// token returns the API token. It is a function and not a string so that
+	// printing a Client, by pointer or by value, can never show the token.
+	token   func() string
 	api     *http.Client
 	storage *http.Client
 
@@ -65,7 +67,7 @@ func WithStorageHTTPClient(client *http.Client) Option {
 func New(token string, options ...Option) *Client {
 	c := &Client{
 		baseURL: DefaultBaseURL,
-		token:   token,
+		token:   func() string { return token },
 		api:     httpClient(3*time.Second, 8*time.Second),
 		storage: httpClient(10*time.Second, 300*time.Second),
 		sleep:   sleepFor,

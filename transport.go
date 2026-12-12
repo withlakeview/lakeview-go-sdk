@@ -119,8 +119,8 @@ func (c *Client) sendOnce(ctx context.Context, r *request, address, key, traceID
 		return 0, nil, nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.api+json")
-	if c.token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.token)
+	if token := c.token(); token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	if r.contentType != "" {
 		req.Header.Set("Content-Type", r.contentType)

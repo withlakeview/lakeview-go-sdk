@@ -94,7 +94,7 @@ A list method returns an iterator (`iter.Seq2`) over every item, so you range ov
 
 ### Uploads
 
-`Uploads.Start` calls `UploadOptions.OnProgress` with an `UploadProgress` after each part. Return `false` from it to pause; continue later with `Uploads.Resume`. `Uploads.Preview` tells you whether a file fits your quota and what it will cost, without uploading anything.
+`Uploads.Start` calls `UploadOptions.OnProgress` with an `UploadProgress` after each part. Return `false` from it to pause; continue later with `Uploads.Resume`. `Uploads.Preview` tells you whether a file fits your quota and what it will cost, without uploading anything. When an upload fails partway, `Start` returns the error together with a result whose `Session.ID` you can pass to `Resume`.
 
 ```go
 result, err := client.Uploads.Start(ctx, "intro.mp4", lakeview.UploadOptions{

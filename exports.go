@@ -161,7 +161,13 @@ func (c *Client) downloadExport(ctx context.Context, manifest *ExportManifest, d
 	if err := os.MkdirAll(destinationDir, 0o755); err != nil {
 		return nil, err
 	}
-	base, err := filepath.EvalSymlinks(destinationDir)
+	// Absolute first: resolved folders are compared with base as text, and a
+	// relative base such as "." would match none of them.
+	absolute, err := filepath.Abs(destinationDir)
+	if err != nil {
+		return nil, err
+	}
+	base, err := filepath.EvalSymlinks(absolute)
 	if err != nil {
 		return nil, err
 	}

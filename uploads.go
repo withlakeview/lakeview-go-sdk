@@ -34,7 +34,9 @@ type UploadOptions struct {
 	OnProgress func(UploadProgress) bool
 }
 
-// UploadResult is the outcome of Uploads.Start and Uploads.Resume.
+// UploadResult is the outcome of Uploads.Start and Uploads.Resume. When an
+// upload fails after its Upload Session exists, the result is returned beside
+// the error with Session set, so Uploads.Resume can continue it.
 type UploadResult struct {
 	Session UploadSession
 	// Video is the new Video, or nil when OnProgress paused the upload.
@@ -118,11 +120,11 @@ type uploadedPart struct {
 }
 
 func (s *UploadsService) runPlan(ctx context.Context, plan *UploadSessionDocument, filePath string, options UploadOptions) (*UploadResult, error) {
+	result := &UploadResult{Session: plan.UploadSession}
 	parts, err := s.c.uploadParts(ctx, filePath, &plan.UploadSession, plan.Meta, options.OnProgress)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
-	result := &UploadResult{Session: plan.UploadSession}
 	if parts == nil {
 		return result, nil
 	}
@@ -137,12 +139,12 @@ func (s *UploadsService) runPlan(ctx context.Context, plan *UploadSessionDocumen
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return nil, &InvalidArgumentError{Reason: "UploadOptions.SourceMetadata cannot be written as JSON: " + err.Error()}
+		return result, &InvalidArgumentError{Reason: "UploadOptions.SourceMetadata cannot be written as JSON: " + err.Error()}
 	}
 	var video VideoDocument
 	r := &request{method: "POST", path: "/uploads/" + escape(plan.ID) + "/finalize", body: body, contentType: "application/json"}
 	if err := s.c.call(ctx, r, &video); err != nil {
-		return nil, err
+		return result, err
 	}
 	result.Video = &video.Video
 	return result, nil

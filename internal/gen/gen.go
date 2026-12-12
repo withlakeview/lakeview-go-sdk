@@ -65,6 +65,7 @@ type generator struct {
 type field struct {
 	name, typ, wire, doc string
 	always               bool
+	requiredList         bool
 	query, queryMap      bool
 }
 
@@ -360,7 +361,7 @@ func (g *generator) fields(owner string, s *obj, dir string) []field {
 				f.typ = pointer(t)
 			}
 		case required[key] && !nullable:
-			f.typ = t
+			f.typ, f.requiredList = t, strings.HasPrefix(t, "[]")
 		case required[key]:
 			f.typ = pointer(t)
 		case nullable:
@@ -397,6 +398,22 @@ func writeFields(b *strings.Builder, fields []field) {
 	}
 }
 
+// marshaler returns a MarshalJSON for a request struct with required lists.
+// encoding/json writes a nil slice as null, which the API refuses where it
+// wants a list; a required list that is nil is sent as an empty one instead.
+func marshaler(name string, fields []field) string {
+	var fix strings.Builder
+	for _, f := range fields {
+		if f.requiredList && !f.query {
+			fmt.Fprintf(&fix, "if p.%s == nil {\np.%s = %s{}\n}\n", f.name, f.name, f.typ)
+		}
+	}
+	if fix.Len() == 0 {
+		return ""
+	}
+	return fmt.Sprintf("\n// MarshalJSON sends a required list that is nil as an empty list.\nfunc (p %s) MarshalJSON() ([]byte, error) {\ntype plain %s\n%sreturn json.Marshal(plain(p))\n}\n", name, name, fix.String())
+}
+
 func always(fields []field) string {
 	var b strings.Builder
 	for _, f := range fields {
@@ -427,6 +444,9 @@ func (g *generator) structType(s *obj, names []string, dir string) string {
 	b.WriteString("}\n")
 	if list := always(fields); dir == inAnswer && list != "" {
 		fmt.Fprintf(&b, "\n// UnmarshalJSON checks that the fields the API always sends are there.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\nreturn decodeObject(b, (*plain)(v)%s)\n}\n", name, name, list)
+	}
+	if dir == inRequest {
+		b.WriteString(marshaler(name, fields))
 	}
 	g.types[name] = b.String()
 	return name
@@ -538,6 +558,9 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 		fmt.Fprintf(&b, "// %s holds what %s.%s sends besides the ids in its path.\ntype %s struct {\n", paramsName, resource, method, paramsName)
 		writeFields(&b, fields)
 		b.WriteString("}\n")
+		if body == "application/json" {
+			b.WriteString(marshaler(paramsName, bodyFields))
+		}
 		g.claim([]string{paramsName}, "params")
 		g.types[paramsName] = b.String()
 	}

@@ -125,6 +125,15 @@ type AudioTracksFinalizeUploadParams struct {
 	DeclaredDurationSeconds int64 `json:"declared_duration_seconds"`
 }
 
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p AudioTracksFinalizeUploadParams) MarshalJSON() ([]byte, error) {
+	type plain AudioTracksFinalizeUploadParams
+	if p.Parts == nil {
+		p.Parts = []AudioTracksFinalizeUploadParamsPart{}
+	}
+	return json.Marshal(plain(p))
+}
+
 // AudioTracksFinalizeUploadParamsPart is part of the Lakeview API.
 type AudioTracksFinalizeUploadParamsPart struct {
 	// The part's number, counting from 1: the number it was uploaded with.
@@ -2698,6 +2707,15 @@ type UploadsFinalizeParams struct {
 	SourceMetadata *UploadsFinalizeParamsSourceMetadata `json:"source_metadata,omitzero"`
 }
 
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p UploadsFinalizeParams) MarshalJSON() ([]byte, error) {
+	type plain UploadsFinalizeParams
+	if p.Parts == nil {
+		p.Parts = []UploadsFinalizeParamsPart{}
+	}
+	return json.Marshal(plain(p))
+}
+
 // UploadsFinalizeParamsPart is part of the Lakeview API.
 type UploadsFinalizeParamsPart struct {
 	// The part's number, counting from 1: the number it was uploaded with.
@@ -3123,6 +3141,15 @@ type VideosCorrectTranscriptParams struct {
 	Segments []VideosCorrectTranscriptParamsSegment `json:"segments"`
 }
 
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p VideosCorrectTranscriptParams) MarshalJSON() ([]byte, error) {
+	type plain VideosCorrectTranscriptParams
+	if p.Segments == nil {
+		p.Segments = []VideosCorrectTranscriptParamsSegment{}
+	}
+	return json.Marshal(plain(p))
+}
+
 // VideosCorrectTranscriptParamsSegment is part of the Lakeview API.
 type VideosCorrectTranscriptParamsSegment struct {
 	ID   int64  `json:"id"`
@@ -3292,6 +3319,15 @@ type VideosReplaceChaptersParams struct {
 	Chapters []VideosReplaceChaptersParamsChapter `json:"chapters"`
 }
 
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p VideosReplaceChaptersParams) MarshalJSON() ([]byte, error) {
+	type plain VideosReplaceChaptersParams
+	if p.Chapters == nil {
+		p.Chapters = []VideosReplaceChaptersParamsChapter{}
+	}
+	return json.Marshal(plain(p))
+}
+
 // VideosReplaceChaptersParamsChapter is part of the Lakeview API.
 type VideosReplaceChaptersParamsChapter struct {
 	Start       float64          `json:"start"`
@@ -3311,6 +3347,15 @@ type VideosReplaceSourceParams struct {
 	// `resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving
 	// it out clears the Video's old values until Lakeview reads the new file itself.
 	SourceMetadata *VideosReplaceSourceParamsSourceMetadata `json:"source_metadata,omitzero"`
+}
+
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p VideosReplaceSourceParams) MarshalJSON() ([]byte, error) {
+	type plain VideosReplaceSourceParams
+	if p.Parts == nil {
+		p.Parts = []VideosReplaceSourceParamsPart{}
+	}
+	return json.Marshal(plain(p))
 }
 
 // VideosReplaceSourceParamsPart is part of the Lakeview API.
@@ -3428,6 +3473,15 @@ type VideosRequestCaptionTranslationsParams struct {
 	Force *bool `json:"force,omitzero"`
 }
 
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p VideosRequestCaptionTranslationsParams) MarshalJSON() ([]byte, error) {
+	type plain VideosRequestCaptionTranslationsParams
+	if p.TargetLanguages == nil {
+		p.TargetLanguages = []string{}
+	}
+	return json.Marshal(plain(p))
+}
+
 // VideosRequestCaptionTranslationsResult is an answer of the API: its data, with what the API sends beside it.
 type VideosRequestCaptionTranslationsResult struct {
 	Data []CaptionTranslation
@@ -3476,6 +3530,15 @@ type VideosUpdateParams struct {
 	// 422 that names the field. A value the Video already holds is accepted unchanged.
 	// Required when you send `field_schema_id`.
 	CustomFields map[string]any `json:"custom_fields,omitzero"`
+}
+
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p VideosUpdateParams) MarshalJSON() ([]byte, error) {
+	type plain VideosUpdateParams
+	if p.Tags == nil {
+		p.Tags = []string{}
+	}
+	return json.Marshal(plain(p))
 }
 
 // ViewerRow is a viewer-row in the Lakeview API.
@@ -3671,6 +3734,15 @@ type WebhookEndpointsCreateParams struct {
 	Status *WebhookEndpointStatus `json:"status,omitzero"`
 }
 
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p WebhookEndpointsCreateParams) MarshalJSON() ([]byte, error) {
+	type plain WebhookEndpointsCreateParams
+	if p.Subscriptions == nil {
+		p.Subscriptions = []string{}
+	}
+	return json.Marshal(plain(p))
+}
+
 // WebhookEndpointsDeadLettersPage is an answer of the API: its data, with what the API sends beside it.
 type WebhookEndpointsDeadLettersPage struct {
 	Data []WebhookDeadLetter
@@ -3705,4 +3777,13 @@ type WebhookEndpointsUpdateParams struct {
 	Subscriptions []string `json:"subscriptions"`
 	// `active` to send events here, `disabled` to stop. Defaults to `active`.
 	Status *WebhookEndpointStatus `json:"status,omitzero"`
+}
+
+// MarshalJSON sends a required list that is nil as an empty list.
+func (p WebhookEndpointsUpdateParams) MarshalJSON() ([]byte, error) {
+	type plain WebhookEndpointsUpdateParams
+	if p.Subscriptions == nil {
+		p.Subscriptions = []string{}
+	}
+	return json.Marshal(plain(p))
 }

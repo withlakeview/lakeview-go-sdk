@@ -180,7 +180,8 @@ func TestTheTokenAndSignaturesStayOutOfOutput(t *testing.T) {
 	ctx := context.Background()
 	var log bytes.Buffer
 	slog.New(slog.NewTextHandler(&log, nil)).Info("client", "client", client)
-	outputs := []string{fmt.Sprintf("%v %+v %#v %s", client, client, client, client), log.String()}
+	slog.New(slog.NewTextHandler(&log, nil)).Info("client", "client", *client)
+	outputs := []string{fmt.Sprintf("%v %+v %#v %s", client, client, client, client), fmt.Sprintf("%v %+v %#v", *client, *client, *client), log.String()}
 
 	_, err := client.Videos.Get(ctx, "gone")
 	outputs = append(outputs, err.Error(), fmt.Sprintf("%+v %#v", err, err))
@@ -275,6 +276,46 @@ func TestAnExportKeyThatLeavesThroughASymbolicLinkIsRefused(t *testing.T) {
 	}
 	if _, err := localPath(base, "inside/file.mp4"); err != nil {
 		t.Errorf("a key inside the destination was refused: %v", err)
+	}
+}
+
+func TestAnExportIntoARelativeFolderWritesEveryFile(t *testing.T) {
+	object := func(key string) string {
+		return `{"video_id":"v","kind":"source","type":null,"language":null,"key":"` + key + `","url":"https://storage.example.test/` + key + `"}`
+	}
+	manifest := `{"export":{"scope":"video","tiers":[],"expires_in_seconds":60},"counts":{"videos":1,"objects":2},"videos":[],"objects":[` + object("vid-1/a.mp4") + "," + object("vid-1/b.vtt") + `]}`
+	client := testClient(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host == "storage.example.test" {
+			return answer(200, nil, "bytes"), nil
+		}
+		return answer(200, nil, manifest), nil
+	})
+	t.Chdir(t.TempDir())
+	result, err := client.Exports.Video(context.Background(), "vid-1", ".", ExportOptions{})
+	if err != nil || len(result.DownloadedKeys) != 2 {
+		t.Fatalf("want both files in the current folder, got %+v, %v", result, err)
+	}
+	if _, err := os.Stat(filepath.Join("vid-1", "b.vtt")); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestAFailedUploadStillTellsItsSession(t *testing.T) {
+	var whole conformanceCase
+	for _, c := range loadCases(t) {
+		if c.ID == "uploads/part-gives-up-after-three-tries" {
+			whole = c
+		}
+	}
+	script := &scriptedHTTP{exchanges: whole.Exchanges, keys: map[string]string{}}
+	client := testClient(script.RoundTrip)
+	file := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(file, []byte(whole.Files["clip.mp4"]), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	result, err := client.Uploads.Start(context.Background(), file, UploadOptions{})
+	if !errors.Is(err, ErrStorage) || result == nil || result.Session.ID == "" || result.Video != nil {
+		t.Errorf("want a storage error beside a result that names the session, got %+v, %v", result, err)
 	}
 }
 
@@ -411,6 +452,11 @@ func TestRequestEncoding(t *testing.T) {
 		t.Errorf("a field left out, one set to null and one set: body is %s", body)
 	}
 
+	_, _ = client.Videos.Update(ctx, "vid-1", VideosUpdateParams{Title: "New"})
+	if string(body) != `{"title":"New","tags":[]}` {
+		t.Errorf("a required list left nil must be sent as an empty list: body is %s", body)
+	}
+
 	_, _ = client.Videos.PreviewReprocess(ctx, "vid-1")
 	if got.Header.Get("Prefer") != "dry-run" {
 		t.Error("a preview must ask for a dry run")
@@ -433,9 +479,7 @@ func TestRequestEncoding(t *testing.T) {
 }
 
 func testClientWithToken(token string, handle roundTrip) *Client {
-	client := testClient(handle)
-	client.token = token
-	return client
+	return New(token, WithBaseURL("https://api.example.test/api/v1"), WithHTTPClient(&http.Client{Transport: handle}))
 }
 
 func TestAnswersReadIntoTypes(t *testing.T) {
