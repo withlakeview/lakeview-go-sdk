@@ -16,9 +16,20 @@ var goSnippet = regexp.MustCompile("(?s)```go\n(.*?)```")
 // of its own as a user's code would be, so the README cannot show code that
 // does not compile.
 func TestReadmeSnippetsCompile(t *testing.T) {
-	snippets := goSnippet.FindAllStringSubmatch(string(readFile(t, "README.md")), -1)
+	checkSnippets(t, "README.md")
+}
+
+// The agent skill shows the same calls to coding agents, so its snippets are
+// held to the same check.
+func TestSkillSnippetsCompile(t *testing.T) {
+	checkSnippets(t, "skills/lakeview-go-sdk/SKILL.md")
+}
+
+func checkSnippets(t *testing.T, file string) {
+	t.Helper()
+	snippets := goSnippet.FindAllStringSubmatch(string(readFile(t, file)), -1)
 	if len(snippets) < 8 {
-		t.Fatalf("found %d Go snippets in README.md, want at least 8", len(snippets))
+		t.Fatalf("found %d Go snippets in %s, want at least 8", len(snippets), file)
 	}
 	repo, err := os.Getwd()
 	if err != nil {
@@ -48,7 +59,9 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/http/httptest"
 	"os"
+	"time"
 
 	lakeview "github.com/withlakeview/lakeview-go-sdk"
 )
@@ -58,7 +71,9 @@ var (
 	_ = fmt.Sprint
 	_ = log.Println
 	_ = http.Handle
+	_ = httptest.NewServer
 	_ = os.Getenv
+	_ = time.Sleep
 )
 
 func main() {}
@@ -81,7 +96,7 @@ func snippet(ctx context.Context, ` + client + ` *lakeview.Client, videoID, scre
 	build.Dir = module
 	build.Env = append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off")
 	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("the README's snippets do not build:\n%s", output)
+		t.Fatalf("the snippets in %s do not build:\n%s", file, output)
 	}
 }
 

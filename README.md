@@ -223,6 +223,10 @@ Pass them to `lakeview.New` after the token. Every call takes a `context.Context
 
 Point a client at an `httptest.Server` with `lakeview.WithBaseURL`, and answer as Lakeview would. No network is used.
 
+## For coding agents
+
+Install the SDK's agent skill into your project with `npx skills add withlakeview/lakeview-go-sdk`.
+
 ## Documentation
 
 - Package reference: [pkg.go.dev/github.com/withlakeview/lakeview-go-sdk](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk)
