@@ -15,10 +15,11 @@ type traceKey struct{}
 
 // WithTraceID returns a context whose calls send traceID as the X-Trace-Id
 // header, so your own logs and Lakeview's can be matched. The id must be a
-// ULID: Lakeview replaces any other value with an id of its own. Without one,
-// or with a blank one, each call gets a fresh ULID; every request and every
-// try of one call carries the same id. Read it back from [APIError.TraceID].
-// Uploads to and downloads from storage never carry it.
+// ULID: Lakeview replaces any other value with an id of its own, so a call
+// with one fails with an [InvalidArgumentError] and sends nothing. Without an
+// id, or with a blank one, each call gets a fresh ULID; every request and
+// every try of one call carries the same id. Read it back from
+// [APIError.TraceID]. Uploads to and downloads from storage never carry it.
 func WithTraceID(ctx context.Context, traceID string) context.Context {
 	return context.WithValue(ctx, traceKey{}, traceID)
 }
@@ -30,6 +31,20 @@ func traced(ctx context.Context) context.Context {
 		return ctx
 	}
 	return WithTraceID(ctx, newULID(time.Now()))
+}
+
+// validULID reports whether id is a ULID as Lakeview reads one: 26 characters
+// of Crockford base32 in either case, the first at most 7.
+func validULID(id string) bool {
+	if len(id) != 26 || id[0] > '7' {
+		return false
+	}
+	for i := 0; i < len(id); i++ {
+		if !strings.ContainsRune("0123456789ABCDEFGHJKMNPQRSTVWXYZabcdefghjkmnpqrstvwxyz", rune(id[i])) {
+			return false
+		}
+	}
+	return true
 }
 
 // newULID returns a ULID: 48 bits of milliseconds, then 80 random bits, as 26

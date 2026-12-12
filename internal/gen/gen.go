@@ -35,6 +35,44 @@ var rawNames = map[string]string{
 // The spec describes it only in its introduction, so it is named here by hand.
 var includes = map[string]bool{"v1.videos.show": true, "v1.folders.show": true}
 
+// callerKeys lists the operations that take the caller's own idempotency
+// key: single writes a caller may repeat from a new call, such as a queued
+// job that runs twice.
+var callerKeys = map[string]bool{"v1.live-streams.store": true, "v1.screenings.store": true}
+
+// NumericIDs are the ids the API writes as numbers in a body or among a
+// resource's attributes. Go holds every id as a string, as a resource's own
+// ID is, so an id read from one answer goes into the next call unchanged.
+// The root package's tests read this list too.
+var NumericIDs = map[string]bool{"folder_id": true, "parent_id": true, "field_schema_id": true}
+
+// enumNames names a closed set of words that several parts of the spec
+// repeat, by its values. A set that is not here is named after the field
+// that holds it.
+var enumNames = map[string]string{
+	"queued,running,succeeded,failed,cancelled": "OperationStatus",
+	"scheduled,prep,live,ended,archived":        "LiveStreamStatus",
+	"encoder,meeting_bridge":                    "LiveStreamFeederKind",
+	"active,expired,revoked":                    "LinkStatus",
+	"off,under,warn,critical,paused":            "OverageBudgetState",
+	"renditions,assets":                         "ExportTier",
+}
+
+// plainWords are fields that stay plain strings although the spec lists
+// their values: a language is a code the caller already has, and the events
+// of a subscription have the hand-written Event constants.
+var plainWords = map[string]bool{"language": true, "subscriptions": true}
+
+// joinedQueries are the query parameters that take a comma-separated list,
+// with the Go type of one entry. The spec describes them as one string.
+var joinedQueries = map[string]string{
+	"filter[tags]": "string", "filter[custom_fields_missing]": "string", "filter[origin]": "VideoOrigin", "tiers": "ExportTier",
+}
+
+// queryTypes gives a type to query parameters whose spec type says less
+// than the API means.
+var queryTypes = map[string]string{"filter[status]": "VideoStatus"}
+
 // shapeNames names inline objects the spec repeats without naming them, by
 // their sorted property names.
 var shapeNames = map[string]string{
@@ -68,8 +106,10 @@ type generator struct {
 	types    map[string]string
 	sigs     map[string]string
 	included map[string]string // Go type → JSON:API type
-	ops      strings.Builder
-	services map[string]bool
+	// componentEnums names the spec's own named sets of words by their values.
+	componentEnums map[string]string
+	ops            strings.Builder
+	services       map[string]bool
 }
 
 type field struct {
@@ -77,6 +117,9 @@ type field struct {
 	always               bool
 	requiredList         bool
 	joined               bool // a list sent as one comma-separated query value
+	flag                 bool // a bool sent as the word true, and left out when false
+	numericID            bool // an id the API writes as a number and Go holds as a string
+	callerKey            bool // the caller's own idempotency key
 	query, queryMap      bool
 }
 
@@ -99,6 +142,12 @@ func Generate(specJSON, namesJSON []byte) (files map[string][]byte, err error) {
 	g := &generator{
 		schemas: spec.obj("components").obj("schemas"),
 		types:   map[string]string{}, sigs: map[string]string{}, included: map[string]string{}, services: map[string]bool{},
+		componentEnums: map[string]string{},
+	}
+	for _, name := range g.schemas.keys {
+		if component := g.schemas.obj(name); component.has("enum") {
+			g.componentEnums[strings.Join(component.strings("enum"), ",")] = name
+		}
 	}
 
 	type operation struct {
@@ -140,6 +189,11 @@ func Generate(specJSON, namesJSON []byte) (files map[string][]byte, err error) {
 			panic("the spec has " + id + ", which names.json does not name")
 		}
 	}
+	for id := range callerKeys {
+		if !named[id] {
+			panic("callerKeys names " + id + ", which the spec does not have")
+		}
+	}
 	g.emitIncluded()
 
 	var types strings.Builder
@@ -148,7 +202,7 @@ func Generate(specJSON, namesJSON []byte) (files map[string][]byte, err error) {
 		types.WriteString(g.types[name] + "\n")
 	}
 	var ops strings.Builder
-	ops.WriteString(header + "import (\n\"context\"\n\"encoding/json\"\n\"iter\"\n\"net/url\"\n\"strconv\"\n\"strings\"\n)\n\n")
+	ops.WriteString(header + "import (\n\"context\"\n\"iter\"\n\"net/url\"\n\"strconv\"\n)\n\n")
 	ops.WriteString("// services holds one entry point for each part of the API.\ntype services struct {\n")
 	for _, service := range sortedKeys(g.services) {
 		fmt.Fprintf(&ops, "%s *%sService\n", service, service)
@@ -214,6 +268,9 @@ func (g *generator) typ(s *obj, names []string, dir string) (string, bool) {
 	case "string":
 		if s.str("format") == "binary" {
 			return "File", nullable
+		}
+		if words := s.strings("enum"); len(words) > 1 && len(names) > 0 {
+			return g.words(words, names[0]), nullable
 		}
 		return "string", nullable
 	case "integer":
@@ -332,14 +389,48 @@ func resourceType(resource *obj) string {
 	return t.strings("enum")[0]
 }
 
+// words returns the type for a set of words the spec lists inline: the
+// spec's own named set with the same values when there is one, then the
+// name enumNames gives it, then fallback.
+func (g *generator) words(values []string, fallback string) string {
+	key := strings.Join(values, ",")
+	if component := g.componentEnums[key]; component != "" {
+		g.enum(pascal(component), g.schemas.obj(component))
+		return pascal(component)
+	}
+	name := enumNames[key]
+	if name == "" {
+		name = fallback
+	}
+	g.enum(name, &obj{keys: []string{"enum"}, m: map[string]any{"enum": anyList(values)}})
+	return name
+}
+
+func anyList(values []string) []any {
+	out := make([]any, len(values))
+	for i, value := range values {
+		out[i] = value
+	}
+	return out
+}
+
+// enum writes a string type with a constant for each value. It stays a
+// string, so a value the API adds later is read as it is and fails nothing.
 func (g *generator) enum(name string, s *obj) {
-	if _, fresh := g.claim([]string{name}, "enum"); !fresh {
+	values := s.strings("enum")
+	if _, fresh := g.claim([]string{name}, "enum "+strings.Join(values, ",")); !fresh {
 		return
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%stype %s string\n\n// The values of %s.\nconst (\n", comment(s.str("description"), name+" is one of a fixed set of values."), name, name)
-	for _, value := range s.strings("enum") {
-		fmt.Fprintf(&b, "%s%s %s = %q\n", name, pascal(value), name, value)
+	doc := comment(s.str("description"), name+" is one of a set of words the API uses.")
+	fmt.Fprintf(&b, "%s//\n// The API can add a value: one this version does not list is read as it is.\ntype %s string\n\n// The values of %s this version knows.\nconst (\n", doc, name, name)
+	for _, value := range values {
+		constant := name + pascal(value)
+		if pascal(value) == "" {
+			panic("the value " + value + " of " + name + " has no name")
+		}
+		g.claim([]string{constant}, "the constant "+constant+" of "+name)
+		fmt.Fprintf(&b, "%s %s = %q\n", constant, name, value)
 	}
 	b.WriteString(")\n")
 	g.types[name] = b.String()
@@ -359,11 +450,17 @@ func (g *generator) fields(owner string, s *obj, dir string) []field {
 		if short := propertyNames[key]; short != "" {
 			names = []string{short, names[0]}
 		}
+		if plainWords[key] {
+			names = nil
+		}
 		t, nullable := g.typ(property, names, dir)
 		if override := typeOverrides[owner+"."+key]; override != "" {
 			t = override
 		}
 		f := field{name: pascal(key), wire: key, doc: property.str("description")}
+		if NumericIDs[key] && t == "int64" {
+			t, f.numericID = "string", true
+		}
 		switch {
 		case dir == inAnswer:
 			f.always = required[key] && !nullable
@@ -409,30 +506,65 @@ func writeFields(b *strings.Builder, fields []field) {
 	}
 }
 
-// marshaler returns a MarshalJSON for a request struct with required lists.
-// encoding/json writes a nil slice as null, which the API refuses where it
-// wants a list; a required list that is nil is sent as an empty one instead.
+// marshaler returns a MarshalJSON for a request struct that cannot be
+// written as it is. encoding/json writes a nil slice as null, which the API
+// refuses where it wants a list; a required list that is nil is sent as an
+// empty one instead. And an id the API wants as a number is a string in Go:
+// a field of the same wire name, one level up, takes its place and writes it
+// as a number.
 func marshaler(name string, fields []field) string {
-	var fix strings.Builder
+	var fix, shadows, values strings.Builder
+	var does []string
 	for _, f := range fields {
 		if f.requiredList && !f.query {
 			fmt.Fprintf(&fix, "if p.%s == nil {\np.%s = %s{}\n}\n", f.name, f.name, f.typ)
 		}
+		if f.numericID && !f.query {
+			wire, convert := strings.Replace(f.typ, "string", "numericID", 1), "numericID(p."+f.name+")"
+			switch {
+			case strings.HasPrefix(f.typ, "*"):
+				convert = "(*numericID)(p." + f.name + ")"
+			case strings.HasPrefix(f.typ, "Nullable["):
+				convert = "numericNullable(p." + f.name + ")"
+			}
+			fmt.Fprintf(&shadows, "%s %s `json:%q`\n", f.name, wire, f.wire)
+			fmt.Fprintf(&values, ", %s", convert)
+		}
 	}
-	if fix.Len() == 0 {
+	if fix.Len() > 0 {
+		does = append(does, "sends a required list that is nil as an empty list")
+	}
+	if shadows.Len() > 0 {
+		does = append(does, "writes an id the API takes as a number as one")
+	}
+	if len(does) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("\n// MarshalJSON sends a required list that is nil as an empty list.\nfunc (p %s) MarshalJSON() ([]byte, error) {\ntype plain %s\n%sreturn json.Marshal(plain(p))\n}\n", name, name, fix.String())
+	written := "plain(p)"
+	if shadows.Len() > 0 {
+		written = fmt.Sprintf("struct {\nplain\n%s}{plain(p)%s}", shadows.String(), values.String())
+	}
+	return fmt.Sprintf("\n// MarshalJSON %s.\nfunc (p %s) MarshalJSON() ([]byte, error) {\ntype plain %s\n%sreturn json.Marshal(%s)\n}\n", strings.Join(does, " and "), name, name, fix.String(), written)
 }
 
+// always returns the arguments that tell decodeObject and decodeResource
+// what to check and fix: the ids the API writes as numbers, then every field
+// it always sends.
 func always(fields []field) string {
+	var ids []string
 	var b strings.Builder
 	for _, f := range fields {
+		if f.numericID {
+			ids = append(ids, fmt.Sprintf("%q", f.wire))
+		}
 		if f.always {
 			fmt.Fprintf(&b, ", %q", f.wire)
 		}
 	}
-	return b.String()
+	if len(ids) == 0 {
+		return ", nil" + b.String()
+	}
+	return ", []string{" + strings.Join(ids, ", ") + "}" + b.String()
 }
 
 func (g *generator) structType(s *obj, names []string, dir string) string {
@@ -453,7 +585,7 @@ func (g *generator) structType(s *obj, names []string, dir string) string {
 	fmt.Fprintf(&b, "%stype %s struct {\n", comment(s.str("description"), name+" is part of the Lakeview API."), name)
 	writeFields(&b, fields)
 	b.WriteString("}\n")
-	if list := always(fields); dir == inAnswer && list != "" {
+	if list := always(fields); dir == inAnswer && list != ", nil" {
 		fmt.Fprintf(&b, "\n// UnmarshalJSON checks that the fields the API always sends are there.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\nreturn decodeObject(b, (*plain)(v)%s)\n}\n", name, name, list)
 	}
 	if dir == inRequest {
@@ -519,9 +651,11 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 	paramsName := resource + method + "Params"
 
 	var args, argNames []string
+	var checks strings.Builder
 	expression := strconvQuote(pathParameter.ReplaceAllStringFunc(path, func(match string) string {
 		arg := lowerFirst(strings.TrimSuffix(match[1:len(match)-1], "Id")) + "ID"
 		args, argNames = append(args, arg+" string"), append(argNames, arg)
+		fmt.Fprintf(&checks, "if err := checkID(%q, %s); err != nil {\nreturn nil, err\n}\n", arg, arg)
 		return "\x00" + arg + "\x00"
 	}))
 	for _, arg := range argNames {
@@ -544,10 +678,31 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 			f.name, f.typ, f.queryMap, f.wire = pascal(before), "map[string]string", true, wire[:strings.Index(wire, "<")]
 		} else {
 			f.name = pascal(inner)
-			t, _ := g.typ(parameter.obj("schema"), []string{paramsName + f.name}, inRequest)
+			schema := parameter.obj("schema")
+			t, _ := g.typ(schema, []string{paramsName + f.name}, inRequest)
+			if NumericIDs[inner] && t == "int64" {
+				t = "string"
+			}
+			if override := queryTypes[wire]; override != "" {
+				t = override
+			}
 			f.typ = t
 			if b, _ := parameter.m["required"].(bool); !b {
 				f.typ = pointer(t)
+			}
+			// The spec's words describe the query string; a line says what
+			// that is in Go.
+			note := ""
+			switch only := schema.strings("enum"); {
+			case joinedQueries[wire] != "":
+				f.typ, f.joined, note = "[]"+joinedQueries[wire], true, "In Go this is a list with one entry for each; the commas are added for you."
+			case len(only) == 1 && only[0] == "true":
+				f.typ, f.flag, note = "bool", true, "In Go, set it to true; false leaves it out."
+			case strings.HasPrefix(schema.str("pattern"), "^(null|"):
+				f.typ, note = "Nullable[string]", "In Go, Value(id) asks for what is inside that Folder and Null[string]() for what is at the top level."
+			}
+			if note != "" {
+				f.doc = strings.TrimSpace(f.doc + "\n" + note)
 			}
 		}
 		fields = append(fields, f)
@@ -555,6 +710,10 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 	if includes[op.str("operationId")] {
 		fields = append(fields, field{name: "Include", typ: "[]string", wire: "include", query: true, joined: true,
 			doc: "Include names the related records to send along, such as \"renditions\".\nRead them from the answer's Included, or through its methods."})
+	}
+	if callerKeys[op.str("operationId")] {
+		fields = append(fields, field{name: "IdempotencyKey", typ: "string", wire: "Idempotency-Key", query: true, callerKey: true,
+			doc: "IdempotencyKey is your own key for this write, for when a retry can come from a\nnew call, such as a queued job that runs twice: Lakeview answers a key it has\nseen in the last 24 hours with the first answer. Empty means a fresh key."})
 	}
 	body := ""
 	var bodyFields []field
@@ -583,13 +742,17 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 	// The private builder turns the arguments into a request.
 	w := &g.ops
 	builder := lowerFirst(method) + "Request"
-	fmt.Fprintf(w, "func (s *%s) %s(%s) (*request, error) {\nr := &request{method: %q, path: %s, query: url.Values{}}\n", service, builder, strings.Join(args, ", "), verb, expression)
+	fmt.Fprintf(w, "func (s *%s) %s(%s) (*request, error) {\n%sr := &request{method: %q, path: %s, query: url.Values{}}\n", service, builder, strings.Join(args, ", "), checks.String(), verb, expression)
 	for _, f := range fields {
 		switch {
+		case f.callerKey:
+			fmt.Fprintf(w, "r.idempotencyKey = p.%s\n", f.name)
 		case f.queryMap:
 			fmt.Fprintf(w, "for key, value := range p.%s {\nr.query.Set(%q+key+\"]\", value)\n}\n", f.name, f.wire)
 		case f.joined:
-			fmt.Fprintf(w, "if len(p.%s) > 0 {\nr.query.Set(%q, strings.Join(p.%s, \",\"))\n}\n", f.name, f.wire, f.name)
+			fmt.Fprintf(w, "if len(p.%s) > 0 {\nr.query.Set(%q, joined(p.%s))\n}\n", f.name, f.wire, f.name)
+		case f.flag:
+			fmt.Fprintf(w, "if p.%s {\nr.query.Set(%q, \"true\")\n}\n", f.name, f.wire)
 		case f.query:
 			fmt.Fprintf(w, "setQuery(r.query, %q, p.%s)\n", f.wire, f.name)
 		}
@@ -597,7 +760,7 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 	switch body {
 	case "":
 	case "application/json":
-		w.WriteString("body, err := json.Marshal(p)\nif err != nil {\nreturn nil, err\n}\nr.body, r.contentType = body, \"application/json\"\n")
+		w.WriteString("body, err := encodeJSON(p)\nif err != nil {\nreturn nil, err\n}\nr.body, r.contentType = body, \"application/json\"\n")
 	case "multipart/form-data":
 		var texts, files strings.Builder
 		for _, f := range bodyFields {
@@ -651,7 +814,7 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 			step, set, lister, identity = "cursor string", "if cursor != \"\" {\nr.query.Set(\"cursor\", cursor)\n}", "listCursor["+main.item+"]", ""
 		}
 		fmt.Fprintf(w, doc, method, ", page after page until the list ends")
-		fmt.Fprintf(w, "func (s *%s) %s(%s) iter.Seq2[%s, error] {\nctx = traced(ctx)\nreturn %s(ctx, s.c, func(%s) *request {\n// A request without a body always builds.\nr, _ := %s\n%s\nreturn r\n}%s)\n}\n\n", service, method, signature, main.item, lister, step, call, set, identity)
+		fmt.Fprintf(w, "func (s *%s) %s(%s) iter.Seq2[%s, error] {\nctx = traced(ctx)\nreturn %s(ctx, s.c, func(%s) (*request, error) {\nr, err := %s\nif err != nil {\nreturn nil, err\n}\n%s\nreturn r, nil\n}%s)\n}\n\n", service, method, signature, main.item, lister, step, call, set, identity)
 		fmt.Fprintf(w, doc, pageName, " for one page")
 		fmt.Fprintf(w, "func (s *%s) %s(%s, %s) (*%s, error) {\nctx = traced(ctx)\nr, err := %s\nif err != nil {\nreturn nil, err\n}\n%s\nvar out %s\nif err := s.c.call(ctx, r, &out); err != nil {\nreturn nil, err\n}\nreturn &out, nil\n}\n\n", service, pageName, signature, step, main.result, call, set, main.result)
 	}

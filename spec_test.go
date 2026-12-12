@@ -207,3 +207,134 @@ func TestExportedNamesSpellInitialismsTheGoWay(t *testing.T) {
 		}
 	}
 }
+
+// stringConstants returns the value of every string constant of the package.
+func stringConstants(t *testing.T) map[string]bool {
+	t.Helper()
+	packages, err := parser.ParseDir(token.NewFileSet(), ".", func(info fs.FileInfo) bool {
+		return !strings.HasSuffix(info.Name(), "_test.go")
+	}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]bool{}
+	for _, file := range packages["lakeview"].Files {
+		for _, declaration := range file.Decls {
+			general, ok := declaration.(*ast.GenDecl)
+			if !ok || general.Tok != token.CONST {
+				continue
+			}
+			for _, spec := range general.Specs {
+				for _, value := range spec.(*ast.ValueSpec).Values {
+					if literal, ok := value.(*ast.BasicLit); ok && literal.Kind == token.STRING {
+						values[strings.Trim(literal.Value, `"`)] = true
+					}
+				}
+			}
+		}
+	}
+	return values
+}
+
+// walkSpec calls visit for every object of the spec with the key that holds it.
+func walkSpec(t *testing.T, visit func(key string, node map[string]any)) {
+	t.Helper()
+	var spec any
+	if err := json.Unmarshal(readFile(t, "openapi/v1.json"), &spec); err != nil {
+		t.Fatal(err)
+	}
+	var walk func(key string, node any)
+	walk = func(key string, node any) {
+		switch node := node.(type) {
+		case map[string]any:
+			visit(key, node)
+			for name, child := range node {
+				walk(name, child)
+			}
+		case []any:
+			for _, child := range node {
+				walk(key, child)
+			}
+		}
+	}
+	walk("", spec)
+}
+
+// A caller compares a status with a constant, not with a word typed by hand.
+// So every closed set of words in the spec has a constant for each word.
+func TestEveryClosedSetOfWordsInTheSpecHasConstants(t *testing.T) {
+	constants := stringConstants(t)
+	sets := 0
+	walkSpec(t, func(key string, node map[string]any) {
+		listed, _ := node["enum"].([]any)
+		var words []string
+		for _, entry := range listed {
+			// A set can also allow null, which is no word.
+			if word, ok := entry.(string); ok {
+				words = append(words, word)
+			}
+		}
+		// One word is no choice, and a language is a code the caller already
+		// has, not a word to compare with.
+		if len(words) < 2 || key == "language" {
+			return
+		}
+		sets++
+		for _, word := range words {
+			// A subscription can also name a whole group of events, such as video.*.
+			if !strings.Contains(word, "*") && !constants[word] {
+				t.Errorf("the spec's set %v under %q has no constant for %q", words, key, word)
+			}
+		}
+	})
+	if sets < 40 || !constants["ready"] {
+		t.Fatalf("the spec was not read as expected: %d sets of words", sets)
+	}
+}
+
+// numbersThatStay are the ids the spec writes as numbers that stay numbers
+// in Go, and why no call needs them as the string every other id is.
+var numbersThatStay = map[string]string{
+	"team_id": "no call takes a Team's id",
+	"id":      "the id of who made a record, which no call takes, and of a transcript segment, which is read and sent back as the same number",
+}
+
+// An id read from one answer goes into the next call as it is, so every id a
+// call can take is a string in Go. A new numeric id in the spec fails here
+// until it is decided.
+func TestEveryNumericIDInTheSpecIsDecided(t *testing.T) {
+	found := map[string]bool{}
+	numeric := func(schema map[string]any) bool {
+		switch kind := schema["type"].(type) {
+		case string:
+			return kind == "integer"
+		case []any:
+			return slices.Contains(kind, any("integer"))
+		}
+		return false
+	}
+	walkSpec(t, func(key string, node map[string]any) {
+		if key == "properties" {
+			for name, schema := range node {
+				if schema, ok := schema.(map[string]any); ok && (name == "id" || strings.HasSuffix(name, "_id")) && numeric(schema) {
+					found[name] = true
+				}
+			}
+		}
+		if name, _ := node["name"].(string); strings.HasSuffix(name, "_id") {
+			if schema, ok := node["schema"].(map[string]any); ok && numeric(schema) {
+				found[name] = true
+			}
+		}
+	})
+	for name := range found {
+		if !gen.NumericIDs[name] && numbersThatStay[name] == "" {
+			t.Errorf("the spec writes the id %q as a number: add it to gen.NumericIDs, or to numbersThatStay with the reason", name)
+		}
+	}
+	for name := range gen.NumericIDs {
+		if !found[name] {
+			t.Errorf("gen.NumericIDs names %q, which the spec no longer writes as a number", name)
+		}
+	}
+}

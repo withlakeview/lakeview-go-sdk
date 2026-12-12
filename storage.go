@@ -20,7 +20,9 @@ type StorageError struct {
 	Method string
 	// URL is the storage address without its query string, which holds the signature.
 	URL string
-	// Status is the HTTP status, or 0 when no answer arrived.
+	// Status is the HTTP status of the answer that failed the request. It is
+	// 0 when no answer arrived, and when a download answered well and was
+	// then cut short.
 	Status int
 	Reason string
 }

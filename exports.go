@@ -27,7 +27,7 @@ type ExportObject struct {
 // key may be empty here: an empty key is refused as unsafe when it is downloaded.
 func (o *ExportObject) UnmarshalJSON(b []byte) error {
 	type plain ExportObject
-	return decodeObject(b, (*plain)(o), "video_id", "kind", "url")
+	return decodeObject(b, (*plain)(o), nil, "video_id", "kind", "url")
 }
 
 // ExportProgress is what an export download reports after each file.
@@ -39,12 +39,12 @@ type ExportProgress struct {
 
 // ExportOptions are the optional settings of Exports.Video and Exports.Library.
 type ExportOptions struct {
-	// Tiers adds more than the source files, such as "renditions".
-	Tiers []string
+	// Tiers adds more than the source files, such as [ExportTierRenditions].
+	Tiers []ExportTier
 	// OnProgress is called after each file. Return false to stop the download.
 	OnProgress func(ExportProgress) bool
 	// MaxPolls is how many times Library asks whether the Export is ready.
-	// Zero means [DefaultMaxPolls].
+	// Zero means [DefaultMaxPolls]; a negative number is refused.
 	MaxPolls int
 }
 
@@ -57,7 +57,8 @@ type ExportResult struct {
 }
 
 // UnsafeExportKeyError means an export manifest has a key that would write
-// outside the destination folder. Nothing is fetched for such a key.
+// outside the destination folder. Every key is checked before the first
+// download, so nothing at all is fetched from such a manifest.
 type UnsafeExportKeyError struct {
 	Key    string
 	Reason string
@@ -99,11 +100,7 @@ func (e *ExportObjectMissingError) Is(target error) bool { return target == ErrE
 func (s *ExportsService) Video(ctx context.Context, videoID, destinationDir string, options ExportOptions) (*ExportResult, error) {
 	ctx = traced(ctx)
 	fetch := func() (*ExportManifest, error) {
-		params := ExportsManifestForVideoParams{}
-		if len(options.Tiers) > 0 {
-			params.Tiers = Ptr(strings.Join(options.Tiers, ","))
-		}
-		return s.ManifestForVideo(ctx, videoID, params)
+		return s.ManifestForVideo(ctx, videoID, ExportsManifestForVideoParams{Tiers: options.Tiers})
 	}
 	manifest, err := fetch()
 	if err != nil {
@@ -116,12 +113,15 @@ func (s *ExportsService) Video(ctx context.Context, videoID, destinationDir stri
 // is ready and downloads every file into destinationDir.
 func (s *ExportsService) Library(ctx context.Context, destinationDir string, options ExportOptions) (*ExportResult, error) {
 	ctx = traced(ctx)
+	if options.MaxPolls < 0 {
+		return nil, &InvalidArgumentError{Reason: fmt.Sprintf("ExportOptions.MaxPolls is %d: it must be at least 1, or 0 for the default", options.MaxPolls)}
+	}
 	created, err := s.Create(ctx, ExportsCreateParams{Tiers: options.Tiers})
 	if err != nil {
 		return nil, err
 	}
 	var waitOptions []WaitOption
-	if options.MaxPolls > 0 {
+	if options.MaxPolls != 0 {
 		waitOptions = append(waitOptions, WithMaxPolls(options.MaxPolls))
 	}
 	wait := func() (*ExportManifest, error) {
@@ -171,14 +171,19 @@ func (c *Client) downloadExport(ctx context.Context, manifest *ExportManifest, d
 	if err != nil {
 		return nil, err
 	}
+	// The whole manifest is checked first: one unsafe key says the manifest
+	// cannot be trusted, and then none of it is fetched.
+	destinations := make([]string, len(manifest.Objects))
+	for i, object := range manifest.Objects {
+		if destinations[i], err = localPath(base, object.Key); err != nil {
+			return nil, err
+		}
+	}
 	urls := urlsByKey(manifest)
 	result := &ExportResult{DownloadedKeys: []string{}}
 	progress := ExportProgress{TotalObjects: len(manifest.Objects)}
-	for _, object := range manifest.Objects {
-		destination, err := localPath(base, object.Key)
-		if err != nil {
-			return nil, err
-		}
+	for i, object := range manifest.Objects {
+		destination := destinations[i]
 		for refetches := 0; ; refetches++ {
 			address, listed := urls[object.Key]
 			if !listed {

@@ -39,7 +39,7 @@ func main() {
 
 	// Lakeview now processes the video. Ask every two seconds until it is done.
 	video, err := client.Videos.Get(ctx, upload.Video.ID, lakeview.VideosGetParams{})
-	for err == nil && (video.Status == "pending" || video.Status == "processing") {
+	for err == nil && (video.Status == lakeview.VideoStatusPending || video.Status == lakeview.VideoStatusProcessing) {
 		time.Sleep(2 * time.Second)
 		video, err = client.Videos.Get(ctx, video.ID, lakeview.VideosGetParams{})
 	}
@@ -108,7 +108,7 @@ fmt.Println(upload.Video.ID)
 
 ### Handle an error
 
-Every error from the SDK has a kind you can test with `errors.Is`. An error answer from the API is an `*APIError`, and its kind is the API's error code.
+Every error from the SDK has a kind you can test with `errors.Is`. An error answer from the API is an `*APIError`, and its kind is the API's error code. For a validation error, its `Errors` name each field that failed.
 
 ```go
 video, err := client.Videos.Get(ctx, videoID, lakeview.VideosGetParams{})
@@ -147,7 +147,7 @@ fmt.Println("Watch at", stream.WatchURL)
 `Exports.Video` downloads a video's source file into a folder, and with `Tiers` its encoded renditions too. `Exports.Library` does the same for every video you have.
 
 ```go
-exported, err := client.Exports.Video(ctx, videoID, "backup", lakeview.ExportOptions{Tiers: []string{"renditions"}})
+exported, err := client.Exports.Video(ctx, videoID, "backup", lakeview.ExportOptions{Tiers: []lakeview.ExportTier{lakeview.ExportTierRenditions}})
 if err != nil {
 	return err
 }
@@ -171,7 +171,7 @@ A delivery sent twice passes both times, so ignore an event you have already han
 
 ### Everything else
 
-Folders, search, screenings, imports, stats, captions and waiting on an operation work the same way. Each is a field of the client, and the [package reference](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk) lists every method.
+Folders, search, screenings, imports, stats, captions and waiting on an operation work the same way. Each is a field of the client, and the [package reference](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk) lists every method. Every id is a string, so an id from one answer goes into the next call as it is.
 
 ## Good to know
 
@@ -179,9 +179,11 @@ Folders, search, screenings, imports, stats, captions and waiting on an operatio
 
 A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Every write carries one idempotency key across its tries, so a retry never applies a change twice. Only the last failure is returned.
 
+When a retry can come from a new call, such as a queued job that runs twice, give `LiveStreams.Reserve` or `Screenings.Create` your own key in `IdempotencyKey`.
+
 ### Trace ids
 
-Every API request carries an `X-Trace-Id` header. A failed call has the id in `APIError.TraceID` and in its message: quote it when you write to support. To follow a call through your own logs, set your own id on the context; it must be a ULID, because Lakeview replaces anything else with an id of its own.
+Every API request carries an `X-Trace-Id` header. A failed call has the id in `APIError.TraceID` and in its message: quote it when you write to support. To follow a call through your own logs, set your own id on the context. It must be a ULID: Lakeview would replace anything else with an id of its own, so such a call fails before it is sent.
 
 ```go
 ctx = lakeview.WithTraceID(ctx, "01JQ8Z5K3V9X2M4N6P8R0T1W3Y")
@@ -212,7 +214,7 @@ if err != nil {
 | Option | Purpose |
 |---|---|
 | `lakeview.WithBaseURL(url)` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
-| `lakeview.WithHTTPClient(client)` | Your own `*http.Client` for API requests. The default allows 8 seconds for an answer. |
+| `lakeview.WithHTTPClient(client)` | Your own `*http.Client` for API requests. The default allows 8 seconds for an answer. A redirect is never followed. |
 | `lakeview.WithStorageHTTPClient(client)` | Your own `*http.Client` for uploads and downloads. |
 
 Pass them to `lakeview.New` after the token. Every call takes a `context.Context` first and stops when it is cancelled.
@@ -238,6 +240,7 @@ Report a bug or ask a question in [GitHub issues](https://github.com/withlakevie
 ```sh
 go generate ./...        # write the generated files again
 bash scripts/check.sh    # gofmt, go vet, staticcheck, tests with -race, the snippets in this file
+bash scripts/release.sh -n 0.1.0    # every check of a release, without the tag
 ```
 
 ## Licence

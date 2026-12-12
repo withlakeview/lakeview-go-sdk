@@ -8,10 +8,12 @@ import (
 	"strconv"
 )
 
-// Kind names what went wrong. Every error this package returns has one, and
+// Kind names what went wrong. Every error this package makes has one, and
 // each Kind is itself an error, so errors.Is(err, lakeview.ErrRateLimited)
 // tells the kinds apart. For the details use errors.As with the error's own
-// type, such as *[APIError].
+// type, such as *[APIError]. Two errors are passed on as they are and have no
+// Kind: the context's, when it ends a call, and the file system's, when a
+// download cannot be written.
 type Kind string
 
 func (k Kind) Error() string { return "lakeview: " + string(k) }
@@ -112,6 +114,24 @@ type APIError struct {
 	// TraceID is the request's trace id as the API answered it. Quote it when
 	// you write to support.
 	TraceID string
+	// Errors holds every entry of the error answer, in the order sent. The
+	// fields above describe the first; a validation error has one entry for
+	// each field that failed.
+	Errors []APIErrorEntry
+}
+
+// APIErrorEntry is one entry of an error answer. For a validation error it
+// says which field of the request failed and why.
+type APIErrorEntry struct {
+	Code   string
+	Title  string
+	Detail string
+	// Pointer names the failed field of a request body as a JSON pointer,
+	// such as "/title". Empty when the entry is not about a body field.
+	Pointer string
+	// Parameter names the failed query parameter, such as "filter[status]".
+	// Empty when the entry is not about one.
+	Parameter string
 }
 
 func (e *APIError) Error() string {
@@ -131,7 +151,11 @@ func apiErrorFrom(status int, header http.Header, body []byte) *APIError {
 			Code   *string `json:"code"`
 			Title  *string `json:"title"`
 			Detail *string `json:"detail"`
-			Meta   struct {
+			Source struct {
+				Pointer   *string `json:"pointer"`
+				Parameter *string `json:"parameter"`
+			} `json:"source"`
+			Meta struct {
 				Retryable         any     `json:"retryable"`
 				RetryAfterSeconds any     `json:"retry_after_seconds"`
 				Remediation       *string `json:"remediation"`
@@ -152,6 +176,12 @@ func apiErrorFrom(status int, header http.Header, body []byte) *APIError {
 	}
 	e := &APIError{Kind: ErrUnknown, Status: status, Retryable: status == 429 || status >= 500}
 	var hint any
+	for _, entry := range document.Errors {
+		e.Errors = append(e.Errors, APIErrorEntry{
+			Code: text(entry.Code), Title: text(entry.Title), Detail: text(entry.Detail),
+			Pointer: text(entry.Source.Pointer), Parameter: text(entry.Source.Parameter),
+		})
+	}
 	if len(document.Errors) > 0 {
 		first := document.Errors[0]
 		e.Code, e.Title, e.Detail = text(first.Code), text(first.Title), text(first.Detail)

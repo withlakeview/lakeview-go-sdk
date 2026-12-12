@@ -13,7 +13,7 @@ const pagedListReads = 3
 // listPages reads a page-numbered list whole and then hands out its items.
 // It cannot hand them out page by page: a list that changes while it is read
 // is read again from page 1, and an item seen twice is kept once.
-func listPages[T any](ctx context.Context, c *Client, build func(page int) *request, id func(T) string) iter.Seq2[T, error] {
+func listPages[T any](ctx context.Context, c *Client, build func(page int) (*request, error), id func(T) string) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		for read := 1; ; read++ {
 			items, again, err := readPagesOnce(ctx, c, build, id, read == pagedListReads)
@@ -35,14 +35,18 @@ func listPages[T any](ctx context.Context, c *Client, build func(page int) *requ
 	}
 }
 
-func readPagesOnce[T any](ctx context.Context, c *Client, build func(page int) *request, id func(T) string, lastRead bool) (items []T, again bool, err error) {
+func readPagesOnce[T any](ctx context.Context, c *Client, build func(page int) (*request, error), id func(T) string, lastRead bool) (items []T, again bool, err error) {
 	place := map[string]int{}
 	var kept []*T
 	highestTotal, firstLastPage := -1, 0
 	for page := 1; ; page++ {
 		var data []T
 		var meta map[string]json.RawMessage
-		status, body, err := c.send(ctx, build(page))
+		r, err := build(page)
+		if err != nil {
+			return nil, false, err
+		}
+		status, body, err := c.send(ctx, r)
 		if err != nil {
 			return nil, false, err
 		}
@@ -103,7 +107,7 @@ func metaInt(meta map[string]json.RawMessage, field string, status int) (int, er
 
 // listCursor reads a cursor list one page at a time, handing out each page's
 // items before it asks for the next.
-func listCursor[T any](ctx context.Context, c *Client, build func(cursor string) *request) iter.Seq2[T, error] {
+func listCursor[T any](ctx context.Context, c *Client, build func(cursor string) (*request, error)) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		fail := func(err error) {
 			var zero T
@@ -113,7 +117,12 @@ func listCursor[T any](ctx context.Context, c *Client, build func(cursor string)
 		for {
 			var data []T
 			var meta map[string]json.RawMessage
-			status, body, err := c.send(ctx, build(cursor))
+			r, err := build(cursor)
+			if err != nil {
+				fail(err)
+				return
+			}
+			status, body, err := c.send(ctx, r)
 			if err != nil {
 				fail(err)
 				return

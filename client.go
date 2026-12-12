@@ -13,6 +13,7 @@
 // arrives. Between tries the client waits 250 ms, then 500 ms, plus the time
 // the server asks for, at most 300 seconds. Only the last failure is
 // returned. A request that never gets an answer returns a [*TransportError].
+// A redirect is never followed: it comes back as an [*APIError] with its status.
 //
 // # Lists
 //
@@ -32,6 +33,24 @@
 // [Ptr] makes the pointer. An optional field that can also be cleared is a
 // [Nullable]: its zero value leaves the field out, [Value] sends a value and
 // [Null] sends null.
+//
+// # Ids and statuses
+//
+// Every id is a string, in an answer and in a request, so an id read from
+// one answer goes into the next call as it is: a Folder's ID is what
+// VideosMoveToFolderParams.FolderID takes. Where the API wants such an id as
+// a number, the package writes it as one.
+//
+// A field with a closed set of values, such as a Video's Status, has a type
+// of its own with a constant for each value, such as [VideoStatusReady]. The
+// type is a string: a value the API adds later is read as it is.
+//
+// # Idempotency keys
+//
+// Each write gets a fresh idempotency key, shared by its tries. When a retry
+// can come from a new call, such as a queued job that runs twice, send your
+// own key: LiveStreamsReserveParams and ScreeningsCreateParams have an
+// IdempotencyKey field.
 //
 // # Included records
 //
@@ -58,6 +77,12 @@ import (
 	"strings"
 	"time"
 )
+
+// Version is this package's version. Every API request names it in its
+// User-Agent header.
+const Version = "0.1.0"
+
+const userAgent = "lakeview-go-sdk/" + Version
 
 // DefaultBaseURL is the API address a client uses unless [WithBaseURL] sets another.
 const DefaultBaseURL = "https://withlakeview.com/api/v1"
@@ -95,7 +120,10 @@ func WithBaseURL(baseURL string) Option {
 }
 
 // WithHTTPClient sets the HTTP client for requests to the API. The default
-// allows 3 seconds to connect and 8 seconds for the whole answer.
+// allows 3 seconds to connect and 8 seconds for the whole answer. An API
+// request never follows a redirect, whatever the client's CheckRedirect
+// says: the answer that redirects is returned as an [APIError]. Your client
+// itself is not changed.
 func WithHTTPClient(client *http.Client) Option {
 	return func(c *Client) { c.api = client }
 }
@@ -111,7 +139,8 @@ func WithStorageHTTPClient(client *http.Client) Option {
 }
 
 // New returns a client that sends token as a bearer token. The token may be
-// empty for the one call that needs none, TestAccounts.Create.
+// empty for the one call that needs none, TestAccounts.Create: no
+// Authorization header is sent then.
 func New(token string, options ...Option) *Client {
 	c := &Client{
 		baseURL:  DefaultBaseURL,
@@ -125,9 +154,15 @@ func New(token string, options ...Option) *Client {
 	for _, option := range options {
 		option(c)
 	}
-	// A copy, so the caller's client keeps its own redirect rule.
+	// A redirect is never followed: Go would send the write again, with its
+	// body, to wherever the answer points, and the API token with it when
+	// the host is the same. Copies, so the caller's clients keep their own rule.
+	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	api := *c.api
+	api.CheckRedirect = stay
+	c.api = &api
 	storage := *c.storage
-	storage.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	storage.CheckRedirect = stay
 	c.storage = &storage
 	downloads := storage
 	downloads.Timeout = 0

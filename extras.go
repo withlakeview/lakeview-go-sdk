@@ -7,12 +7,12 @@ import (
 
 // TopLevel lists the Folders that are in no other Folder.
 func (s *FoldersService) TopLevel(ctx context.Context) iter.Seq2[Folder, error] {
-	return s.List(ctx, FoldersListParams{ParentID: Ptr("null")})
+	return s.List(ctx, FoldersListParams{ParentID: Null[string]()})
 }
 
 // Inside lists the Folders directly inside the Folder parentID.
 func (s *FoldersService) Inside(ctx context.Context, parentID string) iter.Seq2[Folder, error] {
-	return s.List(ctx, FoldersListParams{ParentID: &parentID})
+	return s.List(ctx, FoldersListParams{ParentID: Value(parentID)})
 }
 
 // RevokeHLSLink revokes an HLS Link of a Screening. An HLS Link is revoked

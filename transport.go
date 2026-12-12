@@ -27,6 +27,8 @@ type request struct {
 	body        []byte
 	contentType string
 	dryRun      bool
+	// idempotencyKey is the caller's own key for a write. Empty means a fresh one.
+	idempotencyKey string
 }
 
 // call sends r and reads a successful answer into out, when out is not nil.
@@ -66,9 +68,19 @@ func (c *Client) send(ctx context.Context, r *request) (int, []byte, error) {
 	}
 	ctx = traced(ctx)
 	traceID, _ := ctx.Value(traceKey{}).(string)
-	key := ""
-	if r.method != http.MethodGet {
+	// Lakeview replaces a trace id that is not a ULID with one of its own,
+	// and the caller would then search their logs for an id that never arrived.
+	if !validULID(traceID) {
+		return 0, nil, &InvalidArgumentError{Reason: fmt.Sprintf("the trace id %q is not a ULID, so Lakeview would not use it", traceID)}
+	}
+	key := r.idempotencyKey
+	switch {
+	case r.method == http.MethodGet:
+		key = ""
+	case key == "":
 		key = newUUID()
+	case !headerSafe(key):
+		return 0, nil, &InvalidArgumentError{Reason: "the idempotency key cannot be sent as a header: use printable ASCII characters only"}
 	}
 
 	var failure error
@@ -119,6 +131,7 @@ func (c *Client) sendOnce(ctx context.Context, r *request, address, key, traceID
 		return 0, nil, nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.api+json")
+	req.Header.Set("User-Agent", userAgent)
 	if token := c.token(); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -154,6 +167,67 @@ func newUUID() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
+// headerSafe reports whether value is printable ASCII, which every server
+// and proxy takes as a header value.
+func headerSafe(value string) bool {
+	for i := 0; i < len(value); i++ {
+		if value[i] < 0x20 || value[i] > 0x7e {
+			return false
+		}
+	}
+	return true
+}
+
+// encodeJSON writes a params struct as a request body. A params struct
+// refuses what cannot be sent, such as a Folder id that is not a number, and
+// that refusal is returned as it is, not wrapped in encoding/json's own error.
+func encodeJSON(p any) ([]byte, error) {
+	body, err := json.Marshal(p)
+	var invalid *InvalidArgumentError
+	if errors.As(err, &invalid) {
+		return nil, invalid
+	}
+	return body, err
+}
+
+// numericID is an id the API takes as a JSON number. Go holds it as a string,
+// as it holds every id, and it is written without its quotes.
+type numericID string
+
+func (id numericID) MarshalJSON() ([]byte, error) {
+	whole := id != "" && (id[0] != '0' || len(id) == 1)
+	for i := 0; i < len(id); i++ {
+		whole = whole && id[i] >= '0' && id[i] <= '9'
+	}
+	if !whole {
+		return nil, &InvalidArgumentError{Reason: fmt.Sprintf("the id %q cannot be sent: this id is a whole number, as in the ID of a Folder or a Field Schema", string(id))}
+	}
+	return []byte(id), nil
+}
+
+func numericNullable(n Nullable[string]) Nullable[numericID] {
+	return Nullable[numericID]{value: numericID(n.value), state: n.state}
+}
+
+// checkID refuses an id that cannot name one resource. An empty id turns the
+// path into the one for the whole list, and a server or proxy can read "."
+// and ".." as folders and answer for another path.
+func checkID(argument, id string) error {
+	if id == "" || id == "." || id == ".." {
+		return &InvalidArgumentError{Reason: fmt.Sprintf(`%s is %q, which cannot be an id: an id is never empty, "." or ".."`, argument, id)}
+	}
+	return nil
+}
+
+// joined writes a list as the one comma-separated value the API reads.
+func joined[T ~string](list []T) string {
+	parts := make([]string, len(list))
+	for i, entry := range list {
+		parts[i] = string(entry)
+	}
+	return strings.Join(parts, ",")
+}
+
 // escape percent-encodes a path parameter so that only A-Z a-z 0-9 - _ . ~
 // stay as they are. An id with a slash or dots can then never reach another path.
 func escape(parameter string) string {
@@ -174,9 +248,17 @@ func escape(parameter string) string {
 	return b.String()
 }
 
-// setQuery adds a query parameter from a params field: a nil pointer or nil
-// slice is left out, and each entry of a slice is sent under the same name.
+// setQuery adds a query parameter from a params field: a nil pointer, a nil
+// slice or a [Nullable] left at its zero value is left out, and each entry of
+// a slice is sent under the same name.
 func setQuery(query url.Values, name string, value any) {
+	if nullable, ok := value.(interface{ queryValue() (any, bool) }); ok {
+		inner, sent := nullable.queryValue()
+		if !sent {
+			return
+		}
+		value = inner
+	}
 	v := reflect.ValueOf(value)
 	if v.Kind() == reflect.Pointer {
 		if v.IsNil() {

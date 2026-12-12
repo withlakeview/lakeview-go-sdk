@@ -10,21 +10,12 @@ import (
 // Operation before they give up, unless the caller sets another number.
 const DefaultMaxPolls = 600
 
-// The statuses of an Operation.
-const (
-	OperationQueued    = "queued"
-	OperationRunning   = "running"
-	OperationSucceeded = "succeeded"
-	OperationFailed    = "failed"
-	OperationCancelled = "cancelled"
-)
-
 // OperationFailedError means a waited Operation or Export ended failed or cancelled.
 type OperationFailedError struct {
 	OperationID   string
 	OperationType string
-	// Status is "failed" or "cancelled".
-	Status string
+	// Status is [OperationStatusFailed] or [OperationStatusCancelled].
+	Status OperationStatus
 	// ErrorClass and ErrorReason are empty when the Operation carries no error.
 	ErrorClass  string
 	ErrorReason string
@@ -41,7 +32,7 @@ func (e *OperationFailedError) Is(target error) bool { return target == ErrOpera
 // after the last allowed poll. It may still finish: wait again or read it later.
 type OperationTimedOutError struct {
 	OperationID string
-	LastStatus  string
+	LastStatus  OperationStatus
 	MaxPolls    int
 }
 
@@ -56,7 +47,7 @@ func (e *OperationTimedOutError) Is(target error) bool { return target == ErrOpe
 // of the package does not know.
 type UnexpectedOperationStatusError struct {
 	OperationID string
-	Status      string
+	Status      OperationStatus
 }
 
 func (e *UnexpectedOperationStatusError) Error() string {
@@ -74,14 +65,17 @@ type WaitOption func(*waitOptions)
 type waitOptions struct{ maxPolls int }
 
 // WithMaxPolls sets how many times to ask before giving up with an
-// [OperationTimedOutError]. The default is [DefaultMaxPolls].
+// [OperationTimedOutError]. The default is [DefaultMaxPolls]. It must be at
+// least 1: with less, the wait fails with an [InvalidArgumentError] and asks
+// nothing.
 func WithMaxPolls(maxPolls int) WaitOption {
 	return func(o *waitOptions) { o.maxPolls = maxPolls }
 }
 
 // polled is what one poll of an Operation or Export told us.
 type polled struct {
-	id, kind, status        string
+	id, kind                string
+	status                  OperationStatus
 	errorClass, errorReason string
 	ownWait, documentWait   *int64
 }
@@ -116,18 +110,21 @@ func (c *Client) pollUntilSucceeded(ctx context.Context, id string, options []Wa
 	for _, option := range options {
 		option(&settings)
 	}
-	last := ""
+	if settings.maxPolls < 1 {
+		return &InvalidArgumentError{Reason: fmt.Sprintf("the number of polls is %d: it must be at least 1", settings.maxPolls)}
+	}
+	last := OperationStatus("")
 	for attempt := 1; attempt <= settings.maxPolls; attempt++ {
 		latest, err := poll()
 		if err != nil {
 			return err
 		}
 		switch latest.status {
-		case OperationSucceeded:
+		case OperationStatusSucceeded:
 			return nil
-		case OperationFailed, OperationCancelled:
+		case OperationStatusFailed, OperationStatusCancelled:
 			return &OperationFailedError{OperationID: latest.id, OperationType: latest.kind, Status: latest.status, ErrorClass: latest.errorClass, ErrorReason: latest.errorReason}
-		case OperationQueued, OperationRunning:
+		case OperationStatusQueued, OperationStatusRunning:
 		default:
 			return &UnexpectedOperationStatusError{OperationID: latest.id, Status: latest.status}
 		}

@@ -2,7 +2,7 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-12
 
 ### Added
 
@@ -12,7 +12,8 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 - Export downloads for one video or the whole library, with unsafe keys refused and expired URLs renewed. A download is limited by silence (60 seconds without a byte), not by its total time.
 - `Include` on `Videos.Get` and `Folders.Get`, with typed access to the included records.
 - Lists as iterators over every page, page-numbered and cursor.
-- Errors that work with `errors.Is` and `errors.As`: one kind for each API error code, and typed errors for the SDK's own failures.
-- Retries of what is safe to retry, with one idempotency key for all tries of a write.
+- Errors that work with `errors.Is` and `errors.As`: one kind for each API error code, and typed errors for the SDK's own failures. A validation error names every field that failed.
+- Every id as a string, and a constant for each status and each other closed set of values, such as `VideoStatusReady`.
+- Retries of what is safe to retry, with one idempotency key for all tries of a write, or your own key on `LiveStreams.Reserve` and `Screenings.Create`. A redirect is never followed.
 - An `X-Trace-Id` on every API request, set through the context or made fresh for each call, and readable on API errors.
 - Webhook signature checks: `VerifyWebhookSignature` and the `net/http` wrapper `WebhookHandler`.

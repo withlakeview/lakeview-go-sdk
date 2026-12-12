@@ -19,6 +19,15 @@ func Null[T any]() Nullable[T] { return Nullable[T]{state: 2} }
 // IsZero reports whether the field is left out of the request.
 func (n Nullable[T]) IsZero() bool { return n.state == 0 }
 
+// queryValue is what the field sends in a query string, where the word null
+// stands for null, and whether it is sent at all.
+func (n Nullable[T]) queryValue() (any, bool) {
+	if n.state == 2 {
+		return "null", true
+	}
+	return n.value, n.state == 1
+}
+
 // MarshalJSON writes the value, or null.
 func (n Nullable[T]) MarshalJSON() ([]byte, error) {
 	if n.state != 1 {

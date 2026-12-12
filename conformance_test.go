@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -326,7 +327,7 @@ func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any
 	}
 	uploadOptions.SourceMetadata, _ = c.Call.Args["source_metadata"].(map[string]any)
 	if folder := number("folder_id"); folder != 0 {
-		uploadOptions.FolderID = Ptr(int64(folder))
+		uploadOptions.FolderID = strconv.Itoa(folder)
 	}
 	uploaded := func(result *UploadResult, err error) (any, error) {
 		if err != nil {
@@ -346,7 +347,7 @@ func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any
 	}
 	tiers, _ := c.Call.Args["tiers"].([]any)
 	for _, tier := range tiers {
-		exportOptions.Tiers = append(exportOptions.Tiers, tier.(string))
+		exportOptions.Tiers = append(exportOptions.Tiers, ExportTier(tier.(string)))
 	}
 	exported := func(result *ExportResult, err error) (any, error) {
 		if err != nil {

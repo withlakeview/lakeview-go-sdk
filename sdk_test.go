@@ -78,7 +78,7 @@ func TestTraceIDIsFreshForEachCallAndSharedByItsTries(t *testing.T) {
 	ctx := context.Background()
 	_ = client.Videos.Delete(ctx, "vid-1")
 	_ = client.Videos.Delete(WithTraceID(ctx, "  "), "vid-1")
-	_ = client.Videos.Delete(WithTraceID(ctx, "my-trace"), "vid-1")
+	_ = client.Videos.Delete(WithTraceID(ctx, "01jq8z5k3v9x2m4n6p8r0t1w3y"), "vid-1")
 	if len(sent) != 4 {
 		t.Fatalf("sent %d requests, want 4", len(sent))
 	}
@@ -88,7 +88,7 @@ func TestTraceIDIsFreshForEachCallAndSharedByItsTries(t *testing.T) {
 	if !ulid.MatchString(sent[2]) || sent[2] == sent[0] {
 		t.Errorf("a blank trace id must give a fresh ULID of its own, got %q after %q", sent[2], sent[0])
 	}
-	if sent[3] != "my-trace" {
+	if sent[3] != "01jq8z5k3v9x2m4n6p8r0t1w3y" {
 		t.Errorf("the caller's trace id was sent as %q", sent[3])
 	}
 }
@@ -128,7 +128,7 @@ func TestOneUploadSharesOneTraceIDAndStorageNeverSeesIt(t *testing.T) {
 func TestAnAPIErrorCarriesTheTraceID(t *testing.T) {
 	header := map[string]string{TraceIDHeader: "from-the-server"}
 	client := testClient(func(r *http.Request) (*http.Response, error) { return answer(404, header, notFound), nil })
-	ctx := WithTraceID(context.Background(), "sent-by-me")
+	ctx := WithTraceID(context.Background(), "01JQ8Z5K3V9X2M4N6P8R0T1W3Y")
 
 	_, err := client.Videos.Get(ctx, "vid-1", VideosGetParams{})
 	var apiError *APIError
@@ -138,14 +138,14 @@ func TestAnAPIErrorCarriesTheTraceID(t *testing.T) {
 
 	delete(header, TraceIDHeader)
 	_, err = client.Videos.Get(ctx, "vid-1", VideosGetParams{})
-	if !errors.As(err, &apiError) || apiError.TraceID != "sent-by-me" {
+	if !errors.As(err, &apiError) || apiError.TraceID != "01JQ8Z5K3V9X2M4N6P8R0T1W3Y" {
 		t.Errorf("without the header the error must carry the id that was sent, got %v", err)
 	}
 
 	client = testClient(func(r *http.Request) (*http.Response, error) { return nil, errors.New("connection refused") })
 	_, err = client.Videos.Get(ctx, "vid-1", VideosGetParams{})
 	var transport *TransportError
-	if !errors.As(err, &transport) || transport.TraceID != "sent-by-me" || !strings.Contains(err.Error(), "sent-by-me") {
+	if !errors.As(err, &transport) || transport.TraceID != "01JQ8Z5K3V9X2M4N6P8R0T1W3Y" || !strings.Contains(err.Error(), "01JQ8Z5K3V9X2M4N6P8R0T1W3Y") {
 		t.Errorf("an error without an answer must carry the id that was sent, got %v", err)
 	}
 }
@@ -589,7 +589,7 @@ func TestRequestEncoding(t *testing.T) {
 	if q := got.URL.Query(); q.Get("q") != "hello world" || len(q["video_ids[]"]) != 2 || q.Get("relax_cap") != "1" || q.Has("language") {
 		t.Errorf("search query is %q", got.URL.RawQuery)
 	}
-	for range client.Videos.List(ctx, VideosListParams{CustomFields: map[string]string{"partner": "Acme"}, Status: Ptr("ready")}) {
+	for range client.Videos.List(ctx, VideosListParams{CustomFields: map[string]string{"partner": "Acme"}, Status: Ptr(VideoStatusReady)}) {
 	}
 	if q := got.URL.Query(); q.Get("filter[custom_fields.partner]") != "Acme" || q.Get("filter[status]") != "ready" || q.Get("page") != "1" {
 		t.Errorf("videos query is %q", got.URL.RawQuery)
@@ -650,5 +650,376 @@ func TestAnswersReadIntoTypes(t *testing.T) {
 	}
 	if folder.ID != "f-1" || len(folder.Included) != 2 || folder.Included[0].Folder != nil || folder.Included[1].Folder == nil || folder.Included[1].Folder.ID != "f-0" {
 		t.Errorf("included resources were read as %+v", folder.Included)
+	}
+}
+
+func TestAPIRequestsNeverFollowARedirect(t *testing.T) {
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("the redirect was followed")
+	}))
+	defer elsewhere.Close()
+	var asked atomic.Int32
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		status := http.StatusFound
+		if r.Method != http.MethodGet {
+			// A 307 tells a client to send the same write, body included, again.
+			status = http.StatusTemporaryRedirect
+		}
+		http.Redirect(w, r, elsewhere.URL+r.URL.Path, status)
+	}))
+	defer api.Close()
+
+	own := &http.Client{}
+	base := WithBaseURL(api.URL + "/api/v1")
+	for name, client := range map[string]*Client{"the default client": New("secret-token", base), "the caller's client": New("secret-token", base, WithHTTPClient(own))} {
+		asked.Store(0)
+		_, err := client.Videos.Get(context.Background(), "vid-1", VideosGetParams{})
+		var read *APIError
+		if !errors.As(err, &read) || read.Status != http.StatusFound {
+			t.Errorf("%s, a read: want an API error with status 302, got %v", name, err)
+		}
+		_, err = client.Videos.Update(context.Background(), "vid-1", VideosUpdateParams{Title: "New"})
+		var write *APIError
+		if !errors.As(err, &write) || write.Status != http.StatusTemporaryRedirect {
+			t.Errorf("%s, a write: want an API error with status 307, got %v", name, err)
+		}
+		if asked.Load() != 2 {
+			t.Errorf("%s: the API was asked %d times, want once for each call", name, asked.Load())
+		}
+	}
+	if own.CheckRedirect != nil {
+		t.Error("the caller's own client was changed")
+	}
+}
+
+func TestAnIDThatCannotNameOneResourceIsRefusedBeforeSending(t *testing.T) {
+	sent := 0
+	client := testClient(func(r *http.Request) (*http.Response, error) {
+		sent++
+		return answer(404, nil, notFound), nil
+	})
+	ctx := context.Background()
+	for _, id := range []string{"", ".", ".."} {
+		_, get := client.Videos.Get(ctx, id, VideosGetParams{})
+		second := client.LiveStreams.RemoveRestreamDestination(ctx, "live-1", id)
+		var viewers error
+		for _, err := range client.Stats.Viewers(ctx, id, StatsViewersParams{}) {
+			viewers = err
+		}
+		_, links := client.Folders.ShareLinks(ctx, id)
+		for call, err := range map[string]error{"Videos.Get": get, "Videos.Delete": client.Videos.Delete(ctx, id), "the second id of a path": second,
+			"Folders.ShareLinks": links, "Stats.Viewers": viewers} {
+			var invalid *InvalidArgumentError
+			if !errors.As(err, &invalid) || !errors.Is(err, ErrInvalidArgument) {
+				t.Errorf("%s with the id %q: want an invalid argument error, got %v", call, id, err)
+			}
+		}
+	}
+	if sent != 0 {
+		t.Fatalf("%d requests were sent for ids that cannot be ids", sent)
+	}
+	// An id with dots in it is an id like any other.
+	if _, err := client.Videos.Get(ctx, "..a", VideosGetParams{}); !errors.Is(err, ErrResourceNotFound) || sent != 1 {
+		t.Errorf("a usable id must be sent: %v after %d requests", err, sent)
+	}
+}
+
+// requests records what a client sends and answers each request with a 500
+// that is not retried, so a test reads one request for each call.
+type requests struct {
+	last *http.Request
+	body string
+	sent int
+}
+
+func (r *requests) client() *Client {
+	return testClient(func(req *http.Request) (*http.Response, error) {
+		r.last, r.body, r.sent = req, "", r.sent+1
+		if req.Body != nil {
+			body, _ := io.ReadAll(req.Body)
+			r.body = string(body)
+		}
+		return answer(500, nil, `{"errors":[{"code":"server_error","meta":{"retryable":false}}]}`), nil
+	})
+}
+
+func TestAnIDReadFromAnAnswerGoesIntoTheNextCallAsItIs(t *testing.T) {
+	var video Video
+	attributes := `{"team_id":1,"created_by":null,"title":"Intro","tags":[],"custom_fields":{},"not_matching_fields":[],"status":"ready","origin":"uploaded",
+		"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z","folder_id":12,"field_schema_id":7}`
+	if err := json.Unmarshal([]byte(`{"id":"vid-1","type":"videos","attributes":`+attributes+`}`), &video); err != nil {
+		t.Fatal(err)
+	}
+	var folder Folder
+	if err := json.Unmarshal([]byte(`{"id":"12","type":"folders","attributes":{"team_id":1,"created_by":null,"name":"Clips","parent_id":3,
+		"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}}`), &folder); err != nil {
+		t.Fatal(err)
+	}
+	if video.FolderID == nil || *video.FolderID != folder.ID || folder.ParentID == nil || *folder.ParentID != "3" || *video.FieldSchemaID != "7" {
+		t.Fatalf("ids the API writes as numbers must read as strings: %v %v %v", video.FolderID, folder.ParentID, video.FieldSchemaID)
+	}
+
+	var r requests
+	client, ctx := r.client(), context.Background()
+
+	// A Video's folder_id names a Folder in a path and in a filter.
+	_, _ = client.Folders.Get(ctx, *video.FolderID, FoldersGetParams{})
+	if r.last.URL.Path != "/api/v1/folders/12" {
+		t.Errorf("the path is %s", r.last.URL.Path)
+	}
+	for range client.Videos.List(ctx, VideosListParams{FolderID: Value(*video.FolderID)}) {
+	}
+	if got := r.last.URL.Query().Get("filter[folder_id]"); got != "12" {
+		t.Errorf("filter[folder_id] is %q", got)
+	}
+	_, _ = client.Search.Query(ctx, SearchQueryParams{Q: "hello", FolderID: video.FolderID})
+	if got := r.last.URL.Query().Get("folder_id"); got != "12" {
+		t.Errorf("the search's folder_id is %q", got)
+	}
+
+	// A Folder's ID goes into a body, where the API wants a number.
+	_, _ = client.Videos.MoveToFolder(ctx, video.ID, VideosMoveToFolderParams{FolderID: &folder.ID})
+	if r.body != `{"folder_id":12}` {
+		t.Errorf("moving into a Folder sent %s", r.body)
+	}
+	_, _ = client.Videos.MoveToFolder(ctx, video.ID, VideosMoveToFolderParams{})
+	if r.body != `{"folder_id":null}` {
+		t.Errorf("moving to the top level sent %s", r.body)
+	}
+	_, _ = client.Folders.Create(ctx, FoldersCreateParams{Name: "Inside", ParentID: Value(folder.ID)})
+	if !sameJSON([]byte(r.body), []byte(`{"name":"Inside","parent_id":12}`)) {
+		t.Errorf("a Folder inside another sent %s", r.body)
+	}
+	_, _ = client.Folders.Create(ctx, FoldersCreateParams{Name: "Top", ParentID: Null[string]()})
+	if !sameJSON([]byte(r.body), []byte(`{"name":"Top","parent_id":null}`)) {
+		t.Errorf("a Folder at the top level sent %s", r.body)
+	}
+	_, _ = client.Folders.Create(ctx, FoldersCreateParams{Name: "Plain"})
+	if r.body != `{"name":"Plain"}` {
+		t.Errorf("a Folder with no parent named sent %s", r.body)
+	}
+	_, _ = client.Videos.Create(ctx, VideosCreateParams{Title: "New", FieldSchemaID: video.FieldSchemaID})
+	if !sameJSON([]byte(r.body), []byte(`{"title":"New","field_schema_id":7}`)) {
+		t.Errorf("a Video with a Field Schema sent %s", r.body)
+	}
+
+	// An id that is no number cannot be one of these, and nothing is sent.
+	before := r.sent
+	for _, id := range []string{"abc", "", "012", "1.5", "-1"} {
+		_, err := client.Videos.MoveToFolder(ctx, video.ID, VideosMoveToFolderParams{FolderID: &id})
+		var invalid *InvalidArgumentError
+		if !errors.As(err, &invalid) {
+			t.Errorf("the Folder id %q: want an invalid argument error itself, got %#v", id, err)
+		}
+	}
+	if r.sent != before {
+		t.Errorf("%d requests were sent with ids that are no numbers", r.sent-before)
+	}
+}
+
+func TestVideoFiltersTakeGoValues(t *testing.T) {
+	var r requests
+	client, ctx := r.client(), context.Background()
+
+	for range client.Videos.List(ctx, VideosListParams{
+		FolderID: Null[string](), IncludeSubfolders: true, NotMatchingFields: true, Tags: []string{"demo", "launch"},
+		CustomFieldsMissing: []string{"partner", "region"}, Origin: []VideoOrigin{VideoOriginUploaded, VideoOriginImported},
+	}) {
+	}
+	want := map[string]string{"filter[folder_id]": "null", "filter[include_subfolders]": "true", "filter[not_matching_fields]": "true",
+		"filter[tags]": "demo,launch", "filter[custom_fields_missing]": "partner,region", "filter[origin]": "uploaded,imported", "page": "1"}
+	got := map[string]string{}
+	for name, values := range r.last.URL.Query() {
+		got[name] = strings.Join(values, "|")
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("the query is %v, want %v", got, want)
+	}
+
+	for range client.Videos.List(ctx, VideosListParams{}) {
+	}
+	if query := r.last.URL.RawQuery; query != "page=1" {
+		t.Errorf("filters left at their zero value must be left out: %q", query)
+	}
+
+	_, _ = client.Exports.ManifestForVideo(ctx, "vid-1", ExportsManifestForVideoParams{Tiers: []ExportTier{ExportTierRenditions, ExportTierAssets}})
+	if tiers := r.last.URL.Query().Get("tiers"); tiers != "renditions,assets" {
+		t.Errorf("tiers is %q", tiers)
+	}
+
+	for range client.Folders.TopLevel(ctx) {
+	}
+	if parent := r.last.URL.Query().Get("filter[parent_id]"); parent != "null" {
+		t.Errorf("the top level asks for filter[parent_id]=%q", parent)
+	}
+	for range client.Folders.Inside(ctx, "12") {
+	}
+	if parent := r.last.URL.Query().Get("filter[parent_id]"); parent != "12" {
+		t.Errorf("inside a Folder asks for filter[parent_id]=%q", parent)
+	}
+}
+
+func TestAStatusComparesWithItsConstantAndANewOneIsKept(t *testing.T) {
+	record := func(status string) []byte {
+		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":1,"created_by":{"type":"api_key","id":4},"title":"Intro","tags":[],
+			"custom_fields":{},"not_matching_fields":[],"status":"` + status + `","origin":"live","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}}`)
+	}
+	var video Video
+	if err := json.Unmarshal(record("ready"), &video); err != nil {
+		t.Fatal(err)
+	}
+	if video.Status != VideoStatusReady || video.Origin != VideoOriginLive || video.CreatedBy.Type != CreatedByTypeAPIKey {
+		t.Errorf("status %q, origin %q and maker %q must equal their constants", video.Status, video.Origin, video.CreatedBy.Type)
+	}
+	if err := json.Unmarshal(record("held_for_review"), &video); err != nil || video.Status != "held_for_review" {
+		t.Errorf("a status this version does not know must be read as it is: %q, %v", video.Status, err)
+	}
+}
+
+func TestAValidationErrorNamesEveryFieldThatFailed(t *testing.T) {
+	body := `{"errors":[
+		{"status":"422","code":"validation_failed","title":"Invalid","detail":"The title field is required.","source":{"pointer":"/title"},"meta":{"retryable":false,"remediation":"","category":"invalid_request"}},
+		{"status":"422","code":"validation_failed","title":"Invalid","detail":"The selected status is invalid.","source":{"parameter":"filter[status]"},"meta":{"retryable":false,"remediation":"","category":"invalid_request"}}]}`
+	client := testClient(func(*http.Request) (*http.Response, error) { return answer(422, nil, body), nil })
+	_, err := client.Videos.Create(context.Background(), VideosCreateParams{})
+	var apiError *APIError
+	if !errors.As(err, &apiError) || !errors.Is(err, ErrValidationFailed) {
+		t.Fatalf("want a validation error, got %v", err)
+	}
+	want := []APIErrorEntry{
+		{Code: "validation_failed", Title: "Invalid", Detail: "The title field is required.", Pointer: "/title"},
+		{Code: "validation_failed", Title: "Invalid", Detail: "The selected status is invalid.", Parameter: "filter[status]"},
+	}
+	if fmt.Sprint(apiError.Errors) != fmt.Sprint(want) || apiError.Detail != want[0].Detail {
+		t.Errorf("Errors = %+v, want %+v", apiError.Errors, want)
+	}
+}
+
+func TestAWaitThatMayNotPollIsRefused(t *testing.T) {
+	var r requests
+	client, ctx := r.client(), context.Background()
+	for _, polls := range []int{0, -1} {
+		if _, err := client.Operations.Wait(ctx, "op-1", WithMaxPolls(polls)); !errors.Is(err, ErrInvalidArgument) {
+			t.Errorf("WithMaxPolls(%d): want an invalid argument error, got %v", polls, err)
+		}
+	}
+	if _, err := client.Exports.Library(ctx, t.TempDir(), ExportOptions{MaxPolls: -1}); !errors.Is(err, ErrInvalidArgument) {
+		t.Errorf("ExportOptions.MaxPolls of -1: want an invalid argument error, got %v", err)
+	}
+	if r.sent != 0 {
+		t.Fatalf("%d requests were sent by waits that may not poll", r.sent)
+	}
+	if _, err := client.Operations.Wait(ctx, "op-1", WithMaxPolls(1)); !errors.Is(err, ErrServerError) || r.sent != 1 {
+		t.Errorf("one poll must be allowed: %v after %d requests", err, r.sent)
+	}
+}
+
+func TestTheCallersOwnIdempotencyKey(t *testing.T) {
+	var r requests
+	client, ctx := r.client(), context.Background()
+
+	_, _ = client.LiveStreams.Reserve(ctx, LiveStreamsReserveParams{Title: "Town hall", IdempotencyKey: "order-17"})
+	if key := r.last.Header.Get("Idempotency-Key"); key != "order-17" || strings.Contains(r.body, "order-17") {
+		t.Errorf("Reserve sent the key %q and the body %s", key, r.body)
+	}
+	_, _ = client.Screenings.Create(ctx, ScreeningsCreateParams{Title: "Premiere", IdempotencyKey: "order-18"})
+	if key := r.last.Header.Get("Idempotency-Key"); key != "order-18" || strings.Contains(r.body, "order-18") {
+		t.Errorf("Screenings.Create sent the key %q and the body %s", key, r.body)
+	}
+	_, _ = client.LiveStreams.Reserve(ctx, LiveStreamsReserveParams{Title: "Town hall"})
+	if key := r.last.Header.Get("Idempotency-Key"); len(key) != 36 {
+		t.Errorf("without the caller's key a fresh one is sent, got %q", key)
+	}
+
+	before := r.sent
+	_, err := client.LiveStreams.Reserve(ctx, LiveStreamsReserveParams{Title: "Town hall", IdempotencyKey: "order\n17"})
+	if !errors.Is(err, ErrInvalidArgument) || r.sent != before {
+		t.Errorf("a key that cannot be a header: want an invalid argument error and nothing sent, got %v", err)
+	}
+}
+
+func TestEveryAPIRequestNamesTheSDKAndItsVersion(t *testing.T) {
+	var r requests
+	_, _ = r.client().Videos.Get(context.Background(), "vid-1", VideosGetParams{})
+	if agent := r.last.Header.Get("User-Agent"); agent != "lakeview-go-sdk/"+Version {
+		t.Errorf("User-Agent is %q", agent)
+	}
+	// The changelog's newest entry is the version the code names.
+	newest := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindSubmatch(readFile(t, "CHANGELOG.md"))
+	if newest == nil || string(newest[1]) != Version {
+		t.Errorf("CHANGELOG.md's newest entry is %q, Version is %q", newest, Version)
+	}
+}
+
+func TestOneUnsafeKeyStopsTheWholeExportBeforeAnyDownload(t *testing.T) {
+	object := func(key string) string {
+		return `{"video_id":"v","kind":"source","type":null,"language":null,"key":"` + key + `","url":"https://storage.example.test/object"}`
+	}
+	manifest := `{"export":{"scope":"video","tiers":[],"expires_in_seconds":60},"counts":{"videos":1,"objects":2},"videos":[],"objects":[` + object("vid-1/a.mp4") + "," + object("../b.mp4") + `]}`
+	manifests, downloads := 0, 0
+	client := testClient(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host == "storage.example.test" {
+			downloads++
+			return answer(200, nil, "bytes"), nil
+		}
+		manifests++
+		return answer(200, nil, manifest), nil
+	})
+	destination := t.TempDir()
+	_, err := client.Exports.Video(context.Background(), "vid-1", destination, ExportOptions{})
+	var unsafe *UnsafeExportKeyError
+	if !errors.As(err, &unsafe) || unsafe.Key != "../b.mp4" || manifests != 1 {
+		t.Fatalf("want an unsafe key error for ../b.mp4 after one manifest, got %v after %d", err, manifests)
+	}
+	if entries, _ := os.ReadDir(destination); downloads != 0 || len(entries) != 0 {
+		t.Errorf("%d objects were fetched and %d entries written before the unsafe key was found", downloads, len(entries))
+	}
+}
+
+func TestATraceIDThatIsNotAULIDIsRefusedBeforeSending(t *testing.T) {
+	var r requests
+	client := r.client()
+	for _, id := range []string{"checkout-7f3a", "01JQ8Z5K3V9X2M4N6P8R0T1W3", "81JQ8Z5K3V9X2M4N6P8R0T1W3Y", "01JQ8Z5K3V9X2M4N6P8R0T1W3U", "01JQ8Z5K3V9X2M4N6P8R0T1W\n3"} {
+		ctx := WithTraceID(context.Background(), id)
+		err := client.Videos.Delete(ctx, "vid-1")
+		var invalid *InvalidArgumentError
+		if !errors.As(err, &invalid) || strings.Contains(err.Error(), "\n") {
+			t.Errorf("the trace id %q: want an invalid argument error on one line, got %v", id, err)
+		}
+		for _, err := range client.Videos.List(ctx, VideosListParams{}) {
+			if !errors.Is(err, ErrInvalidArgument) {
+				t.Errorf("the trace id %q on a list: want an invalid argument error, got %v", id, err)
+			}
+		}
+	}
+	if r.sent != 0 {
+		t.Fatalf("%d requests were sent with trace ids Lakeview would replace", r.sent)
+	}
+	_ = client.Videos.Delete(WithTraceID(context.Background(), "01JQ8Z5K3V9X2M4N6P8R0T1W3Y"), "vid-1")
+	if r.sent != 1 || r.last.Header.Get(TraceIDHeader) != "01JQ8Z5K3V9X2M4N6P8R0T1W3Y" {
+		t.Errorf("a ULID must be sent as it is: %d requests", r.sent)
+	}
+}
+
+func TestAListAnswerThatIsNoListIsAMissingField(t *testing.T) {
+	client := testClient(func(*http.Request) (*http.Response, error) {
+		return answer(200, nil, `{"data":{"id":"vid-1"},"meta":{"last_page":1,"total":1,"next_cursor":null}}`), nil
+	})
+	ctx := context.Background()
+	var pages, cursor error
+	for _, err := range client.Videos.List(ctx, VideosListParams{}) {
+		pages = err
+	}
+	for _, err := range client.Stats.DailyRows(ctx, StatsDailyRowsParams{}) {
+		cursor = err
+	}
+	_, plain := client.Videos.Renditions(ctx, "vid-1")
+	_, page := client.Videos.Page(ctx, VideosListParams{}, 1)
+	for call, err := range map[string]error{"a page-numbered list": pages, "a cursor list": cursor, "a plain list": plain, "one page": page} {
+		var missing *MissingFieldError
+		if !errors.As(err, &missing) || missing.Field != "data" || missing.Status != 200 || !errors.Is(err, ErrMissingField) {
+			t.Errorf("%s: want a missing field error for data with status 200, got %v", call, err)
+		}
 	}
 }

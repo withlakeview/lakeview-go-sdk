@@ -3,6 +3,7 @@ package lakeview
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 )
 
 // present reports whether an object has the field with a value that is not null.
@@ -12,8 +13,9 @@ func present(object map[string]json.RawMessage, field string) bool {
 }
 
 // decodeObject reads a JSON object into out, after checking that every field
-// the API always sends is there.
-func decodeObject(b []byte, out any, always ...string) error {
+// the API always sends is there. ids names the ids the API writes as numbers:
+// each is read into a string, as every other id is.
+func decodeObject(b []byte, out any, ids []string, always ...string) error {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(b, &object); err != nil {
 		return err
@@ -23,12 +25,23 @@ func decodeObject(b []byte, out any, always ...string) error {
 			return &MissingFieldError{Field: field}
 		}
 	}
+	quoted := false
+	for _, id := range ids {
+		if raw := bytes.TrimSpace(object[id]); len(raw) > 0 && raw[0] >= '0' && raw[0] <= '9' {
+			object[id] = json.RawMessage(`"` + string(raw) + `"`)
+			quoted = true
+		}
+	}
+	if quoted {
+		// Writing a map of raw values again cannot fail.
+		b, _ = json.Marshal(object)
+	}
 	return json.Unmarshal(b, out)
 }
 
 // decodeResource reads a JSON:API resource: its id into id, its attributes
 // into attributes and, when the resource has them, its relationships.
-func decodeResource(b []byte, id *string, attributes, relationships any, always ...string) error {
+func decodeResource(b []byte, id *string, attributes, relationships any, ids []string, always ...string) error {
 	var resource map[string]json.RawMessage
 	if err := json.Unmarshal(b, &resource); err != nil {
 		return err
@@ -42,7 +55,7 @@ func decodeResource(b []byte, id *string, attributes, relationships any, always 
 	if !present(resource, "attributes") {
 		return &MissingFieldError{Field: "attributes"}
 	}
-	if err := decodeObject(resource["attributes"], attributes, always...); err != nil {
+	if err := decodeObject(resource["attributes"], attributes, ids, always...); err != nil {
 		return err
 	}
 	if relationships != nil && present(resource, "relationships") {
@@ -69,22 +82,33 @@ func (d *document) UnmarshalJSON(b []byte) error {
 			return &MissingFieldError{Field: "data"}
 		}
 		if err := json.Unmarshal(top["data"], d.data); err != nil {
-			return err
+			return wrongShape("data", err)
 		}
 	}
 	if d.meta != nil {
 		if present(top, "meta") {
 			if err := json.Unmarshal(top["meta"], d.meta); err != nil {
-				return err
+				return wrongShape("meta", err)
 			}
 		} else if d.metaAlways {
 			return &MissingFieldError{Field: "meta"}
 		}
 	}
 	if d.included != nil && present(top, "included") {
-		return json.Unmarshal(top["included"], d.included)
+		return wrongShape("included", json.Unmarshal(top["included"], d.included))
 	}
 	return nil
+}
+
+// wrongShape names the top-level field whose value is of the wrong JSON
+// type, such as a data that should be a list and is an object. Such a field
+// is as absent as a missing one. A wrong type deeper inside names its own field.
+func wrongShape(field string, err error) error {
+	var mismatch *json.UnmarshalTypeError
+	if errors.As(err, &mismatch) && mismatch.Field == "" {
+		return &MissingFieldError{Field: field}
+	}
+	return err
 }
 
 // costPreview reads the answer to a dry run, which carries only a cost estimate.

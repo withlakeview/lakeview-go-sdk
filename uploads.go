@@ -2,7 +2,7 @@ package lakeview
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -27,8 +27,9 @@ type UploadOptions struct {
 	// SourceMetadata is what the caller knows about the file, such as
 	// "duration_seconds". Lakeview measures what is left out.
 	SourceMetadata map[string]any
-	// FolderID puts the new Video in a Folder.
-	FolderID *int64
+	// FolderID puts the new Video in a Folder: a Folder's ID, as it is. Empty
+	// means the top level of the library.
+	FolderID string
 	// OnProgress is called after each part. Return false to pause the upload;
 	// continue it later with Uploads.Resume.
 	OnProgress func(UploadProgress) bool
@@ -134,12 +135,21 @@ func (s *UploadsService) runPlan(ctx context.Context, plan *UploadSessionDocumen
 	metadata := map[string]any{"duration_seconds": nil, "resolution_width": nil, "resolution_height": nil}
 	maps.Copy(metadata, options.SourceMetadata)
 	payload := map[string]any{"parts": parts, "source_metadata": metadata}
-	if options.FolderID != nil {
-		payload["folder_id"] = *options.FolderID
+	if options.FolderID != "" {
+		payload["folder_id"] = numericID(options.FolderID)
 	}
-	body, err := json.Marshal(payload)
+	if err := checkID("the Upload Session's id", plan.ID); err != nil {
+		return result, err
+	}
+	body, err := encodeJSON(payload)
 	if err != nil {
-		return result, &InvalidArgumentError{Reason: "UploadOptions.SourceMetadata cannot be written as JSON: " + err.Error()}
+		// A Folder id that is no number says so itself; anything else that
+		// cannot be written is in the caller's metadata.
+		var refused *InvalidArgumentError
+		if !errors.As(err, &refused) {
+			err = &InvalidArgumentError{Reason: "UploadOptions.SourceMetadata cannot be written as JSON: " + err.Error()}
+		}
+		return result, err
 	}
 	var video VideoDocument
 	r := &request{method: "POST", path: "/uploads/" + escape(plan.ID) + "/finalize", body: body, contentType: "application/json"}
