@@ -128,9 +128,12 @@ The names are the PHP SDK's, as in `names.json`; use your language's casing. Arg
 | `uploads.resume` | `upload_session_id`, `file`, `pause_after?` | the same |
 | `exports.video` | `video_id`, `tiers?`, `pause_after?` | `{ "downloaded_keys", "paused" }` |
 | `exports.library` | `tiers?`, `max_polls?`, `pause_after?` | the same |
+| `liveEvents.list` | none | `{ "ids" }`: the id of every Live Event, in order |
+| `liveEvents.createRegistration` | `live_event_id`, `first_name`, `last_name`, `email`, `notify?` | `{ "id", "join_url" }` of the Registration |
 
 - `file` is a name in `in/`. Pass its full path.
 - Exports download into `out/`.
+- `liveEvents.createRegistration` sends `first_name`, `last_name` and `email` as a JSON body, and `notify` only when it is given.
 - A list that the SDK hands out as an iterator or a stream is read to its end. An error on the way is the call's error.
 - `pause_after: n` means the progress callback asks to pause when it receives event number `n`, counting from 1. Without it the callback never asks.
 

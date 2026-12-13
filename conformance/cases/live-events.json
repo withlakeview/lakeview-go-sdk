@@ -1,0 +1,501 @@
+[
+  {
+    "id": "live-events/registration-sent-again-after-no-answer",
+    "about": "A registration sent again after no answer carries the same `Idempotency-Key`, so the person is added once and the retry gets that registration.",
+    "kind": "call",
+    "call": {
+      "resource": "liveEvents",
+      "method": "createRegistration",
+      "args": {
+        "live_event_id": "lev-1",
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "email": "ada@example.com"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-events/lev-1/registrations",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a",
+          "json": {
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "email": "ada@example.com"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "network_error": true
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-events/lev-1/registrations",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a",
+          "json": {
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "email": "ada@example.com"
+          }
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "reg-1",
+              "type": "registrations",
+              "attributes": {
+                "live_event_id": "lev-1",
+                "first_name": "Ada",
+                "last_name": "Lovelace",
+                "email": "ada@example.com",
+                "registered_at": "2026-12-14T09:30:00.000000Z",
+                "attended": false,
+                "first_joined_at": null,
+                "minutes_watched": 0,
+                "join_url": "https://media.example.test/live/r/reg-1?join=jt-1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "reg-1",
+        "join_url": "https://media.example.test/live/r/reg-1?join=jt-1"
+      }
+    }
+  },
+  {
+    "id": "live-events/registration-waits-for-the-same-key-in-flight",
+    "about": "While the first try with a key is still being processed the API answers 409 `idempotency_conflict_in_flight`; the SDK waits the Retry-After and sends it again with the same key.",
+    "kind": "call",
+    "call": {
+      "resource": "liveEvents",
+      "method": "createRegistration",
+      "args": {
+        "live_event_id": "lev-1",
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "email": "ada@example.com"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-events/lev-1/registrations",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a",
+          "json": {
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "email": "ada@example.com"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "headers": {
+            "Retry-After": "1"
+          },
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "idempotency_conflict_in_flight",
+                "title": "A request with this idempotency key is still in flight.",
+                "detail": "Retry after the Retry-After delay.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Retry after the Retry-After delay.",
+                  "category": "invalid_request"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-events/lev-1/registrations",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a",
+          "json": {
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "email": "ada@example.com"
+          }
+        },
+        "wait_before_ms": 1250,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "reg-1",
+              "type": "registrations",
+              "attributes": {
+                "live_event_id": "lev-1",
+                "first_name": "Ada",
+                "last_name": "Lovelace",
+                "email": "ada@example.com",
+                "registered_at": "2026-12-14T09:30:00.000000Z",
+                "attended": false,
+                "first_joined_at": null,
+                "minutes_watched": 0,
+                "join_url": "https://media.example.test/live/r/reg-1?join=jt-1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "reg-1",
+        "join_url": "https://media.example.test/live/r/reg-1?join=jt-1"
+      }
+    }
+  },
+  {
+    "id": "live-events/registration-already-there",
+    "about": "Adding an email already signed up answers 200 with that registration; the call returns it like a new one.",
+    "kind": "call",
+    "call": {
+      "resource": "liveEvents",
+      "method": "createRegistration",
+      "args": {
+        "live_event_id": "lev-1",
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "email": "ada@example.com"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-events/lev-1/registrations",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a",
+          "json": {
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "email": "ada@example.com"
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "reg-1",
+              "type": "registrations",
+              "attributes": {
+                "live_event_id": "lev-1",
+                "first_name": "Ada",
+                "last_name": "Lovelace",
+                "email": "ada@example.com",
+                "registered_at": "2026-12-14T09:30:00.000000Z",
+                "attended": false,
+                "first_joined_at": null,
+                "minutes_watched": 0,
+                "join_url": "https://media.example.test/live/r/reg-1?join=jt-1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "reg-1",
+        "join_url": "https://media.example.test/live/r/reg-1?join=jt-1"
+      }
+    }
+  },
+  {
+    "id": "live-events/registration-without-emails",
+    "about": "`notify: false` is sent as written, so Lakeview sends the person no emails.",
+    "kind": "call",
+    "call": {
+      "resource": "liveEvents",
+      "method": "createRegistration",
+      "args": {
+        "live_event_id": "lev-1",
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "email": "ada@example.com",
+        "notify": false
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-events/lev-1/registrations",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a",
+          "json": {
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "email": "ada@example.com",
+            "notify": false
+          }
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 201,
+          "json": {
+            "data": {
+              "id": "reg-1",
+              "type": "registrations",
+              "attributes": {
+                "live_event_id": "lev-1",
+                "first_name": "Ada",
+                "last_name": "Lovelace",
+                "email": "ada@example.com",
+                "registered_at": "2026-12-14T09:30:00.000000Z",
+                "attended": false,
+                "first_joined_at": null,
+                "minutes_watched": 0,
+                "join_url": "https://media.example.test/live/r/reg-1?join=jt-1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "reg-1",
+        "join_url": "https://media.example.test/live/r/reg-1?join=jt-1"
+      }
+    }
+  },
+  {
+    "id": "live-events/plan-error-on-free",
+    "about": "A plan without live streaming gets 402 `feature_not_on_plan` with the upgrade hint, and the read is not tried again.",
+    "kind": "call",
+    "call": {
+      "resource": "liveEvents",
+      "method": "list",
+      "args": {}
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/live-events",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "feature_not_on_plan",
+                "title": "This feature is not available on your current plan.",
+                "detail": "Live streaming is not on your plan.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Upgrade to a plan that includes this feature.",
+                  "category": "quota"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-feature_not_on_plan"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "feature_not_on_plan",
+        "code": "feature_not_on_plan",
+        "status": 402,
+        "category": "quota",
+        "remediation": "Upgrade to a plan that includes this feature.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-feature_not_on_plan"
+      }
+    }
+  },
+  {
+    "id": "live-events/list-walks-every-page",
+    "about": "The event list follows `meta.next_cursor` until it is null and returns every event in order.",
+    "kind": "call",
+    "call": {
+      "resource": "liveEvents",
+      "method": "list",
+      "args": {}
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/live-events",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": [
+              {
+                "id": "lev-1",
+                "type": "live-events",
+                "attributes": {
+                  "title": "Product launch webinar",
+                  "source": "encoder",
+                  "state": "scheduled",
+                  "scheduled_start_at": "2026-12-20T15:00:00.000000Z",
+                  "timezone": "Europe/Amsterdam",
+                  "went_live_at": null,
+                  "ended_at": null,
+                  "page_url": "https://media.example.test/live/r/lev-1",
+                  "live_stream_id": "ls-1",
+                  "replay_video_id": null
+                }
+              },
+              {
+                "id": "lev-2",
+                "type": "live-events",
+                "attributes": {
+                  "title": "Product launch webinar",
+                  "source": "encoder",
+                  "state": "scheduled",
+                  "scheduled_start_at": "2026-12-20T15:00:00.000000Z",
+                  "timezone": "Europe/Amsterdam",
+                  "went_live_at": null,
+                  "ended_at": null,
+                  "page_url": "https://media.example.test/live/r/lev-2",
+                  "live_stream_id": "ls-1",
+                  "replay_video_id": null
+                }
+              }
+            ],
+            "links": {
+              "first": null,
+              "last": null,
+              "prev": null,
+              "next": "https://api.example.test/api/v1/live-events?cursor=page-2"
+            },
+            "meta": {
+              "path": "https://api.example.test/api/v1/live-events",
+              "per_page": 2,
+              "next_cursor": "page-2",
+              "prev_cursor": null
+            }
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/live-events",
+          "query": {
+            "cursor": "page-2"
+          },
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": [
+              {
+                "id": "lev-3",
+                "type": "live-events",
+                "attributes": {
+                  "title": "Product launch webinar",
+                  "source": "encoder",
+                  "state": "scheduled",
+                  "scheduled_start_at": "2026-12-20T15:00:00.000000Z",
+                  "timezone": "Europe/Amsterdam",
+                  "went_live_at": null,
+                  "ended_at": null,
+                  "page_url": "https://media.example.test/live/r/lev-3",
+                  "live_stream_id": "ls-1",
+                  "replay_video_id": null
+                }
+              }
+            ],
+            "links": {
+              "first": null,
+              "last": null,
+              "prev": "https://api.example.test/api/v1/live-events?cursor=page-1",
+              "next": null
+            },
+            "meta": {
+              "path": "https://api.example.test/api/v1/live-events",
+              "per_page": 2,
+              "next_cursor": null,
+              "prev_cursor": "page-1"
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "ids": [
+          "lev-1",
+          "lev-2",
+          "lev-3"
+        ]
+      }
+    }
+  }
+]

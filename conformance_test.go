@@ -404,6 +404,25 @@ func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any
 		return exported(client.Exports.Video(ctx, text("video_id"), out, exportOptions))
 	case "exports.library":
 		return exported(client.Exports.Library(ctx, out, exportOptions))
+	case "liveEvents.list":
+		list := []string{}
+		for event, err := range client.LiveEvents.List(ctx, LiveEventsListParams{}) {
+			if err != nil {
+				return nil, err
+			}
+			list = append(list, event.ID)
+		}
+		return ids(list, nil)
+	case "liveEvents.createRegistration":
+		p := LiveEventsCreateRegistrationParams{FirstName: text("first_name"), LastName: text("last_name"), Email: text("email")}
+		if notify, ok := c.Call.Args["notify"].(bool); ok {
+			p.Notify = &notify
+		}
+		registration, err := client.LiveEvents.CreateRegistration(ctx, text("live_event_id"), p)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": registration.ID, "join_url": registration.JoinURL}, nil
 	}
 	return nil, fmt.Errorf("the runner does not know the call %s.%s", c.Call.Resource, c.Call.Method)
 }

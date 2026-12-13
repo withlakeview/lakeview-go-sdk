@@ -19,6 +19,7 @@ type services struct {
 	FieldSchemas     *FieldSchemasService
 	Folders          *FoldersService
 	Imports          *ImportsService
+	LiveEvents       *LiveEventsService
 	LiveStreams      *LiveStreamsService
 	Operations       *OperationsService
 	Renditions       *RenditionsService
@@ -41,6 +42,7 @@ func (c *Client) initServices() {
 	c.FieldSchemas = &FieldSchemasService{c: c}
 	c.Folders = &FoldersService{c: c}
 	c.Imports = &ImportsService{c: c}
+	c.LiveEvents = &LiveEventsService{c: c}
 	c.LiveStreams = &LiveStreamsService{c: c}
 	c.Operations = &OperationsService{c: c}
 	c.Renditions = &RenditionsService{c: c}
@@ -77,6 +79,9 @@ type FoldersService struct{ c *Client }
 
 // ImportsService is client.Imports.
 type ImportsService struct{ c *Client }
+
+// LiveEventsService is client.LiveEvents.
+type LiveEventsService struct{ c *Client }
 
 // LiveStreamsService is client.LiveStreams.
 type LiveStreamsService struct{ c *Client }
@@ -742,6 +747,321 @@ func (s *ImportsService) CreateFromURL(ctx context.Context, p ImportsCreateFromU
 	}
 	var out ImportOperationDocument
 	if err := s.c.call(ctx, r, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) cancelRequest(liveEventID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/cancel", query: url.Values{}}
+	return r, nil
+}
+
+// Cancel sends POST /live-events/{liveEvent}/cancel: Cancel a Live Event.
+func (s *LiveEventsService) Cancel(ctx context.Context, liveEventID string) (*LiveEvent, error) {
+	ctx = traced(ctx)
+	r, err := s.cancelRequest(liveEventID)
+	if err != nil {
+		return nil, err
+	}
+	var out LiveEvent
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) listRequest(p LiveEventsListParams) (*request, error) {
+	r := &request{method: "GET", path: "/live-events", query: url.Values{}}
+	setQuery(r.query, "filter[state]", p.State)
+	setQuery(r.query, "filter[from]", p.From)
+	setQuery(r.query, "filter[to]", p.To)
+	return r, nil
+}
+
+// List sends GET /live-events, page after page until the list ends: List the caller's Live Events.
+func (s *LiveEventsService) List(ctx context.Context, p LiveEventsListParams) iter.Seq2[LiveEvent, error] {
+	ctx = traced(ctx)
+	return listCursor[LiveEvent](ctx, s.c, func(cursor string) (*request, error) {
+		r, err := s.listRequest(p)
+		if err != nil {
+			return nil, err
+		}
+		if cursor != "" {
+			r.query.Set("cursor", cursor)
+		}
+		return r, nil
+	})
+}
+
+// Page sends GET /live-events for one page: List the caller's Live Events.
+func (s *LiveEventsService) Page(ctx context.Context, p LiveEventsListParams, cursor string) (*LiveEventsPage, error) {
+	ctx = traced(ctx)
+	r, err := s.listRequest(p)
+	if err != nil {
+		return nil, err
+	}
+	if cursor != "" {
+		r.query.Set("cursor", cursor)
+	}
+	var out LiveEventsPage
+	if err := s.c.call(ctx, r, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) deleteRegistrationRequest(liveEventID string, registrationID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	if err := checkID("registrationID", registrationID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "DELETE", path: "/live-events/" + escape(liveEventID) + "/registrations/" + escape(registrationID) + "", query: url.Values{}}
+	return r, nil
+}
+
+// DeleteRegistration sends DELETE /live-events/{liveEvent}/registrations/{registration}: Remove a registration.
+func (s *LiveEventsService) DeleteRegistration(ctx context.Context, liveEventID string, registrationID string) error {
+	ctx = traced(ctx)
+	r, err := s.deleteRegistrationRequest(liveEventID, registrationID)
+	if err != nil {
+		return err
+	}
+	return s.c.call(ctx, r, nil)
+}
+
+func (s *LiveEventsService) registrationsRequest(liveEventID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "GET", path: "/live-events/" + escape(liveEventID) + "/registrations", query: url.Values{}}
+	return r, nil
+}
+
+// Registrations sends GET /live-events/{liveEvent}/registrations, page after page until the list ends: List a Live Event's registrations.
+func (s *LiveEventsService) Registrations(ctx context.Context, liveEventID string) iter.Seq2[LiveEventRegistration, error] {
+	ctx = traced(ctx)
+	return listCursor[LiveEventRegistration](ctx, s.c, func(cursor string) (*request, error) {
+		r, err := s.registrationsRequest(liveEventID)
+		if err != nil {
+			return nil, err
+		}
+		if cursor != "" {
+			r.query.Set("cursor", cursor)
+		}
+		return r, nil
+	})
+}
+
+// RegistrationsPage sends GET /live-events/{liveEvent}/registrations for one page: List a Live Event's registrations.
+func (s *LiveEventsService) RegistrationsPage(ctx context.Context, liveEventID string, cursor string) (*LiveEventsRegistrationsPage, error) {
+	ctx = traced(ctx)
+	r, err := s.registrationsRequest(liveEventID)
+	if err != nil {
+		return nil, err
+	}
+	if cursor != "" {
+		r.query.Set("cursor", cursor)
+	}
+	var out LiveEventsRegistrationsPage
+	if err := s.c.call(ctx, r, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) getRegistrationRequest(liveEventID string, registrationID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	if err := checkID("registrationID", registrationID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "GET", path: "/live-events/" + escape(liveEventID) + "/registrations/" + escape(registrationID) + "", query: url.Values{}}
+	return r, nil
+}
+
+// GetRegistration sends GET /live-events/{liveEvent}/registrations/{registration}: Read a registration.
+func (s *LiveEventsService) GetRegistration(ctx context.Context, liveEventID string, registrationID string) (*LiveEventRegistration, error) {
+	ctx = traced(ctx)
+	r, err := s.getRegistrationRequest(liveEventID, registrationID)
+	if err != nil {
+		return nil, err
+	}
+	var out LiveEventRegistration
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) createRegistrationRequest(liveEventID string, p LiveEventsCreateRegistrationParams) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/registrations", query: url.Values{}}
+	body, err := encodeJSON(p)
+	if err != nil {
+		return nil, err
+	}
+	r.body, r.contentType = body, "application/json"
+	return r, nil
+}
+
+// CreateRegistration sends POST /live-events/{liveEvent}/registrations: Add a registration.
+func (s *LiveEventsService) CreateRegistration(ctx context.Context, liveEventID string, p LiveEventsCreateRegistrationParams) (*AddedLiveEventRegistration, error) {
+	ctx = traced(ctx)
+	r, err := s.createRegistrationRequest(liveEventID, p)
+	if err != nil {
+		return nil, err
+	}
+	var out AddedLiveEventRegistration
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) rescheduleRequest(liveEventID string, p LiveEventsRescheduleParams) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/reschedule", query: url.Values{}}
+	body, err := encodeJSON(p)
+	if err != nil {
+		return nil, err
+	}
+	r.body, r.contentType = body, "application/json"
+	return r, nil
+}
+
+// Reschedule sends POST /live-events/{liveEvent}/reschedule: Reschedule a Live Event.
+func (s *LiveEventsService) Reschedule(ctx context.Context, liveEventID string, p LiveEventsRescheduleParams) (*LiveEvent, error) {
+	ctx = traced(ctx)
+	r, err := s.rescheduleRequest(liveEventID, p)
+	if err != nil {
+		return nil, err
+	}
+	var out LiveEvent
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) getRequest(liveEventID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "GET", path: "/live-events/" + escape(liveEventID) + "", query: url.Values{}}
+	return r, nil
+}
+
+// Get sends GET /live-events/{liveEvent}: Read a Live Event.
+func (s *LiveEventsService) Get(ctx context.Context, liveEventID string) (*LiveEvent, error) {
+	ctx = traced(ctx)
+	r, err := s.getRequest(liveEventID)
+	if err != nil {
+		return nil, err
+	}
+	var out LiveEvent
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) createRequest(p LiveEventsCreateParams) (*request, error) {
+	r := &request{method: "POST", path: "/live-events", query: url.Values{}}
+	body, err := encodeJSON(p)
+	if err != nil {
+		return nil, err
+	}
+	r.body, r.contentType = body, "application/json"
+	return r, nil
+}
+
+// Create sends POST /live-events: Create a Live Event.
+func (s *LiveEventsService) Create(ctx context.Context, p LiveEventsCreateParams) (*LiveEventsCreateResult, error) {
+	ctx = traced(ctx)
+	r, err := s.createRequest(p)
+	if err != nil {
+		return nil, err
+	}
+	var out LiveEventsCreateResult
+	if err := s.c.call(ctx, r, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) revokeGuestLinkRequest(liveEventID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "DELETE", path: "/live-events/" + escape(liveEventID) + "/studio/guest-link", query: url.Values{}}
+	return r, nil
+}
+
+// RevokeGuestLink sends DELETE /live-events/{liveEvent}/studio/guest-link: Revoke the Studio guest link.
+func (s *LiveEventsService) RevokeGuestLink(ctx context.Context, liveEventID string) error {
+	ctx = traced(ctx)
+	r, err := s.revokeGuestLinkRequest(liveEventID)
+	if err != nil {
+		return err
+	}
+	return s.c.call(ctx, r, nil)
+}
+
+func (s *LiveEventsService) createGuestLinkRequest(liveEventID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/studio/guest-link", query: url.Values{}}
+	return r, nil
+}
+
+// CreateGuestLink sends POST /live-events/{liveEvent}/studio/guest-link: Make a Studio guest link.
+func (s *LiveEventsService) CreateGuestLink(ctx context.Context, liveEventID string) (*StudioGuestLink, error) {
+	ctx = traced(ctx)
+	r, err := s.createGuestLinkRequest(liveEventID)
+	if err != nil {
+		return nil, err
+	}
+	var out StudioGuestLink
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) updateRequest(liveEventID string, p LiveEventsUpdateParams) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "PATCH", path: "/live-events/" + escape(liveEventID) + "", query: url.Values{}}
+	body, err := encodeJSON(p)
+	if err != nil {
+		return nil, err
+	}
+	r.body, r.contentType = body, "application/json"
+	return r, nil
+}
+
+// Update sends PATCH /live-events/{liveEvent}: Edit a Live Event.
+func (s *LiveEventsService) Update(ctx context.Context, liveEventID string, p LiveEventsUpdateParams) (*LiveEvent, error) {
+	ctx = traced(ctx)
+	r, err := s.updateRequest(liveEventID, p)
+	if err != nil {
+		return nil, err
+	}
+	var out LiveEvent
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
 		return nil, err
 	}
 	return &out, nil
