@@ -1261,6 +1261,40 @@ func (v *LiveEvent) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, nil, "title", "source", "state", "scheduled_start_at", "timezone")
 }
 
+// LiveEventDocument is an answer of the API: its data, with what the API sends beside it.
+type LiveEventDocument struct {
+	LiveEvent
+	Meta *LiveEventDocumentMeta
+}
+
+// UnmarshalJSON reads the answer's data, meta and included resources.
+func (d *LiveEventDocument) UnmarshalJSON(b []byte) error {
+	return (&document{data: &d.LiveEvent, meta: &d.Meta}).UnmarshalJSON(b)
+}
+
+// LiveEventDocumentMeta is part of the Lakeview API.
+type LiveEventDocumentMeta struct {
+	Ingest LiveEventDocumentMetaIngest `json:"ingest"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *LiveEventDocumentMeta) UnmarshalJSON(b []byte) error {
+	type plain LiveEventDocumentMeta
+	return decodeObject(b, (*plain)(v), nil, "ingest")
+}
+
+// LiveEventDocumentMetaIngest is part of the Lakeview API.
+type LiveEventDocumentMetaIngest struct {
+	ServerURL string `json:"server_url"`
+	StreamKey string `json:"stream_key"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *LiveEventDocumentMetaIngest) UnmarshalJSON(b []byte) error {
+	type plain LiveEventDocumentMetaIngest
+	return decodeObject(b, (*plain)(v), nil, "server_url", "stream_key")
+}
+
 // LiveEventRegistration is a registration in the Lakeview API.
 type LiveEventRegistration struct {
 	ID string `json:"-"`
@@ -1368,41 +1402,6 @@ type LiveEventsCreateRegistrationParams struct {
 	// Whether Lakeview emails the person their confirmation, with the join link, and the
 	// reminders before the start. Send `false` when you send your own. Defaults to `true`.
 	Notify *bool `json:"notify,omitzero"`
-}
-
-// LiveEventsCreateResult is part of the Lakeview API.
-type LiveEventsCreateResult struct {
-	Data LiveEvent                   `json:"data"`
-	Meta *LiveEventsCreateResultMeta `json:"meta"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveEventsCreateResult) UnmarshalJSON(b []byte) error {
-	type plain LiveEventsCreateResult
-	return decodeObject(b, (*plain)(v), nil, "data")
-}
-
-// LiveEventsCreateResultMeta is part of the Lakeview API.
-type LiveEventsCreateResultMeta struct {
-	Ingest LiveEventsCreateResultMetaIngest `json:"ingest"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveEventsCreateResultMeta) UnmarshalJSON(b []byte) error {
-	type plain LiveEventsCreateResultMeta
-	return decodeObject(b, (*plain)(v), nil, "ingest")
-}
-
-// LiveEventsCreateResultMetaIngest is part of the Lakeview API.
-type LiveEventsCreateResultMetaIngest struct {
-	ServerURL string `json:"server_url"`
-	StreamKey string `json:"stream_key"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveEventsCreateResultMetaIngest) UnmarshalJSON(b []byte) error {
-	type plain LiveEventsCreateResultMetaIngest
-	return decodeObject(b, (*plain)(v), nil, "server_url", "stream_key")
 }
 
 // LiveEventsListParams holds what LiveEvents.List sends besides the ids in its path.
