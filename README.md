@@ -144,20 +144,27 @@ fmt.Println("Watch at", stream.WatchURL)
 
 ### Run a webinar
 
-A Live Event is a scheduled broadcast with a page and registrations. Each registration gets its own join link, shown only in the answer that adds it.
+A Live Event is a webinar with its own page, where people sign up with a form. Create it, add people yourself if they signed up elsewhere, and see afterwards who watched.
 
 ```go
-created, err := client.LiveEvents.Create(ctx, lakeview.LiveEventsCreateParams{
-	Source:           lakeview.BroadcastSourceStudio,
-	Title:            "Product webinar",
+event, err := client.LiveEvents.Create(ctx, lakeview.LiveEventsCreateParams{
+	Source:           lakeview.BroadcastSourceEncoder,
+	Title:            "Product launch",
 	ScheduledStartAt: "2027-01-20T15:00:00Z",
 })
 if err != nil {
 	return err
 }
-event := created.Data
+if event.PageURL != nil {
+	fmt.Println("Sign-up page", *event.PageURL)
+}
+// An encoder event comes with its server address and stream key, in this answer only.
+if event.Meta != nil {
+	fmt.Println(event.Meta.Ingest.ServerURL, event.Meta.Ingest.StreamKey)
+}
 
-// Add someone who signed up on your own site. Lakeview emails them unless Notify is false.
+// Each person gets their own join link, shown only in the answer that adds them.
+// Lakeview emails it to them unless Notify is false.
 registration, err := client.LiveEvents.CreateRegistration(ctx, event.ID, lakeview.LiveEventsCreateRegistrationParams{
 	FirstName: "Ada",
 	LastName:  "Lovelace",
@@ -168,15 +175,16 @@ if err != nil {
 }
 fmt.Println("Join at", registration.JoinURL)
 
-// A link that brings a guest speaker backstage in the Studio, no account needed.
-guest, err := client.LiveEvents.CreateGuestLink(ctx, event.ID)
-if err != nil {
-	return err
+// After the event, each registration says who attended and for how long.
+for person, err := range client.LiveEvents.Registrations(ctx, event.ID) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(person.Email, person.Attended, person.MinutesWatched)
 }
-fmt.Println("Guest link", guest.URL)
 ```
 
-`Reschedule` moves the start, `Cancel` calls the event off, and `Registrations` walks every registration. The `live_event.*` and `registration.created` webhooks tell you when an event starts, ends or has its replay ready, and when someone registers.
+`Update`, `Reschedule` and `Cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `CreateGuestLink`, and `RevokeGuestLink` turns the link off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
 
 ### Download an export
 

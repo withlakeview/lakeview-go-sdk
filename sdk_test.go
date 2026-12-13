@@ -1060,3 +1060,27 @@ func TestAnErrorEntryWithAnOddSourceKeepsItsCode(t *testing.T) {
 		t.Errorf("Errors = %+v", apiError.Errors)
 	}
 }
+
+func TestACreatedLiveEventIsTheEventWithItsIngestOnlyWhenSent(t *testing.T) {
+	event := `{"id":"lev-1","type":"live-events","attributes":{"title":"Launch","source":"%s","state":"scheduled","scheduled_start_at":"2026-12-20T15:00:00.000000Z","timezone":"UTC","went_live_at":null,"ended_at":null,"page_url":"https://media.example.test/live/r/lev-1","live_stream_id":"ls-1","replay_video_id":null}}`
+	for _, tc := range []struct{ source, meta string }{
+		{"encoder", `,"meta":{"ingest":{"server_url":"rtmps://ingest.example.test/live","stream_key":"sk-1"}}`},
+		{"studio", ``},
+	} {
+		body := `{"data":` + fmt.Sprintf(event, tc.source) + tc.meta + `}`
+		client := testClient(func(*http.Request) (*http.Response, error) { return answer(201, nil, body), nil })
+		created, err := client.LiveEvents.Create(context.Background(), LiveEventsCreateParams{Source: BroadcastSource(tc.source), Title: "Launch", ScheduledStartAt: "2026-12-20T15:00:00Z"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if created.ID != "lev-1" || created.Title != "Launch" {
+			t.Errorf("%s: the event was read as %+v", tc.source, created.LiveEvent)
+		}
+		switch {
+		case tc.meta == "" && created.Meta != nil:
+			t.Errorf("%s: an answer without meta must leave Meta nil, got %+v", tc.source, created.Meta)
+		case tc.meta != "" && (created.Meta == nil || created.Meta.Ingest.StreamKey != "sk-1"):
+			t.Errorf("%s: the ingest details were read as %+v", tc.source, created.Meta)
+		}
+	}
+}

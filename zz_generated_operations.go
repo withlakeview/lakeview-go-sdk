@@ -987,13 +987,13 @@ func (s *LiveEventsService) createRequest(p LiveEventsCreateParams) (*request, e
 }
 
 // Create sends POST /live-events: Create a Live Event.
-func (s *LiveEventsService) Create(ctx context.Context, p LiveEventsCreateParams) (*LiveEventsCreateResult, error) {
+func (s *LiveEventsService) Create(ctx context.Context, p LiveEventsCreateParams) (*LiveEventDocument, error) {
 	ctx = traced(ctx)
 	r, err := s.createRequest(p)
 	if err != nil {
 		return nil, err
 	}
-	var out LiveEventsCreateResult
+	var out LiveEventDocument
 	if err := s.c.call(ctx, r, &out); err != nil {
 		return nil, err
 	}

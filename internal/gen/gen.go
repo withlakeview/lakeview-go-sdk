@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"go/format"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -854,6 +855,24 @@ func (g *generator) answers(resource, method string, op *obj) (main answer, prev
 }
 
 func (g *generator) answer(resource, method string, schema *obj) answer {
+	if variants := schema.list("anyOf"); variants != nil {
+		// An answer sent in several JSON:API forms, each with its data (an event
+		// created with or without meta), is one document: a key only some forms
+		// carry is optional. Other answers in several forms stay as they are.
+		forms := make([]*obj, 0, len(variants))
+		for _, variant := range variants {
+			form := variant.(*obj)
+			keys := form.obj("properties").keys
+			if slices.Contains(keys, "data") && !slices.ContainsFunc(keys, func(key string) bool {
+				return key != "data" && key != "meta" && key != "included"
+			}) {
+				forms = append(forms, form)
+			}
+		}
+		if len(forms) == len(variants) {
+			schema = merged(forms)
+		}
+	}
 	properties := schema.obj("properties")
 	data := properties.obj("data")
 	if data == nil || schema.has("anyOf") {
@@ -906,13 +925,14 @@ func (g *generator) answer(resource, method string, schema *obj) answer {
 	targets := "data: " + dataTarget
 	if meta != nil {
 		t, _ := g.typ(meta, []string{name + "Meta"}, inAnswer)
-		fmt.Fprintf(&b, "Meta %s\n", t)
 		targets += ", meta: &d.Meta"
-		for _, key := range schema.strings("required") {
-			if key == "meta" {
-				targets += ", metaAlways: true"
-			}
+		if slices.Contains(schema.strings("required"), "meta") {
+			targets += ", metaAlways: true"
+		} else {
+			// Sent with only some answers: nil when this one has none.
+			t = "*" + t
 		}
+		fmt.Fprintf(&b, "Meta %s\n", t)
 	}
 	if included != nil {
 		t, _ := g.typ(included, []string{name + "Included"}, inAnswer)
