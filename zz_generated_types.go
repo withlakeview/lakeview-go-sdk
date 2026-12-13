@@ -23,6 +23,40 @@ func (v *APIToken) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, nil, "name", "abilities", "created_at")
 }
 
+// AddedLiveEventRegistration is a registration in the Lakeview API.
+type AddedLiveEventRegistration struct {
+	ID string `json:"-"`
+	// The live event the person registered for.
+	LiveEventID string `json:"live_event_id"`
+	// The person's first name. Null once their details are erased, after the event's
+	// registration retention window.
+	FirstName *string `json:"first_name"`
+	// The person's last name. Null once their details are erased.
+	LastName *string `json:"last_name"`
+	// The person's email. Null once their details are erased.
+	Email *string `json:"email"`
+	// When the person registered.
+	RegisteredAt string `json:"registered_at"`
+	// Whether the person was in the room while the event was live, as the event's
+	// attended list counts it.
+	Attended bool `json:"attended"`
+	// When the person first opened the room. Null until they do.
+	FirstJoinedAt *string `json:"first_joined_at"`
+	// How long the person was in the room while the event was live, in minutes, to one
+	// decimal.
+	MinutesWatched float64 `json:"minutes_watched"`
+	// The person's own link into the event's room. It lets them in as this person, so send
+	// it to them alone. It is shown only in this response: keep it if you send your own
+	// emails.
+	JoinURL string `json:"join_url"`
+}
+
+// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+func (v *AddedLiveEventRegistration) UnmarshalJSON(b []byte) error {
+	type plain AddedLiveEventRegistration
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil, "live_event_id", "registered_at", "attended", "minutes_watched", "join_url")
+}
+
 // Asset is a asset in the Lakeview API.
 type Asset struct {
 	ID string `json:"-"`
@@ -201,6 +235,19 @@ type AudioTracksUpdateParams struct {
 	// to keep the current language, or send null to clear it.
 	Language Nullable[string] `json:"language,omitzero"`
 }
+
+// What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Organization's Lakeview team played at the published time.
+//
+// The API can add a value: one this version does not list is read as it is.
+type BroadcastSource string
+
+// The values of BroadcastSource this version knows.
+const (
+	BroadcastSourceMeeting BroadcastSource = "meeting"
+	BroadcastSourceVideo   BroadcastSource = "video"
+	BroadcastSourceStudio  BroadcastSource = "studio"
+	BroadcastSourceEncoder BroadcastSource = "encoder"
+)
 
 // Capability is a capabilitie in the Lakeview API.
 type Capability struct {
@@ -1171,6 +1218,299 @@ const (
 	LinkStatusRevoked LinkStatus = "revoked"
 )
 
+// LiveEvent is a live-event in the Lakeview API.
+type LiveEvent struct {
+	ID string `json:"-"`
+	// The event's name, shown on its page.
+	Title string `json:"title"`
+	// How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a
+	// meeting the Meeting Bot joins and sends on, `studio` for the Studio in the browser,
+	// or `video` for a ready Video played at the start time.
+	Source LiveEventSource `json:"source"`
+	// Where the event is: `scheduled` (waiting for its start), `connecting` and `ready`
+	// (the feed is on its way in), `live` (viewers are watching), `interrupted` (the feed
+	// dropped while live), `ended`, `replay_ready` (the replay can be watched), `cancelled`
+	// (called off before it aired) or `failed` (it never aired). An event whose replay was
+	// deleted is `ended`.
+	State LiveEventState `json:"state"`
+	// When the event is set to start.
+	ScheduledStartAt string `json:"scheduled_start_at"`
+	// The time zone the event's page shows its times in.
+	Timezone string `json:"timezone"`
+	// When the event went live. Null until it does.
+	WentLiveAt *string `json:"went_live_at"`
+	// When the event ended. Null until it does.
+	EndedAt *string `json:"ended_at"`
+	// The page you send people to: the sign-up page while people can register, otherwise
+	// the watch page. It is on your Team's own address when you have
+	// one. Null for a `failed` event, which has no page.
+	PageURL *string `json:"page_url"`
+	// The Live Stream the event goes live on; go live and end with its calls. Null for a
+	// `video` event, which needs none, and for a `studio` event until the Studio first
+	// opens.
+	LiveStreamID *string `json:"live_stream_id"`
+	// The Video viewers watch as the replay: once the event is `replay_ready`, or for a
+	// `video` event, the Video it played once it has ended. Null before then, and again
+	// once the replay is deleted.
+	ReplayVideoID *string `json:"replay_video_id"`
+}
+
+// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+func (v *LiveEvent) UnmarshalJSON(b []byte) error {
+	type plain LiveEvent
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil, "title", "source", "state", "scheduled_start_at", "timezone")
+}
+
+// LiveEventRegistration is a registration in the Lakeview API.
+type LiveEventRegistration struct {
+	ID string `json:"-"`
+	// The live event the person registered for.
+	LiveEventID string `json:"live_event_id"`
+	// The person's first name. Null once their details are erased, after the event's
+	// registration retention window.
+	FirstName *string `json:"first_name"`
+	// The person's last name. Null once their details are erased.
+	LastName *string `json:"last_name"`
+	// The person's email. Null once their details are erased.
+	Email *string `json:"email"`
+	// When the person registered.
+	RegisteredAt string `json:"registered_at"`
+	// Whether the person was in the room while the event was live, as the event's
+	// attended list counts it.
+	Attended bool `json:"attended"`
+	// When the person first opened the room. Null until they do.
+	FirstJoinedAt *string `json:"first_joined_at"`
+	// How long the person was in the room while the event was live, in minutes, to one
+	// decimal.
+	MinutesWatched float64 `json:"minutes_watched"`
+}
+
+// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+func (v *LiveEventRegistration) UnmarshalJSON(b []byte) error {
+	type plain LiveEventRegistration
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil, "live_event_id", "registered_at", "attended", "minutes_watched")
+}
+
+// LiveEventSource is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type LiveEventSource string
+
+// The values of LiveEventSource this version knows.
+const (
+	LiveEventSourceEncoder LiveEventSource = "encoder"
+	LiveEventSourceMeeting LiveEventSource = "meeting"
+	LiveEventSourceStudio  LiveEventSource = "studio"
+	LiveEventSourceVideo   LiveEventSource = "video"
+)
+
+// LiveEventState is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type LiveEventState string
+
+// The values of LiveEventState this version knows.
+const (
+	LiveEventStateScheduled   LiveEventState = "scheduled"
+	LiveEventStateConnecting  LiveEventState = "connecting"
+	LiveEventStateReady       LiveEventState = "ready"
+	LiveEventStateLive        LiveEventState = "live"
+	LiveEventStateInterrupted LiveEventState = "interrupted"
+	LiveEventStateEnded       LiveEventState = "ended"
+	LiveEventStateReplayReady LiveEventState = "replay_ready"
+	LiveEventStateCancelled   LiveEventState = "cancelled"
+	LiveEventStateFailed      LiveEventState = "failed"
+)
+
+// LiveEventsCreateParams holds what LiveEvents.Create sends besides the ids in its path.
+type LiveEventsCreateParams struct {
+	// How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a
+	// meeting the Meeting Bot joins, `studio` for the Studio in the browser, or `video` for
+	// a ready Video played at the start time.
+	Source BroadcastSource `json:"source"`
+	// The event's name, shown on its page.
+	Title string `json:"title"`
+	// When the event starts, in the future, as an ISO 8601 time.
+	ScheduledStartAt string `json:"scheduled_start_at"`
+	// The time zone the event's page shows its times in. UTC when left out.
+	Timezone *string `json:"timezone,omitzero"`
+	// For a `meeting` event: the meeting link the Meeting Bot joins.
+	MeetingURL *string `json:"meeting_url,omitzero"`
+	// For a `meeting` event: `speaker` shows whoever talks, `gallery` shows everyone. `speaker`
+	// when left out.
+	Layout *MeetingLayout `json:"layout,omitzero"`
+	// For a `meeting` event: where a shared screen goes, `overlap`, `beside` or `hide`.
+	ScreenShare *ScreenShareLayout `json:"screen_share,omitzero"`
+	// For a `meeting` event: whether the meeting is held in English. True when left out.
+	InEnglish *bool `json:"in_english,omitzero"`
+	// For an `encoder` event: whether the stream lands in your library as a Video when it ends.
+	// True when left out.
+	KeepRecording *bool `json:"keep_recording,omitzero"`
+	// For a `video` event: the ready Video played at the start time.
+	VideoID *string `json:"video_id,omitzero"`
+	// For a `video` event: the label that tells viewers it was recorded earlier.
+	PrerecordedLabel *string `json:"prerecorded_label,omitzero"`
+	// The values of your Team's custom fields, by field key, checked against the Team's
+	// default field schema as the app's form checks them. A field the schema marks
+	// required must be given. Not for a `video` event.
+	CustomFields map[string]any `json:"custom_fields,omitzero"`
+}
+
+// LiveEventsCreateRegistrationParams holds what LiveEvents.CreateRegistration sends besides the ids in its path.
+type LiveEventsCreateRegistrationParams struct {
+	// The person's first name. At most 255 characters.
+	FirstName string `json:"first_name"`
+	// The person's last name. At most 255 characters.
+	LastName string `json:"last_name"`
+	// The person's email. One registration per email: adding the same email again returns
+	// the registration already there.
+	Email string `json:"email"`
+	// Whether Lakeview emails the person their confirmation, with the join link, and the
+	// reminders before the start. Send `false` when you send your own. Defaults to `true`.
+	Notify *bool `json:"notify,omitzero"`
+}
+
+// LiveEventsCreateResult is part of the Lakeview API.
+type LiveEventsCreateResult struct {
+	Data LiveEvent                   `json:"data"`
+	Meta *LiveEventsCreateResultMeta `json:"meta"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *LiveEventsCreateResult) UnmarshalJSON(b []byte) error {
+	type plain LiveEventsCreateResult
+	return decodeObject(b, (*plain)(v), nil, "data")
+}
+
+// LiveEventsCreateResultMeta is part of the Lakeview API.
+type LiveEventsCreateResultMeta struct {
+	Ingest LiveEventsCreateResultMetaIngest `json:"ingest"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *LiveEventsCreateResultMeta) UnmarshalJSON(b []byte) error {
+	type plain LiveEventsCreateResultMeta
+	return decodeObject(b, (*plain)(v), nil, "ingest")
+}
+
+// LiveEventsCreateResultMetaIngest is part of the Lakeview API.
+type LiveEventsCreateResultMetaIngest struct {
+	ServerURL string `json:"server_url"`
+	StreamKey string `json:"stream_key"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *LiveEventsCreateResultMetaIngest) UnmarshalJSON(b []byte) error {
+	type plain LiveEventsCreateResultMetaIngest
+	return decodeObject(b, (*plain)(v), nil, "server_url", "stream_key")
+}
+
+// LiveEventsListParams holds what LiveEvents.List sends besides the ids in its path.
+type LiveEventsListParams struct {
+	// Only events in this state: `scheduled`, `connecting`, `ready`, `live`, `interrupted`,
+	// `ended`, `replay_ready`, `cancelled` or `failed`.
+	State *LiveEventsListParamsState `json:"-"`
+	// Only events that start on or after this UTC day, as `YYYY-MM-DD`.
+	From *string `json:"-"`
+	// Only events that start on or before this UTC day, as `YYYY-MM-DD`.
+	To *string `json:"-"`
+}
+
+// LiveEventsListParamsState is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type LiveEventsListParamsState string
+
+// The values of LiveEventsListParamsState this version knows.
+const (
+	LiveEventsListParamsStateScheduled   LiveEventsListParamsState = "scheduled"
+	LiveEventsListParamsStateConnecting  LiveEventsListParamsState = "connecting"
+	LiveEventsListParamsStateReady       LiveEventsListParamsState = "ready"
+	LiveEventsListParamsStateLive        LiveEventsListParamsState = "live"
+	LiveEventsListParamsStateInterrupted LiveEventsListParamsState = "interrupted"
+	LiveEventsListParamsStateEnded       LiveEventsListParamsState = "ended"
+	LiveEventsListParamsStateReplayReady LiveEventsListParamsState = "replay_ready"
+	LiveEventsListParamsStateCancelled   LiveEventsListParamsState = "cancelled"
+	LiveEventsListParamsStateFailed      LiveEventsListParamsState = "failed"
+)
+
+// LiveEventsPage is an answer of the API: its data, with what the API sends beside it.
+type LiveEventsPage struct {
+	Data []LiveEvent
+	Meta CursorMeta
+}
+
+// UnmarshalJSON reads the answer's data, meta and included resources.
+func (d *LiveEventsPage) UnmarshalJSON(b []byte) error {
+	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+}
+
+// LiveEventsRegistrationsPage is an answer of the API: its data, with what the API sends beside it.
+type LiveEventsRegistrationsPage struct {
+	Data []LiveEventRegistration
+	Meta CursorMeta
+}
+
+// UnmarshalJSON reads the answer's data, meta and included resources.
+func (d *LiveEventsRegistrationsPage) UnmarshalJSON(b []byte) error {
+	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+}
+
+// LiveEventsRescheduleParams holds what LiveEvents.Reschedule sends besides the ids in its path.
+type LiveEventsRescheduleParams struct {
+	// The new start, in the future, as an ISO 8601 time.
+	ScheduledStartAt string `json:"scheduled_start_at"`
+	// The time zone the event's page shows its times in. The event keeps its own when left out.
+	Timezone *string `json:"timezone,omitzero"`
+}
+
+// LiveEventsUpdateParams holds what LiveEvents.Update sends besides the ids in its path.
+type LiveEventsUpdateParams struct {
+	// The event's name, shown on its page.
+	Title *string `json:"title,omitzero"`
+	// What the event is about, shown on its page. Null clears it.
+	Description Nullable[string] `json:"description,omitzero"`
+	// `open` lets anyone watch, `form` asks people to sign up with a form first, `sso` asks
+	// them to sign in with one of your Team's SSO connections. Once someone has registered,
+	// how they register can no longer change.
+	RegistrationMode *LiveEventsUpdateParamsRegistrationMode `json:"registration_mode,omitzero"`
+	// For `sso`: the codes of the SSO connections people may sign in with.
+	SsoConnections []string `json:"sso_connections,omitzero"`
+	// The room's features to switch on or off: `chat`, `qa`, `polls`, `reactions`, `cta`
+	// (the call to action) and `qa_hold` (new questions wait for your approval). Features
+	// left out keep their setting.
+	RoomFeatures *LiveEventsUpdateParamsRoomFeatures `json:"room_features,omitzero"`
+	// The values of your Team's custom fields, by field key, checked against the Team's
+	// default field schema as the app's form checks them. Send them all: they replace the
+	// stored values, and a field the schema marks required must be given. Left out, the
+	// stored values stay.
+	CustomFields map[string]any `json:"custom_fields,omitzero"`
+}
+
+// LiveEventsUpdateParamsRegistrationMode is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type LiveEventsUpdateParamsRegistrationMode string
+
+// The values of LiveEventsUpdateParamsRegistrationMode this version knows.
+const (
+	LiveEventsUpdateParamsRegistrationModeOpen LiveEventsUpdateParamsRegistrationMode = "open"
+	LiveEventsUpdateParamsRegistrationModeForm LiveEventsUpdateParamsRegistrationMode = "form"
+	LiveEventsUpdateParamsRegistrationModeSso  LiveEventsUpdateParamsRegistrationMode = "sso"
+)
+
+// The room's features to switch on or off: `chat`, `qa`, `polls`, `reactions`, `cta`
+// (the call to action) and `qa_hold` (new questions wait for your approval). Features
+// left out keep their setting.
+type LiveEventsUpdateParamsRoomFeatures struct {
+	Chat      *bool `json:"chat,omitzero"`
+	Qa        *bool `json:"qa,omitzero"`
+	Polls     *bool `json:"polls,omitzero"`
+	Reactions *bool `json:"reactions,omitzero"`
+	Cta       *bool `json:"cta,omitzero"`
+	QaHold    *bool `json:"qa_hold,omitzero"`
+}
+
 // LiveHostPreviewGrant is a live-host-preview-grant in the Lakeview API.
 type LiveHostPreviewGrant struct {
 	ID string `json:"-"`
@@ -1335,7 +1675,7 @@ type LiveStream struct {
 	// Whether the stream is kept as a Video when it ends. A `normal` stream keeps every
 	// segment as it runs and archives them into the Video; a `realtime` meeting stream
 	// gets its Video from the meeting recording instead. With it off, no Video is made.
-	// It is always off for a Shorelive Studio stream, whose replay Shorelive uploads from
+	// It is always off for a Studio stream, whose replay the Live section uploads from
 	// the Studio's own recording, so `video_url` stays null.
 	DVRMode bool `json:"dvr_mode"`
 	// True while the recording of an ended `realtime` stream with `dvr_mode` on is still
@@ -1348,7 +1688,7 @@ type LiveStream struct {
 	RecordingPending bool `json:"recording_pending"`
 	// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
 	// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
-	// only available on meeting streams and Shorelive Studio streams.
+	// only available on meeting streams and Studio streams.
 	//
 	// | |
 	// |---|
@@ -1360,7 +1700,7 @@ type LiveStream struct {
 	FeedConnected bool `json:"feed_connected"`
 	// How many people are watching now: the viewing sessions whose player signalled in
 	// the last two minutes, so it trails a join or a leave by up to two minutes. Your own
-	// green room monitor is not counted. Null unless the stream is `live`.
+	// preview is not counted. Null unless the stream is `live`.
 	Viewers *int64 `json:"viewers"`
 	// The planned start time, for a stream scheduled ahead of time. Null for a stream
 	// started straight away. A `livestream.scheduling_failed` webhook carries it so you
@@ -1471,7 +1811,7 @@ type LiveStreamCredential struct {
 	// Whether the stream is kept as a Video when it ends. A `normal` stream keeps every
 	// segment as it runs and archives them into the Video; a `realtime` meeting stream
 	// gets its Video from the meeting recording instead. With it off, no Video is made.
-	// It is always off for a Shorelive Studio stream, whose replay Shorelive uploads from
+	// It is always off for a Studio stream, whose replay the Live section uploads from
 	// the Studio's own recording, so `video_url` stays null.
 	DVRMode bool `json:"dvr_mode"`
 	// True while the recording of an ended `realtime` stream with `dvr_mode` on is still
@@ -1484,7 +1824,7 @@ type LiveStreamCredential struct {
 	RecordingPending bool `json:"recording_pending"`
 	// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
 	// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
-	// only available on meeting streams and Shorelive Studio streams.
+	// only available on meeting streams and Studio streams.
 	//
 	// | |
 	// |---|
@@ -1496,7 +1836,7 @@ type LiveStreamCredential struct {
 	FeedConnected bool `json:"feed_connected"`
 	// How many people are watching now: the viewing sessions whose player signalled in
 	// the last two minutes, so it trails a join or a leave by up to two minutes. Your own
-	// green room monitor is not counted. Null unless the stream is `live`.
+	// preview is not counted. Null unless the stream is `live`.
 	Viewers *int64 `json:"viewers"`
 	// The planned start time, for a stream scheduled ahead of time. Null for a stream
 	// started straight away. A `livestream.scheduling_failed` webhook carries it so you
@@ -1597,7 +1937,7 @@ const (
 	LiveStreamFeederKindMeetingBridge LiveStreamFeederKind = "meeting_bridge"
 )
 
-// How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Shorelive Studio streams may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.
+// How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Studio streams, which Lakeview starts itself, may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.
 //
 // | |
 // |---|
@@ -1613,12 +1953,12 @@ const (
 	LiveStreamLatencyTierRealtime LiveStreamLatencyTier = "realtime"
 )
 
-// What sends the feed of an encoder Live Stream, given when it is reserved. Only Shorelive may say `studio`, and only a Studio stream may use the `realtime` tier: customers' own encoders stay on HLS.
+// What sends the feed of an encoder Live Stream, given when it is reserved. A reserve through the API may not say `studio`, and only a Studio stream may use the `realtime` tier: customers' own encoders stay on HLS.
 //
 // | |
 // |---|
 // | `encoder` <br/> Your own encoder, such as OBS. The default. |
-// | `studio` <br/> Shorelive Studio's server-side picture, which Shorelive sends in. |
+// | `studio` <br/> The Studio's server-side picture, which Lakeview starts itself. |
 //
 // The API can add a value: one this version does not list is read as it is.
 type LiveStreamReserveSource string
@@ -1761,20 +2101,19 @@ type LiveStreamsReserveParams struct {
 	// The stream's name, shown on its watch page. At most 255 characters.
 	Title string `json:"title"`
 	// Whether the stream is kept as a Video when it ends. Defaults to true. With it off, no
-	// Video is made. A Shorelive Studio stream (`source: studio`) must send `false`: its
-	// replay is made from the Studio's own recording.
+	// Video is made.
 	DVRMode *bool `json:"dvr_mode,omitzero"`
-	// What sends the feed. `encoder`, the default, is your own encoder. `studio` is
-	// Shorelive Studio, and only Shorelive may send it.
+	// What sends the feed. `encoder`, the default, is your own encoder. `studio` is refused:
+	// Studio streams start from the Studio, not through the API.
 	//
 	// | |
 	// |---|
 	// | `encoder` <br/> Your own encoder, such as OBS. The default. |
-	// | `studio` <br/> Shorelive Studio's server-side picture, which Shorelive sends in. |
+	// | `studio` <br/> The Studio's server-side picture, which Lakeview starts itself. |
 	Source *LiveStreamReserveSource `json:"source,omitzero"`
 	// How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20
 	// seconds behind, and the only tier your own encoder may use. `realtime` is WebRTC,
-	// about 2 to 4 seconds behind, and only for Shorelive Studio streams (`source: studio`).
+	// about 2 to 4 seconds behind, and only for meeting and Studio streams.
 	LatencyTier *string `json:"latency_tier,omitzero"`
 	// The id of the field schema the Live Stream's custom fields follow, from
 	// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
@@ -1871,6 +2210,17 @@ const (
 	MeetingBridgeScreenShareOverlap MeetingBridgeScreenShare = "overlap"
 	MeetingBridgeScreenShareBeside  MeetingBridgeScreenShare = "beside"
 	MeetingBridgeScreenShareHide    MeetingBridgeScreenShare = "hide"
+)
+
+// How the bot that joins the call films it. Speaker shows whoever is talking; Gallery shows everyone in a grid. It is fixed when the stream is booked and cannot change while live. The values match Lakeview's `layout` field.
+//
+// The API can add a value: one this version does not list is read as it is.
+type MeetingLayout string
+
+// The values of MeetingLayout this version knows.
+const (
+	MeetingLayoutSpeaker MeetingLayout = "speaker"
+	MeetingLayoutGallery MeetingLayout = "gallery"
 )
 
 // MeetingStart is one of a set of words the API uses.
@@ -2385,6 +2735,18 @@ const (
 	RestreamPlatformOther    RestreamPlatform = "other"
 )
 
+// Where the bot puts the call's camera video while someone shares their screen: over the shared screen, beside it, or nowhere. It is fixed when the stream is booked and cannot change while live. The values match Lakeview's `screen_share` field.
+//
+// The API can add a value: one this version does not list is read as it is.
+type ScreenShareLayout string
+
+// The values of ScreenShareLayout this version knows.
+const (
+	ScreenShareLayoutOverlap ScreenShareLayout = "overlap"
+	ScreenShareLayoutBeside  ScreenShareLayout = "beside"
+	ScreenShareLayoutHide    ScreenShareLayout = "hide"
+)
+
 // Screening is a screening in the Lakeview API.
 type Screening struct {
 	ID string `json:"-"`
@@ -2679,6 +3041,21 @@ func (v *StorageSyncStatus) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, nil, "level_bytes", "ledger_bytes", "drift_bytes", "in_sync")
 }
 
+// StudioGuestLink is a studio-guest-link in the Lakeview API.
+type StudioGuestLink struct {
+	ID string `json:"-"`
+	// The address to send the guest. It opens in a browser with no account and lets the guest join backstage.
+	URL string `json:"url"`
+	// When the link stops working: a day after the event's start, or a day after the link was made when that is later. Moving the event moves this too.
+	ExpiresAt *string `json:"expires_at"`
+}
+
+// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+func (v *StudioGuestLink) UnmarshalJSON(b []byte) error {
+	type plain StudioGuestLink
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil, "url")
+}
+
 // Tag is a tag in the Lakeview API.
 type Tag struct {
 	ID string `json:"-"`
@@ -2773,6 +3150,14 @@ type TeamUsage struct {
 	// `paused` as the projected Overage reaches 75%, 90% and 100% of the budget. While
 	// `paused`, work that would add more Overage is not started.
 	Budget TeamUsageBudget `json:"budget"`
+	// The Live plan's levels, or null on a plan without webinars. `guests_on_stage` is how
+	// many guests can be on a Studio Stage at once. `room_level` is how many people can be
+	// in a webinar's room at once before Lakeview gets in touch; nobody is turned away.
+	// `webinar_emails` counts the registration confirmations and reminders sent this
+	// calendar month (`month`, as YYYY-MM) against the plan's monthly `level`; none are
+	// held back past it. A null level means the plan sets none. Studio hours are the
+	// `studio_seconds` line in `meters`.
+	Live *TeamUsageLive `json:"live"`
 }
 
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
@@ -2822,11 +3207,52 @@ func (v *TeamUsageEntitlements) UnmarshalJSON(b []byte) error {
 	return decodeObject(b, (*plain)(v), nil, "live_streaming")
 }
 
+// The Live plan's levels, or null on a plan without webinars. `guests_on_stage` is how
+// many guests can be on a Studio Stage at once. `room_level` is how many people can be
+// in a webinar's room at once before Lakeview gets in touch; nobody is turned away.
+// `webinar_emails` counts the registration confirmations and reminders sent this
+// calendar month (`month`, as YYYY-MM) against the plan's monthly `level`; none are
+// held back past it. A null level means the plan sets none. Studio hours are the
+// `studio_seconds` line in `meters`.
+type TeamUsageLive struct {
+	// How many guests can be on a Studio Stage at once, or null for no limit.
+	GuestsOnStage *int64 `json:"guests_on_stage"`
+	// How many people can be in a webinar's room at once before Lakeview gets in touch,
+	// or null when the plan sets no level. Nobody is turned away.
+	RoomLevel *int64 `json:"room_level"`
+	// The webinar emails (registration confirmations and reminders) sent this calendar
+	// month, against the plan's monthly level. None are held back past it.
+	WebinarEmails TeamUsageLiveWebinarEmails `json:"webinar_emails"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *TeamUsageLive) UnmarshalJSON(b []byte) error {
+	type plain TeamUsageLive
+	return decodeObject(b, (*plain)(v), nil, "webinar_emails")
+}
+
+// The webinar emails (registration confirmations and reminders) sent this calendar
+// month, against the plan's monthly level. None are held back past it.
+type TeamUsageLiveWebinarEmails struct {
+	// The calendar month counted, as YYYY-MM.
+	Month string `json:"month"`
+	// Webinar emails sent this month.
+	Sent int64 `json:"sent"`
+	// The plan's monthly webinar email level, or null when the plan sets none.
+	Level *int64 `json:"level"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *TeamUsageLiveWebinarEmails) UnmarshalJSON(b []byte) error {
+	type plain TeamUsageLiveWebinarEmails
+	return decodeObject(b, (*plain)(v), nil, "month", "sent")
+}
+
 // TeamUsageMeter is part of the Lakeview API.
 type TeamUsageMeter struct {
 	// The Meter's name in words, as the dashboard shows it.
 	Label string `json:"label"`
-	// The Meter: `storage_bytes`, `processing_seconds`, `semantic_queries`, `live_transcode_minutes` when your Plan includes live streaming, or `delivery_bytes`, the video sent to your viewers this billing period, which no Plan limits.
+	// The Meter: `storage_bytes`, `processing_seconds`, `semantic_queries`, `live_transcode_minutes` when your Plan includes live streaming, `studio_seconds` (Studio time, which also counts in live streaming) when it does too, or `delivery_bytes`, the video sent to your viewers this billing period, which no Plan limits.
 	Meter string `json:"meter"`
 	// The unit of `used` and `cap`: `bytes`, `seconds`, `count`, or `centi-weighted-minutes` for live streaming, which is hundredths of a connected minute, so 1000 is 10 minutes of live, whatever kind of stream.
 	Unit string `json:"unit"`

@@ -142,6 +142,42 @@ if _, err := client.LiveStreams.GoLive(ctx, stream.ID); err != nil {
 fmt.Println("Watch at", stream.WatchURL)
 ```
 
+### Run a webinar
+
+A Live Event is a scheduled broadcast with a page and registrations. Each registration gets its own join link, shown only in the answer that adds it.
+
+```go
+created, err := client.LiveEvents.Create(ctx, lakeview.LiveEventsCreateParams{
+	Source:           lakeview.BroadcastSourceStudio,
+	Title:            "Product webinar",
+	ScheduledStartAt: "2027-01-20T15:00:00Z",
+})
+if err != nil {
+	return err
+}
+event := created.Data
+
+// Add someone who signed up on your own site. Lakeview emails them unless Notify is false.
+registration, err := client.LiveEvents.CreateRegistration(ctx, event.ID, lakeview.LiveEventsCreateRegistrationParams{
+	FirstName: "Ada",
+	LastName:  "Lovelace",
+	Email:     "ada@example.com",
+})
+if err != nil {
+	return err
+}
+fmt.Println("Join at", registration.JoinURL)
+
+// A link that brings a guest speaker backstage in the Studio, no account needed.
+guest, err := client.LiveEvents.CreateGuestLink(ctx, event.ID)
+if err != nil {
+	return err
+}
+fmt.Println("Guest link", guest.URL)
+```
+
+`Reschedule` moves the start, `Cancel` calls the event off, and `Registrations` walks every registration. The `live_event.*` and `registration.created` webhooks tell you when an event starts, ends or has its replay ready, and when someone registers.
+
 ### Download an export
 
 `Exports.Video` downloads a video's source file into a folder, and with `Tiers` its encoded renditions too. `Exports.Library` does the same for every video you have.
@@ -171,7 +207,7 @@ A delivery sent twice passes both times, so ignore an event you have already han
 
 ### Everything else
 
-Folders, search, screenings, imports, stats, captions and waiting on an operation work the same way. Each is a field of the client, and the [package reference](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk) lists every method. Every id is a string, so an id from one answer goes into the next call as it is.
+Folders, search, screenings, live events, imports, stats, captions and waiting on an operation work the same way. Each is a field of the client, and the [package reference](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk) lists every method. Every id is a string, so an id from one answer goes into the next call as it is.
 
 ## Good to know
 

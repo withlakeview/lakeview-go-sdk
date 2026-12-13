@@ -87,6 +87,12 @@ const (
 	EventLivestreamRestreamRecovered     = "livestream.restream_recovered"
 	EventScreeningStarted                = "screening.started"
 	EventScreeningEnded                  = "screening.ended"
+	EventLiveEventScheduled              = "live_event.scheduled"
+	EventLiveEventStarted                = "live_event.started"
+	EventLiveEventEnded                  = "live_event.ended"
+	EventLiveEventCancelled              = "live_event.cancelled"
+	EventLiveEventReplayReady            = "live_event.replay_ready"
+	EventRegistrationCreated             = "registration.created"
 	EventOperationSucceeded              = "operation.succeeded"
 	EventOperationFailed                 = "operation.failed"
 )
@@ -101,5 +107,8 @@ var WebhookEvents = []string{
 	EventLivestreamArchiveFailed, EventLivestreamBridgeInCall, EventLivestreamBridgeAdmissionDenied,
 	EventLivestreamBridgeRemovedFromCall, EventLivestreamBridgeNoMedia, EventLivestreamSchedulingFailed,
 	EventLivestreamRestreamFailed, EventLivestreamRestreamRecovered,
-	EventScreeningStarted, EventScreeningEnded, EventOperationSucceeded, EventOperationFailed,
+	EventScreeningStarted, EventScreeningEnded,
+	EventLiveEventScheduled, EventLiveEventStarted, EventLiveEventEnded, EventLiveEventCancelled,
+	EventLiveEventReplayReady, EventRegistrationCreated,
+	EventOperationSucceeded, EventOperationFailed,
 }

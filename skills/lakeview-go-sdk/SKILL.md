@@ -20,7 +20,7 @@ client := lakeview.New(os.Getenv("LAKEVIEW_API_TOKEN"))
 //   lakeview.WithStorageHTTPClient(c)   *http.Client for uploads to and downloads from storage
 ```
 
-The client's services are fields: `APITokens`, `Assets`, `AudioTracks`, `Capabilities`, `Exports`, `FieldSchemas`, `Folders`, `Imports`, `LiveStreams`, `Operations`, `Renditions`, `Screenings`, `Search`, `Stats`, `Team`, `TestAccounts`, `Uploads`, `Videos`, `WebhookEndpoints`. Names follow Go spelling: `APITokens`, `HLSLinks`, `CreateFromURL`.
+The client's services are fields: `APITokens`, `Assets`, `AudioTracks`, `Capabilities`, `Exports`, `FieldSchemas`, `Folders`, `Imports`, `LiveEvents`, `LiveStreams`, `Operations`, `Renditions`, `Screenings`, `Search`, `Stats`, `Team`, `TestAccounts`, `Uploads`, `Videos`, `WebhookEndpoints`. Names follow Go spelling: `APITokens`, `HLSLinks`, `CreateFromURL`.
 
 Rules that hold everywhere:
 
@@ -230,7 +230,7 @@ if err != nil {
 fmt.Println(len(page.Data), "of", page.Meta.Total, "page", page.Meta.CurrentPage, "of", page.Meta.LastPage, "ready:", page.Meta.ReadyTotal)
 ```
 
-Page methods: `Videos.Page`, `Folders.Page`, `LiveStreams.Page`, `Screenings.Page`, `WebhookEndpoints.DeadLettersPage`, `WebhookEndpoints.DeliveryAttemptsPage`, and the cursor ones `Stats.DailyRowsPage`, `Stats.LiveRowsPage`, `Stats.ViewersPage` (take a cursor string). `VideosListParams` filters: `FolderID` (`Nullable[string]`), `IncludeSubfolders`, `Tags`, `Search`, `Status`, `Origin`, `CustomFields`, `CustomFieldsMissing`, `NotMatchingFields`.
+Page methods: `Videos.Page`, `Folders.Page`, `LiveStreams.Page`, `Screenings.Page`, `WebhookEndpoints.DeadLettersPage`, `WebhookEndpoints.DeliveryAttemptsPage`, and the cursor ones `Stats.DailyRowsPage`, `Stats.LiveRowsPage`, `Stats.ViewersPage`, `LiveEvents.Page`, `LiveEvents.RegistrationsPage` (take a cursor string). `VideosListParams` filters: `FolderID` (`Nullable[string]`), `IncludeSubfolders`, `Tags`, `Search`, `Status`, `Origin`, `CustomFields`, `CustomFieldsMissing`, `NotMatchingFields`.
 
 ## Webhook verification
 
@@ -272,6 +272,7 @@ if err != nil {
 - Videos: `Get(ctx, id, VideosGetParams{Include: ...})` (read included records with `VideoDocument.Renditions()`, `Assets()`, `AudioTracks()`), `List`, `Page`, `Create`, `Update`, `Delete`, `Archive`, `MoveToFolder`, `Playback`, `Renditions`, `ReplaceSource`, `Reprocess`, `RetryFailed`, `Retranscribe`, `TranscribeAnyway`, `Transcript`, `CorrectTranscript`, `ExportTranscript`, `RequestCaptionTranslations`, `ReplaceChapters`, `PublicLink`/`TurnOnPublicLink`/`TurnOffPublicLink`, `WatchLinks`/`CreateWatchLink`/`RevokeWatchLink`, `Tags`/`RenameTag`/`DeleteTag`.
 - Folders: `List`, `Page`, `TopLevel`, `Inside(ctx, parentID)`, `Get`, `Create`, `Update`, `Move`, `Delete`, `ShareLinks`, `CreateShareLink`, `RevokeShareLink`.
 - Live: `LiveStreams.Reserve` (returns `Ingest.ServerURL`, `Ingest.StreamKey` once only, and `WatchURL`), `GoLive`, `End`, `Get`, `List`, `Playback`, restream destinations.
+- Live Events (webinars): `LiveEvents.Create` (returns the event in `Data`, and for an `encoder` event `Meta.Ingest` once only), `Get`, `List`, `Update`, `Reschedule`, `Cancel`; registrations with `CreateRegistration` (its `JoinURL` is shown only in this answer), `GetRegistration`, `Registrations`, `DeleteRegistration`; Studio guest link with `CreateGuestLink`, `RevokeGuestLink`. Webhook events `EventLiveEvent*` and `EventRegistrationCreated`.
 - Exports: `Exports.Video(ctx, videoID, destinationDir, lakeview.ExportOptions{Tiers: ...})` and `Exports.Library(ctx, destinationDir, options)` download to a folder and return `DownloadedKeys`.
 - Also: `Screenings`, `Search.Query`, `Stats`, `Team` (usage, storage, overage budget, embed origins), `Assets`, `Capabilities.List`, `FieldSchemas.List`, `APITokens`.
 

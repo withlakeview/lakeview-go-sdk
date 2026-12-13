@@ -170,5 +170,83 @@
     "expect": {
       "valid": true
     }
+  },
+  {
+    "id": "webhooks/kind-live-event-scheduled",
+    "about": "A `live_event.scheduled` delivery is checked by the same rule as every other event.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"live_event.scheduled\",\"api_version\":\"v1\",\"data\":{\"type\":\"live-events\",\"id\":\"lev-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-20T15:00:00Z\"}}",
+    "signature": "3a29d96fee5db80beab16ebfd4c40adb1678f1876570b29205de979cce891ef0",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/kind-live-event-started",
+    "about": "A `live_event.started` delivery is checked by the same rule as every other event.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"live_event.started\",\"api_version\":\"v1\",\"data\":{\"type\":\"live-events\",\"id\":\"lev-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-20T15:00:00Z\"}}",
+    "signature": "8c92c0ec22c7877e528b15d2526444041337fb9f8e22f84bb02be055b2f09113",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/kind-live-event-ended",
+    "about": "A `live_event.ended` delivery is checked by the same rule as every other event.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"live_event.ended\",\"api_version\":\"v1\",\"data\":{\"type\":\"live-events\",\"id\":\"lev-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-20T15:00:00Z\"}}",
+    "signature": "58223a709a0b80b99f747d62e5c4847d95b94c451eeb13cb6b104edd6e5c11ae",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/kind-live-event-cancelled",
+    "about": "A `live_event.cancelled` delivery is checked by the same rule as every other event.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"live_event.cancelled\",\"api_version\":\"v1\",\"data\":{\"type\":\"live-events\",\"id\":\"lev-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-20T15:00:00Z\"}}",
+    "signature": "5114e6894d0a2f96e1ceed3cbed350d35ce39ed145d7fbc326b10be58917edcd",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/kind-live-event-replay-ready",
+    "about": "A `live_event.replay_ready` delivery is checked by the same rule as every other event.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"live_event.replay_ready\",\"api_version\":\"v1\",\"data\":{\"type\":\"live-events\",\"id\":\"lev-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-20T15:00:00Z\"}}",
+    "signature": "8f3ed85b6f6754b7d4c6a3a6c9e632bc7185d39fdcac5133dcedc294e231cb10",
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/kind-registration-created",
+    "about": "A `registration.created` delivery is checked by the same rule as every other event.",
+    "kind": "webhook",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"registration.created\",\"api_version\":\"v1\",\"data\":{\"type\":\"registrations\",\"id\":\"reg-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-20T15:00:00Z\"}}",
+    "signature": "8d8e368d88dded35c168ed1f463d42d333078fe197d4203a12013c6dd1d571ed",
+    "expect": {
+      "valid": true
+    }
   }
 ]

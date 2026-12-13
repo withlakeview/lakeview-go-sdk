@@ -2,6 +2,13 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
+## [0.2.0] - 2026-12-13
+
+### Added
+
+- `LiveEvents`: create, read, list, update, reschedule and cancel Live Events; add, read, list and delete registrations; make and revoke a Studio guest link. Spec 0.5.0.
+- Constants for the `live_event.scheduled`, `live_event.started`, `live_event.ended`, `live_event.cancelled`, `live_event.replay_ready` and `registration.created` webhook events.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

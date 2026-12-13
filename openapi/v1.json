@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Lakeview",
-        "version": "0.0.1",
+        "version": "0.5.0",
         "description": "The Lakeview API is a JSON:API service. Every response uses the `application/vnd.api+json`\ncontent type and the standard resource object shape (`type`, `id`, `attributes`,\n`relationships`), with top-level `links` and `meta` where relevant. Errors share one shape,\ndocumented under each operation.\n\nUsing Claude, ChatGPT or a coding agent? [Connect it to the MCP server](/docs/mcp).\n\n## Authentication\n\nEvery call carries an API token in the `Authorization: Bearer <token>` header. A team\nowner or admin creates tokens in the dashboard under Settings, API tokens. API tokens\ncannot create other tokens through the API.\n\nA token gets its abilities from a preset (`read-only`, `full` or `mcp`) or from a list of\n`resource:verb` abilities. The token value is returned once when it is created. Store it\nthen, because it can't be read again. A call that needs an ability the token lacks returns a\n403 `missing_ability` error.\n\n## Verifying webhook signatures\n\nEvery webhook request Lakeview sends carries a `Signature` header. Its value is the\nHMAC-SHA256 of the raw request body, keyed with the endpoint's signing secret, written as\nlowercase hex. Each webhook endpoint has its own secret. It is returned once, in\n`data.attributes.signing_secret`, when you create the endpoint or rotate its secret with\n`POST /v1/webhook-endpoints/{webhookEndpoint}/secret`.\n\nTo check a request, compute the HMAC over the body exactly as received, before parsing the\nJSON, and compare it with the header using a constant-time comparison. Reject the request\nif they differ. In PHP:\n\n```php\n$expected = hash_hmac('sha256', $rawBody, $signingSecret);\n\nif (! hash_equals($expected, (string) $request->header('Signature'))) {\n    abort(401);\n}\n```\n\nRotating a secret replaces the old one at once, with no overlap, so update your receiver\nwhen you rotate.\n\n## Sparse fieldsets and includes\n\nEvery resource response supports two JSON:API query conventions, so you can ask for exactly\nthe data you need in a single request. They apply uniformly to every endpoint that returns a\nresource, so they are described here once rather than repeated on each operation.\n\n### Sparse fieldsets\n\n`fields[<type>]` limits the attributes returned for a given resource type to a comma separated\nlist. For example, `fields[videos]=title,status` returns only `title` and `status` on `videos`\nresources. The resource schemas mark as required every attribute a resource carries when\nyou send no `fields`; `fields[<type>]` leaves out the other attributes of that type only.\n\n### Compound includes\n\n`include` returns related resources in the same document. A comma separated list includes\nseveral relationships, for example `include=renditions,assets` on a video or\n`include=subject` on an operation. Each endpoint accepts only its own resource's\nrelationships, not nested paths such as `folder.videos`, and answers any other include\nwith a 422 `validation_failed` error on `include`."
     },
     "servers": [
@@ -90,6 +90,14 @@
         {
             "name": "FolderShareLinks",
             "x-displayName": "Folder share links"
+        },
+        {
+            "name": "LiveEvents",
+            "x-displayName": "Live events"
+        },
+        {
+            "name": "LiveEventRegistrations",
+            "x-displayName": "Registrations"
         },
         {
             "name": "LiveStreams",
@@ -2238,7 +2246,7 @@
         "/v1/capabilities": {
             "get": {
                 "operationId": "v1.capabilities.index",
-                "description": "Returns the actions the authenticated caller can perform and what each costs,\nfiltered to the caller's token abilities and plan. Cross-reference these names with\na resource's `meta.available_actions` to confirm both that you may perform an action\nand that the resource is in a state where it can run. For a test account's key,\n`meta.test_account` gives `expires_at`, when the account is deleted, and `claim_url`, the\nlink a person opens to keep it.",
+                "description": "Returns the actions the authenticated caller can perform and what each costs,\nfiltered to the caller's token abilities and plan. Cross-reference these names with\na resource's `meta.available_actions` to confirm both that you may perform an action\nand that the resource is in a state where it can run. `meta.plan` says whether your Plan\nhas webinars (Live events) and the Studio. For a test account's key,\n`meta.test_account` gives `expires_at`, when the account is deleted, and `claim_url`, the\nlink a person opens to keep it.",
                 "summary": "List capabilities",
                 "tags": [
                     "Capabilities"
@@ -5543,7 +5551,7 @@
         "/v1/live-streams/{liveStream}/recording": {
             "put": {
                 "operationId": "v1.live-streams.recording.update",
-                "description": "Makes an uploaded Video the recording of an ended stream without DVR, such as a Shorelive\nStudio stream. The stream's live viewing then counts under that Video, in its Viewer Rows\nand the live part of its Video Totals. A stream that has not ended returns a 409.",
+                "description": "Makes an uploaded Video the recording of an ended stream without DVR, such as a Studio\nstream. The stream's live viewing then counts under that Video, in its Viewer Rows\nand the live part of its Video Totals. A stream that has not ended returns a 409.",
                 "summary": "Set a Live Stream's recording",
                 "tags": [
                     "LinkLiveStreamRecordings"
@@ -5688,6 +5696,2225 @@
                     },
                     "422": {
                         "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}/registrations": {
+            "get": {
+                "operationId": "v1.live-events.registrations.index",
+                "description": "Returns the people signed up for the event in cursor pages, oldest first, each with their\nattendance: whether they attended, when they first joined and how many\nminutes they watched while it was live.",
+                "summary": "List a Live Event's registrations",
+                "tags": [
+                    "LiveEventRegistrations"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of the event's registrations, oldest first.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/LiveEventRegistrationResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.live-events.registrations.store",
+                "description": "Signs a person up for the event and returns their join link. Lakeview emails them the\nconfirmation and the reminders before the start, as it does for the sign-up page, unless\nyou send `\"notify\": false`. Adding an email already signed up returns that registration\nwith a 200 and sends nothing. An event that is open to everyone, that people join with an\nSSO login, or that is cancelled or over is a 409.",
+                "summary": "Add a registration",
+                "tags": [
+                    "LiveEventRegistrations"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddLiveEventRegistrationData"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The new registration, with the person's join link.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AddedLiveEventRegistrationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "The registration already there for this email. Nothing is sent.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AddedLiveEventRegistrationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The event takes no registrations here: it is open to everyone, people join it with an SSO login, or it is cancelled or over (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}/registrations/{registration}": {
+            "get": {
+                "operationId": "v1.live-events.registrations.show",
+                "description": "Returns the person and their attendance. Their join link is shown only when they are added.",
+                "summary": "Read a registration",
+                "tags": [
+                    "LiveEventRegistrations"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "registration",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The registration.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LiveEventRegistrationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.live-events.registrations.destroy",
+                "description": "Takes the person off the event. Their join link stops working and they get no more\nreminders. A person who has already opened the room stays, with their attendance: that is\na 409. Returns no content.",
+                "summary": "Remove a registration",
+                "tags": [
+                    "LiveEventRegistrations"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "registration",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content",
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The person has already opened the room, so their registration stays with their attendance (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events": {
+            "get": {
+                "operationId": "v1.live-events.index",
+                "description": "Returns your Team's live events in cursor pages, latest start first, in every state and\nfrom every source: your encoder, a meeting, the Studio or a Video. Pass `filter[state]` for\none state, and `filter[from]` and `filter[to]` for the events that start in a range of UTC\ndays. Each event names the Live Stream it goes live on.",
+                "summary": "List the caller's Live Events",
+                "tags": [
+                    "LiveEvents"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter[state]",
+                        "in": "query",
+                        "description": "Only events in this state: `scheduled`, `connecting`, `ready`, `live`, `interrupted`,\n`ended`, `replay_ready`, `cancelled` or `failed`.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "scheduled",
+                                "connecting",
+                                "ready",
+                                "live",
+                                "interrupted",
+                                "ended",
+                                "replay_ready",
+                                "cancelled",
+                                "failed"
+                            ]
+                        },
+                        "example": "scheduled"
+                    },
+                    {
+                        "name": "filter[from]",
+                        "in": "query",
+                        "description": "Only events that start on or after this UTC day, as `YYYY-MM-DD`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "example": "2026-12-01"
+                    },
+                    {
+                        "name": "filter[to]",
+                        "in": "query",
+                        "description": "Only events that start on or before this UTC day, as `YYYY-MM-DD`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "example": "2026-12-31"
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "The `next_cursor` of the page before.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of your Live Events, latest start first.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/LiveEventResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.live-events.store",
+                "description": "Schedules an event that goes live from your encoder, a meeting, the Studio or a ready Video,\nthe same event the app makes, and it shows in Live like one made there. An `encoder` event\ncomes back with `meta.ingest`, the server address and stream key for your encoder; this is\nthe only time the stream key is shown. Go live and end with the calls of the event's\n`live_stream_id`. A plan without webinars gets the `feature_not_on_plan` error.",
+                "summary": "Create a Live Event",
+                "tags": [
+                    "LiveEvents"
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreLiveEventRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The new Live Event.\n\nThe new Live Event, with the encoder's server address and stream key.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/LiveEventResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/LiveEventResource"
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "ingest": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "server_url": {
+                                                                    "type": "string"
+                                                                },
+                                                                "stream_key": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "server_url",
+                                                                "stream_key"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "ingest"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "meta"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan). The plan does not include webinars (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}": {
+            "get": {
+                "operationId": "v1.live-events.show",
+                "description": "Returns the event: its state, its times, the page you send people to, the Live Stream it\ngoes live on and, once it has one, the Video of its replay. Poll this to follow an event.\nAn event of another Team is a 404.",
+                "summary": "Read a Live Event",
+                "tags": [
+                    "LiveEvents"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Live Event.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LiveEventResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "v1.live-events.update",
+                "description": "Changes a scheduled event's title, description, how people register and which room features\nare on. Fields left out keep their value. Once someone has registered, how they register can\nno longer change. A `video` event takes its room setup from the event whose replay it plays,\nso it can't be edited here. An event that is no longer scheduled is a 409.",
+                "summary": "Edit a Live Event",
+                "tags": [
+                    "LiveEvents"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateLiveEventRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The edited Live Event.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LiveEventResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The live event is no longer scheduled (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}/reschedule": {
+            "post": {
+                "operationId": "v1.live-events.reschedule",
+                "description": "Moves a scheduled event to a new start. The event's `live_stream_id` can change, so read it again from the answer. An event\nthat is no longer scheduled, or whose booking can't move, is a 409.",
+                "summary": "Reschedule a Live Event",
+                "tags": [
+                    "LiveEvents"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RescheduleLiveEventRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The rescheduled Live Event.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LiveEventResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The live event is no longer scheduled, or its booking could not move (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}/cancel": {
+            "post": {
+                "operationId": "v1.live-events.cancel",
+                "description": "Calls off an event before it airs and releases its booking. It then reads as `cancelled`. An\nevent that is already live or over, or whose booking can't be released, is a 409.",
+                "summary": "Cancel a Live Event",
+                "tags": [
+                    "LiveEvents"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The cancelled Live Event.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LiveEventResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The live event is already live or over, or its booking could not be released (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}/studio/guest-link": {
+            "post": {
+                "operationId": "v1.live-events.studio.guest-link.store",
+                "description": "Makes a new link a guest opens to join a Studio event backstage, with no account, and turns\noff the link before it: an event has one link that works at a time. The plan's limit on\nguests on the Stage still holds. An event that is not a Studio event is a 409.",
+                "summary": "Make a Studio guest link",
+                "tags": [
+                    "LiveEvents"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "The new guest link.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/StudioGuestLinkResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The live event is not a Studio event (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.live-events.studio.guest-link.destroy",
+                "description": "Turns off the event's guest link, so nobody new can join through it. A guest already in\nthe Studio stays until they leave; one who has not joined yet is turned away. An event that\nis not a Studio event is a 409.",
+                "summary": "Revoke the Studio guest link",
+                "tags": [
+                    "LiveEvents"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content",
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The live event is not a Studio event (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -7666,7 +9893,7 @@
         "/v1/live-streams/{liveStream}/no-recording": {
             "post": {
                 "operationId": "v1.live-streams.no-recording.store",
-                "description": "For an ended stream without DVR whose recording comes from outside Lakeview, such as a\nShorelive Studio stream: no recording will come, so the library shows No recording at once\ninstead of waiting for one. Saying it again changes nothing, and a recording set later still\ncounts. A stream that has not ended returns a 409.",
+                "description": "For an ended stream without DVR whose recording comes from outside Lakeview, such as a\nStudio stream: no recording will come, so the library shows No recording at once\ninstead of waiting for one. Saying it again changes nothing, and a recording set later still\ncounts. A stream that has not ended returns a 409.",
                 "summary": "Say a Live Stream gets no recording",
                 "tags": [
                     "MarkLiveStreamNoRecordings"
@@ -11607,7 +13834,7 @@
         "/v1/team/usage": {
             "get": {
                 "operationId": "v1.team.usage",
-                "description": "Returns this period's usage lines for storage, processing and semantic searches, plus\nlive streaming when the plan includes it. Each line has the amount used, the plan cap\nand, for the monthly meters, a projected end-of-period figure. Live streaming is counted\nin hundredths of a connected minute, whatever kind of stream it is. The\nresponse also says whether the plan includes live streaming, and gives the overage\nbudget's state: the budget, the projected overage, the headroom left, and the alert level.",
+                "description": "Returns this period's usage lines for storage, processing and semantic searches, plus\nlive streaming and Studio hours when the plan includes them. Each line has the amount used, the plan cap\nand, for the monthly meters, a projected end-of-period figure. Live streaming is counted\nin hundredths of a connected minute, whatever kind of stream it is. The\nresponse also says whether the plan includes live streaming, and gives the overage\nbudget's state: the budget, the projected overage, the headroom left, and the alert level. On a plan with\nwebinars it also gives the Live levels: guests on the Studio Stage at once, people in a\nwebinar's room at once, and this month's webinar emails against the plan's level.",
                 "summary": "Get the Team's usage",
                 "tags": [
                     "Teams"
@@ -19723,6 +21950,50 @@
             }
         },
         "schemas": {
+            "AddLiveEventRegistrationData": {
+                "type": "object",
+                "description": "A person the caller signs up for a live event, as if they had filled in its sign-up page.",
+                "properties": {
+                    "first_name": {
+                        "type": "string",
+                        "description": "The person's first name. At most 255 characters.",
+                        "examples": [
+                            "Ada"
+                        ],
+                        "maxLength": 255
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "description": "The person's last name. At most 255 characters.",
+                        "examples": [
+                            "Lovelace"
+                        ],
+                        "maxLength": 255
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "The person's email. One registration per email: adding the same email again returns\nthe registration already there.",
+                        "examples": [
+                            "ada@example.com"
+                        ],
+                        "maxLength": 255
+                    },
+                    "notify": {
+                        "type": "boolean",
+                        "description": "Whether Lakeview emails the person their confirmation, with the join link, and the\nreminders before the start. Send `false` when you send your own. Defaults to `true`.",
+                        "examples": [
+                            true
+                        ]
+                    }
+                },
+                "required": [
+                    "first_name",
+                    "last_name",
+                    "email"
+                ],
+                "title": "AddLiveEventRegistrationData"
+            },
             "AddRestreamDestinationData": {
                 "type": "object",
                 "description": "A place the Live Stream's feed is also pushed to. The change takes effect the next time the\nfeed connects.",
@@ -19767,6 +22038,114 @@
                     "stream_key"
                 ],
                 "title": "AddRestreamDestinationData"
+            },
+            "AddedLiveEventRegistrationResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "const": "registrations"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "properties": {
+                            "live_event_id": {
+                                "type": "string",
+                                "description": "The live event the person registered for.",
+                                "examples": [
+                                    "01jh8q2b3c4d5e6f7g8h9j0k1m"
+                                ]
+                            },
+                            "first_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The person's first name. Null once their details are erased, after the event's\nregistration retention window.",
+                                "examples": [
+                                    "Ada"
+                                ]
+                            },
+                            "last_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The person's last name. Null once their details are erased.",
+                                "examples": [
+                                    "Lovelace"
+                                ]
+                            },
+                            "email": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The person's email. Null once their details are erased.",
+                                "examples": [
+                                    "ada@example.com"
+                                ]
+                            },
+                            "registered_at": {
+                                "type": "string",
+                                "description": "When the person registered.",
+                                "examples": [
+                                    "2026-12-14T09:30:00.000000Z"
+                                ]
+                            },
+                            "attended": {
+                                "type": "boolean",
+                                "description": "Whether the person was in the room while the event was live, as the event's\nattended list counts it.",
+                                "examples": [
+                                    true
+                                ]
+                            },
+                            "first_joined_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "When the person first opened the room. Null until they do.",
+                                "examples": [
+                                    "2026-12-20T14:58:03.000000Z"
+                                ]
+                            },
+                            "minutes_watched": {
+                                "type": "number",
+                                "description": "How long the person was in the room while the event was live, in minutes, to one\ndecimal.",
+                                "examples": [
+                                    42.5
+                                ]
+                            },
+                            "join_url": {
+                                "type": "string",
+                                "description": "The person's own link into the event's room. It lets them in as this person, so send\nit to them alone. It is shown only in this response: keep it if you send your own\nemails.",
+                                "examples": [
+                                    "https://live.example.com/live/join/4f8c2d0e9b7a6c5d4e3f2a1b0c9d8e7f"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "live_event_id",
+                            "first_name",
+                            "last_name",
+                            "email",
+                            "registered_at",
+                            "attended",
+                            "first_joined_at",
+                            "minutes_watched",
+                            "join_url"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type"
+                ],
+                "title": "AddedLiveEventRegistrationResource"
             },
             "ApiError": {
                 "type": "object",
@@ -20161,6 +22540,17 @@
                     "type"
                 ],
                 "title": "AudioTrackResource"
+            },
+            "BroadcastSource": {
+                "type": "string",
+                "description": "What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Organization's Lakeview team played at the published time.\n",
+                "enum": [
+                    "meeting",
+                    "video",
+                    "studio",
+                    "encoder"
+                ],
+                "title": "BroadcastSource"
             },
             "CapabilityResource": {
                 "type": "object",
@@ -23105,6 +25495,242 @@
                 ],
                 "title": "LinkLiveStreamRecordingData"
             },
+            "LiveEventRegistrationResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "const": "registrations"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "properties": {
+                            "live_event_id": {
+                                "type": "string",
+                                "description": "The live event the person registered for.",
+                                "examples": [
+                                    "01jh8q2b3c4d5e6f7g8h9j0k1m"
+                                ]
+                            },
+                            "first_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The person's first name. Null once their details are erased, after the event's\nregistration retention window.",
+                                "examples": [
+                                    "Ada"
+                                ]
+                            },
+                            "last_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The person's last name. Null once their details are erased.",
+                                "examples": [
+                                    "Lovelace"
+                                ]
+                            },
+                            "email": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The person's email. Null once their details are erased.",
+                                "examples": [
+                                    "ada@example.com"
+                                ]
+                            },
+                            "registered_at": {
+                                "type": "string",
+                                "description": "When the person registered.",
+                                "examples": [
+                                    "2026-12-14T09:30:00.000000Z"
+                                ]
+                            },
+                            "attended": {
+                                "type": "boolean",
+                                "description": "Whether the person was in the room while the event was live, as the event's\nattended list counts it.",
+                                "examples": [
+                                    true
+                                ]
+                            },
+                            "first_joined_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "When the person first opened the room. Null until they do.",
+                                "examples": [
+                                    "2026-12-20T14:58:03.000000Z"
+                                ]
+                            },
+                            "minutes_watched": {
+                                "type": "number",
+                                "description": "How long the person was in the room while the event was live, in minutes, to one\ndecimal.",
+                                "examples": [
+                                    42.5
+                                ]
+                            }
+                        },
+                        "required": [
+                            "live_event_id",
+                            "first_name",
+                            "last_name",
+                            "email",
+                            "registered_at",
+                            "attended",
+                            "first_joined_at",
+                            "minutes_watched"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type"
+                ],
+                "title": "LiveEventRegistrationResource"
+            },
+            "LiveEventResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "const": "live-events"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string",
+                                "description": "The event's name, shown on its page.",
+                                "examples": [
+                                    "Product launch webinar"
+                                ]
+                            },
+                            "source": {
+                                "type": "string",
+                                "description": "How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a\nmeeting the Meeting Bot joins and sends on, `studio` for the Studio in the browser,\nor `video` for a ready Video played at the start time.",
+                                "enum": [
+                                    "encoder",
+                                    "meeting",
+                                    "studio",
+                                    "video"
+                                ],
+                                "examples": [
+                                    "encoder"
+                                ]
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Where the event is: `scheduled` (waiting for its start), `connecting` and `ready`\n(the feed is on its way in), `live` (viewers are watching), `interrupted` (the feed\ndropped while live), `ended`, `replay_ready` (the replay can be watched), `cancelled`\n(called off before it aired) or `failed` (it never aired). An event whose replay was\ndeleted is `ended`.",
+                                "enum": [
+                                    "scheduled",
+                                    "connecting",
+                                    "ready",
+                                    "live",
+                                    "interrupted",
+                                    "ended",
+                                    "replay_ready",
+                                    "cancelled",
+                                    "failed"
+                                ],
+                                "examples": [
+                                    "scheduled"
+                                ]
+                            },
+                            "scheduled_start_at": {
+                                "type": "string",
+                                "description": "When the event is set to start.",
+                                "examples": [
+                                    "2026-12-20T15:00:00.000000Z"
+                                ]
+                            },
+                            "timezone": {
+                                "type": "string",
+                                "description": "The time zone the event's page shows its times in.",
+                                "examples": [
+                                    "Europe/Amsterdam"
+                                ]
+                            },
+                            "went_live_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "When the event went live. Null until it does.",
+                                "examples": [
+                                    "2026-12-20T15:01:12.000000Z"
+                                ]
+                            },
+                            "ended_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "When the event ended. Null until it does.",
+                                "examples": [
+                                    "2026-12-20T16:00:40.000000Z"
+                                ]
+                            },
+                            "page_url": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The page you send people to: the sign-up page while people can register, otherwise\nthe watch page. It is on your Team's own address when you have\none. Null for a `failed` event, which has no page.",
+                                "examples": [
+                                    "https://live.example.com/live/r/01jh8r7s9t0v1w2x3y4z5a6b7c"
+                                ]
+                            },
+                            "live_stream_id": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The Live Stream the event goes live on; go live and end with its calls. Null for a\n`video` event, which needs none, and for a `studio` event until the Studio first\nopens.",
+                                "examples": [
+                                    "01jh8q2b3c4d5e6f7g8h9j0k1m"
+                                ]
+                            },
+                            "replay_video_id": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The Video viewers watch as the replay: once the event is `replay_ready`, or for a\n`video` event, the Video it played once it has ended. Null before then, and again\nonce the replay is deleted.",
+                                "examples": [
+                                    "01jh8s3t4v5w6x7y8z9a0b1c2d"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "title",
+                            "source",
+                            "state",
+                            "scheduled_start_at",
+                            "timezone",
+                            "went_live_at",
+                            "ended_at",
+                            "page_url",
+                            "live_stream_id",
+                            "replay_video_id"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type"
+                ],
+                "title": "LiveEventResource"
+            },
             "LiveHostPreviewGrantResource": {
                 "type": "object",
                 "properties": {
@@ -23549,7 +26175,7 @@
                             },
                             "dvr_mode": {
                                 "type": "boolean",
-                                "description": "Whether the stream is kept as a Video when it ends. A `normal` stream keeps every\nsegment as it runs and archives them into the Video; a `realtime` meeting stream\ngets its Video from the meeting recording instead. With it off, no Video is made.\nIt is always off for a Shorelive Studio stream, whose replay Shorelive uploads from\nthe Studio's own recording, so `video_url` stays null.",
+                                "description": "Whether the stream is kept as a Video when it ends. A `normal` stream keeps every\nsegment as it runs and archives them into the Video; a `realtime` meeting stream\ngets its Video from the meeting recording instead. With it off, no Video is made.\nIt is always off for a Studio stream, whose replay the Live section uploads from\nthe Studio's own recording, so `video_url` stays null.",
                                 "examples": [
                                     true
                                 ]
@@ -23562,7 +26188,7 @@
                                 ]
                             },
                             "latency_tier": {
-                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is\nonly available on meeting streams and Shorelive Studio streams.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
+                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is\nonly available on meeting streams and Studio streams.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
                                 "examples": [
                                     "normal"
                                 ],
@@ -23580,7 +26206,7 @@
                                     "integer",
                                     "null"
                                 ],
-                                "description": "How many people are watching now: the viewing sessions whose player signalled in\nthe last two minutes, so it trails a join or a leave by up to two minutes. Your own\ngreen room monitor is not counted. Null unless the stream is `live`.",
+                                "description": "How many people are watching now: the viewing sessions whose player signalled in\nthe last two minutes, so it trails a join or a leave by up to two minutes. Your own\npreview is not counted. Null unless the stream is `live`.",
                                 "examples": [
                                     42
                                 ]
@@ -23835,7 +26461,7 @@
             },
             "LiveStreamLatencyTier": {
                 "type": "string",
-                "description": "How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Shorelive Studio streams may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
+                "description": "How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Studio streams, which Lakeview starts itself, may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
                 "enum": [
                     "normal",
                     "realtime"
@@ -23844,7 +26470,7 @@
             },
             "LiveStreamReserveSource": {
                 "type": "string",
-                "description": "What sends the feed of an encoder Live Stream, given when it is reserved. Only Shorelive may say `studio`, and only a Studio stream may use the `realtime` tier: customers' own encoders stay on HLS.\n\n| |\n|---|\n| `encoder` <br/> Your own encoder, such as OBS. The default. |\n| `studio` <br/> Shorelive Studio's server-side picture, which Shorelive sends in. |",
+                "description": "What sends the feed of an encoder Live Stream, given when it is reserved. A reserve through the API may not say `studio`, and only a Studio stream may use the `realtime` tier: customers' own encoders stay on HLS.\n\n| |\n|---|\n| `encoder` <br/> Your own encoder, such as OBS. The default. |\n| `studio` <br/> The Studio's server-side picture, which Lakeview starts itself. |",
                 "enum": [
                     "encoder",
                     "studio"
@@ -24006,7 +26632,7 @@
                             },
                             "dvr_mode": {
                                 "type": "boolean",
-                                "description": "Whether the stream is kept as a Video when it ends. A `normal` stream keeps every\nsegment as it runs and archives them into the Video; a `realtime` meeting stream\ngets its Video from the meeting recording instead. With it off, no Video is made.\nIt is always off for a Shorelive Studio stream, whose replay Shorelive uploads from\nthe Studio's own recording, so `video_url` stays null.",
+                                "description": "Whether the stream is kept as a Video when it ends. A `normal` stream keeps every\nsegment as it runs and archives them into the Video; a `realtime` meeting stream\ngets its Video from the meeting recording instead. With it off, no Video is made.\nIt is always off for a Studio stream, whose replay the Live section uploads from\nthe Studio's own recording, so `video_url` stays null.",
                                 "examples": [
                                     true
                                 ]
@@ -24019,7 +26645,7 @@
                                 ]
                             },
                             "latency_tier": {
-                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is\nonly available on meeting streams and Shorelive Studio streams.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
+                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is\nonly available on meeting streams and Studio streams.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
                                 "examples": [
                                     "normal"
                                 ],
@@ -24037,7 +26663,7 @@
                                     "integer",
                                     "null"
                                 ],
-                                "description": "How many people are watching now: the viewing sessions whose player signalled in\nthe last two minutes, so it trails a join or a leave by up to two minutes. Your own\ngreen room monitor is not counted. Null unless the stream is `live`.",
+                                "description": "How many people are watching now: the viewing sessions whose player signalled in\nthe last two minutes, so it trails a join or a leave by up to two minutes. Your own\npreview is not counted. Null unless the stream is `live`.",
                                 "examples": [
                                     42
                                 ]
@@ -24277,6 +26903,15 @@
                     "hide"
                 ],
                 "title": "MeetingBridgeScreenShare"
+            },
+            "MeetingLayout": {
+                "type": "string",
+                "description": "How the bot that joins the call films it. Speaker shows whoever is talking; Gallery shows everyone in a grid. It is fixed when the stream is booked and cannot change while live. The values match Lakeview's `layout` field.\n",
+                "enum": [
+                    "speaker",
+                    "gallery"
+                ],
+                "title": "MeetingLayout"
             },
             "MeetingStart": {
                 "type": "string",
@@ -25793,9 +28428,33 @@
                 ],
                 "title": "RequestCaptionTranslationData"
             },
+            "RescheduleLiveEventRequest": {
+                "type": "object",
+                "properties": {
+                    "scheduled_start_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "The new start, in the future, as an ISO 8601 time.",
+                        "examples": [
+                            "2026-12-21T15:00:00Z"
+                        ]
+                    },
+                    "timezone": {
+                        "type": "string",
+                        "description": "The time zone the event's page shows its times in. The event keeps its own when left out.",
+                        "examples": [
+                            "Europe/Amsterdam"
+                        ]
+                    }
+                },
+                "required": [
+                    "scheduled_start_at"
+                ],
+                "title": "RescheduleLiveEventRequest"
+            },
             "ReserveLiveStreamData": {
                 "type": "object",
-                "description": "Reserves a live stream that you send from your own encoder. The stream belongs to the\nUser making the call. `latency_tier` can only be `normal` here, unless Shorelive reserves the\nstream for its Studio: `realtime` is for meeting streams and Studio streams only.",
+                "description": "Reserves a live stream that you send from your own encoder. The stream belongs to the\nUser making the call. `latency_tier` can only be `normal` here: `realtime` is for meeting streams\nand Studio streams, which Lakeview starts itself.",
                 "properties": {
                     "title": {
                         "type": "string",
@@ -25807,13 +28466,13 @@
                     },
                     "dvr_mode": {
                         "type": "boolean",
-                        "description": "Whether the stream is kept as a Video when it ends. Defaults to true. With it off, no\nVideo is made. A Shorelive Studio stream (`source: studio`) must send `false`: its\nreplay is made from the Studio's own recording.",
+                        "description": "Whether the stream is kept as a Video when it ends. Defaults to true. With it off, no\nVideo is made.",
                         "examples": [
                             true
                         ]
                     },
                     "source": {
-                        "description": "What sends the feed. `encoder`, the default, is your own encoder. `studio` is\nShorelive Studio, and only Shorelive may send it.\n\n| |\n|---|\n| `encoder` <br/> Your own encoder, such as OBS. The default. |\n| `studio` <br/> Shorelive Studio's server-side picture, which Shorelive sends in. |",
+                        "description": "What sends the feed. `encoder`, the default, is your own encoder. `studio` is refused:\nStudio streams start from the Studio, not through the API.\n\n| |\n|---|\n| `encoder` <br/> Your own encoder, such as OBS. The default. |\n| `studio` <br/> The Studio's server-side picture, which Lakeview starts itself. |",
                         "examples": [
                             "encoder"
                         ],
@@ -25821,7 +28480,7 @@
                     },
                     "latency_tier": {
                         "type": "string",
-                        "description": "How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20\nseconds behind, and the only tier your own encoder may use. `realtime` is WebRTC,\nabout 2 to 4 seconds behind, and only for Shorelive Studio streams (`source: studio`).",
+                        "description": "How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20\nseconds behind, and the only tier your own encoder may use. `realtime` is WebRTC,\nabout 2 to 4 seconds behind, and only for meeting and Studio streams.",
                         "const": "normal",
                         "examples": [
                             "normal"
@@ -26046,6 +28705,16 @@
                     }
                 },
                 "title": "RetranscribeRequest"
+            },
+            "ScreenShareLayout": {
+                "type": "string",
+                "description": "Where the bot puts the call's camera video while someone shares their screen: over the shared screen, beside it, or nowhere. It is fixed when the stream is booked and cannot change while live. The values match Lakeview's `screen_share` field.\n",
+                "enum": [
+                    "overlap",
+                    "beside",
+                    "hide"
+                ],
+                "title": "ScreenShareLayout"
             },
             "ScreeningPlaybackResource": {
                 "type": "object",
@@ -26274,6 +28943,145 @@
                 ],
                 "title": "StorageSyncStatusResource"
             },
+            "StoreLiveEventRequest": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "description": "How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a\nmeeting the Meeting Bot joins, `studio` for the Studio in the browser, or `video` for\na ready Video played at the start time.",
+                        "examples": [
+                            "encoder"
+                        ],
+                        "$ref": "#/components/schemas/BroadcastSource"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "The event's name, shown on its page.",
+                        "examples": [
+                            "Product launch webinar"
+                        ],
+                        "maxLength": 255
+                    },
+                    "scheduled_start_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the event starts, in the future, as an ISO 8601 time.",
+                        "examples": [
+                            "2026-12-20T15:00:00Z"
+                        ]
+                    },
+                    "timezone": {
+                        "type": "string",
+                        "description": "The time zone the event's page shows its times in. UTC when left out.",
+                        "examples": [
+                            "Europe/Amsterdam"
+                        ]
+                    },
+                    "meeting_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "For a `meeting` event: the meeting link the Meeting Bot joins.",
+                        "examples": [
+                            "https://acme.zoom.us/j/123456789"
+                        ],
+                        "maxLength": 2048
+                    },
+                    "layout": {
+                        "description": "For a `meeting` event: `speaker` shows whoever talks, `gallery` shows everyone. `speaker`\nwhen left out.",
+                        "examples": [
+                            "speaker"
+                        ],
+                        "$ref": "#/components/schemas/MeetingLayout"
+                    },
+                    "screen_share": {
+                        "description": "For a `meeting` event: where a shared screen goes, `overlap`, `beside` or `hide`.",
+                        "examples": [
+                            "beside"
+                        ],
+                        "$ref": "#/components/schemas/ScreenShareLayout"
+                    },
+                    "in_english": {
+                        "type": "boolean",
+                        "description": "For a `meeting` event: whether the meeting is held in English. True when left out."
+                    },
+                    "keep_recording": {
+                        "type": "boolean",
+                        "description": "For an `encoder` event: whether the stream lands in your library as a Video when it ends.\nTrue when left out."
+                    },
+                    "video_id": {
+                        "type": "string",
+                        "description": "For a `video` event: the ready Video played at the start time.",
+                        "examples": [
+                            "01jh8s3t4v5w6x7y8z9a0b1c2d"
+                        ],
+                        "maxLength": 64
+                    },
+                    "prerecorded_label": {
+                        "type": "string",
+                        "description": "For a `video` event: the label that tells viewers it was recorded earlier.",
+                        "examples": [
+                            "Recorded in November"
+                        ],
+                        "maxLength": 40
+                    },
+                    "custom_fields": {
+                        "type": "object",
+                        "description": "The values of your Team's custom fields, by field key, checked against the Team's\ndefault field schema as the app's form checks them. A field the schema marks\nrequired must be given. Not for a `video` event.",
+                        "examples": [
+                            {
+                                "partner": "Acme"
+                            }
+                        ],
+                        "additionalProperties": {}
+                    }
+                },
+                "required": [
+                    "source",
+                    "title",
+                    "scheduled_start_at"
+                ],
+                "title": "StoreLiveEventRequest"
+            },
+            "StudioGuestLinkResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "const": "studio-guest-links"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "properties": {
+                            "url": {
+                                "type": "string",
+                                "description": "The address to send the guest. It opens in a browser with no account and lets the guest join backstage.",
+                                "examples": [
+                                    "https://app.withlakeview.com/live/studio-guest/01jh8r7s9t0v1w2x3y4z5a6b7c?signature=4f2a9c"
+                                ]
+                            },
+                            "expires_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time",
+                                "description": "When the link stops working: a day after the event's start, or a day after the link was made when that is later. Moving the event moves this too."
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "expires_at"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type"
+                ],
+                "title": "StudioGuestLinkResource"
+            },
             "TagResource": {
                 "type": "object",
                 "properties": {
@@ -26501,7 +29309,7 @@
                                         },
                                         "meter": {
                                             "type": "string",
-                                            "description": "The Meter: `storage_bytes`, `processing_seconds`, `semantic_queries`, `live_transcode_minutes` when your Plan includes live streaming, or `delivery_bytes`, the video sent to your viewers this billing period, which no Plan limits.",
+                                            "description": "The Meter: `storage_bytes`, `processing_seconds`, `semantic_queries`, `live_transcode_minutes` when your Plan includes live streaming, `studio_seconds` (Studio time, which also counts in live streaming) when it does too, or `delivery_bytes`, the video sent to your viewers this billing period, which no Plan limits.",
                                             "examples": [
                                                 "processing_seconds"
                                             ]
@@ -26648,12 +29456,100 @@
                                     "headroom_cents",
                                     "state"
                                 ]
+                            },
+                            "live": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "The Live plan's levels, or null on a plan without webinars. `guests_on_stage` is how\nmany guests can be on a Studio Stage at once. `room_level` is how many people can be\nin a webinar's room at once before Lakeview gets in touch; nobody is turned away.\n`webinar_emails` counts the registration confirmations and reminders sent this\ncalendar month (`month`, as YYYY-MM) against the plan's monthly `level`; none are\nheld back past it. A null level means the plan sets none. Studio hours are the\n`studio_seconds` line in `meters`.",
+                                "examples": [
+                                    {
+                                        "guests_on_stage": 4,
+                                        "room_level": 2000,
+                                        "webinar_emails": {
+                                            "month": "2026-12",
+                                            "sent": 1250,
+                                            "level": 100000
+                                        }
+                                    }
+                                ],
+                                "properties": {
+                                    "guests_on_stage": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "How many guests can be on a Studio Stage at once, or null for no limit.",
+                                        "examples": [
+                                            4
+                                        ]
+                                    },
+                                    "room_level": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "How many people can be in a webinar's room at once before Lakeview gets in touch,\nor null when the plan sets no level. Nobody is turned away.",
+                                        "examples": [
+                                            2000
+                                        ]
+                                    },
+                                    "webinar_emails": {
+                                        "type": "object",
+                                        "description": "The webinar emails (registration confirmations and reminders) sent this calendar\nmonth, against the plan's monthly level. None are held back past it.",
+                                        "examples": [
+                                            {
+                                                "month": "2026-12",
+                                                "sent": 1250,
+                                                "level": 100000
+                                            }
+                                        ],
+                                        "properties": {
+                                            "month": {
+                                                "type": "string",
+                                                "description": "The calendar month counted, as YYYY-MM.",
+                                                "examples": [
+                                                    "2026-12"
+                                                ]
+                                            },
+                                            "sent": {
+                                                "type": "integer",
+                                                "description": "Webinar emails sent this month.",
+                                                "examples": [
+                                                    1250
+                                                ]
+                                            },
+                                            "level": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "The plan's monthly webinar email level, or null when the plan sets none.",
+                                                "examples": [
+                                                    100000
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "month",
+                                            "sent",
+                                            "level"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "guests_on_stage",
+                                    "room_level",
+                                    "webinar_emails"
+                                ]
                             }
                         },
                         "required": [
                             "meters",
                             "entitlements",
-                            "budget"
+                            "budget",
+                            "live"
                         ]
                     }
                 },
@@ -26869,6 +29765,84 @@
                     "type"
                 ],
                 "title": "TranscriptResource"
+            },
+            "UpdateLiveEventRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "The event's name, shown on its page.",
+                        "examples": [
+                            "Product launch webinar"
+                        ],
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What the event is about, shown on its page. Null clears it.",
+                        "examples": [
+                            "A tour of what is new this quarter."
+                        ],
+                        "maxLength": 5000
+                    },
+                    "registration_mode": {
+                        "type": "string",
+                        "description": "`open` lets anyone watch, `form` asks people to sign up with a form first, `sso` asks\nthem to sign in with one of your Team's SSO connections. Once someone has registered,\nhow they register can no longer change.",
+                        "enum": [
+                            "open",
+                            "form",
+                            "sso"
+                        ],
+                        "examples": [
+                            "form"
+                        ]
+                    },
+                    "sso_connections": {
+                        "type": "array",
+                        "description": "For `sso`: the codes of the SSO connections people may sign in with.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "room_features": {
+                        "type": "object",
+                        "description": "The room's features to switch on or off: `chat`, `qa`, `polls`, `reactions`, `cta`\n(the call to action) and `qa_hold` (new questions wait for your approval). Features\nleft out keep their setting.",
+                        "properties": {
+                            "chat": {
+                                "type": "boolean"
+                            },
+                            "qa": {
+                                "type": "boolean"
+                            },
+                            "polls": {
+                                "type": "boolean"
+                            },
+                            "reactions": {
+                                "type": "boolean"
+                            },
+                            "cta": {
+                                "type": "boolean"
+                            },
+                            "qa_hold": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "custom_fields": {
+                        "type": "object",
+                        "description": "The values of your Team's custom fields, by field key, checked against the Team's\ndefault field schema as the app's form checks them. Send them all: they replace the\nstored values, and a field the schema marks required must be given. Left out, the\nstored values stay.",
+                        "examples": [
+                            {
+                                "partner": "Acme"
+                            }
+                        ],
+                        "additionalProperties": {}
+                    }
+                },
+                "title": "UpdateLiveEventRequest"
             },
             "UpdateLiveStreamCustomFieldsData": {
                 "type": "object",
@@ -28401,6 +31375,8 @@
                                 "processing.*",
                                 "livestream.*",
                                 "screening.*",
+                                "live_event.*",
+                                "registration.*",
                                 "video.created",
                                 "video.updated",
                                 "video.deleted",
@@ -28431,6 +31407,12 @@
                                 "livestream.restream_recovered",
                                 "screening.started",
                                 "screening.ended",
+                                "live_event.scheduled",
+                                "live_event.started",
+                                "live_event.ended",
+                                "live_event.cancelled",
+                                "live_event.replay_ready",
+                                "registration.created",
                                 "operation.*",
                                 "operation.succeeded",
                                 "operation.failed"
@@ -28701,6 +31683,13 @@
             ]
         },
         {
+            "name": "Live events",
+            "tags": [
+                "LiveEvents",
+                "LiveEventRegistrations"
+            ]
+        },
+        {
             "name": "Live",
             "tags": [
                 "LiveStreams",
@@ -28794,7 +31783,13 @@
                                             "livestream.restream_failed",
                                             "livestream.restream_recovered",
                                             "screening.started",
-                                            "screening.ended"
+                                            "screening.ended",
+                                            "live_event.scheduled",
+                                            "live_event.started",
+                                            "live_event.ended",
+                                            "live_event.cancelled",
+                                            "live_event.replay_ready",
+                                            "registration.created"
                                         ]
                                     },
                                     "api_version": {
@@ -28902,7 +31897,13 @@
                                             "livestream.restream_failed",
                                             "livestream.restream_recovered",
                                             "screening.started",
-                                            "screening.ended"
+                                            "screening.ended",
+                                            "live_event.scheduled",
+                                            "live_event.started",
+                                            "live_event.ended",
+                                            "live_event.cancelled",
+                                            "live_event.replay_ready",
+                                            "registration.created"
                                         ]
                                     },
                                     "api_version": {
@@ -29010,7 +32011,13 @@
                                             "livestream.restream_failed",
                                             "livestream.restream_recovered",
                                             "screening.started",
-                                            "screening.ended"
+                                            "screening.ended",
+                                            "live_event.scheduled",
+                                            "live_event.started",
+                                            "live_event.ended",
+                                            "live_event.cancelled",
+                                            "live_event.replay_ready",
+                                            "registration.created"
                                         ]
                                     },
                                     "api_version": {
@@ -29057,6 +32064,234 @@
                                             "stage": {
                                                 "type": "string",
                                                 "description": "Present only on `processing.stage.*` events: the key of the stage the event is about. The job `data` is the same as on the other processing events."
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Return any 2xx status to acknowledge receipt. A non-2xx response or a timeout is retried on a fixed schedule, waiting 5 seconds, 30 seconds, 2 minutes, 15 minutes, 1 hour, 4 hours after successive failures, each wait varied by up to 20% either way. A delivery held back by the per-endpoint concurrency limit uses up attempts too. After 7 attempts the delivery is dead-lettered."
+                    }
+                }
+            }
+        },
+        "live-event": {
+            "post": {
+                "summary": "Live event lifecycle event",
+                "description": "Delivered once at each moment of a live event: when it is scheduled (`live_event.scheduled`), first goes live (`live_event.started`), ends after airing (`live_event.ended`), is called off before airing (`live_event.cancelled`) and when its replay can be watched (`live_event.replay_ready`). The `data` is the JSON:API `live-events` resource object, identical to a `GET /v1/live-events/{id}` read.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "event",
+                                    "api_version",
+                                    "data",
+                                    "meta"
+                                ],
+                                "properties": {
+                                    "event": {
+                                        "type": "string",
+                                        "description": "The event name. The list holds every event Lakeview sends. An endpoint receives only the events it subscribes to.",
+                                        "enum": [
+                                            "video.created",
+                                            "video.updated",
+                                            "video.deleted",
+                                            "video.archived",
+                                            "video.source.replaced",
+                                            "upload.completed",
+                                            "upload.failed",
+                                            "processing.completed",
+                                            "processing.partial",
+                                            "processing.failed",
+                                            "processing.stage.completed",
+                                            "processing.stage.failed",
+                                            "livestream.created",
+                                            "livestream.feed_connected",
+                                            "livestream.went_live",
+                                            "livestream.feed_disconnected",
+                                            "livestream.feed_reconnected",
+                                            "livestream.ended",
+                                            "livestream.cancelled",
+                                            "livestream.archived",
+                                            "livestream.archive_failed",
+                                            "livestream.bridge.in_call",
+                                            "livestream.bridge.admission_denied",
+                                            "livestream.bridge.removed_from_call",
+                                            "livestream.bridge.no_media",
+                                            "livestream.scheduling_failed",
+                                            "livestream.restream_failed",
+                                            "livestream.restream_recovered",
+                                            "screening.started",
+                                            "screening.ended",
+                                            "live_event.scheduled",
+                                            "live_event.started",
+                                            "live_event.ended",
+                                            "live_event.cancelled",
+                                            "live_event.replay_ready",
+                                            "registration.created"
+                                        ]
+                                    },
+                                    "api_version": {
+                                        "type": "string",
+                                        "const": "v1"
+                                    },
+                                    "data": {
+                                        "type": "object",
+                                        "description": "The JSON:API resource object for the subject, identical in shape to the REST read for that resource.",
+                                        "required": [
+                                            "type",
+                                            "id",
+                                            "attributes"
+                                        ],
+                                        "properties": {
+                                            "type": {
+                                                "type": "string",
+                                                "const": "live-events"
+                                            },
+                                            "id": {
+                                                "type": "string"
+                                            },
+                                            "attributes": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "meta": {
+                                        "type": "object",
+                                        "required": [
+                                            "event_id",
+                                            "created_at"
+                                        ],
+                                        "properties": {
+                                            "event_id": {
+                                                "type": "string",
+                                                "description": "A unique ID for the event: `evt_` followed by a ULID. Every retry of the same event carries the same ID."
+                                            },
+                                            "created_at": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "description": "ISO-8601 Zulu timestamp of when the event was recorded."
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Return any 2xx status to acknowledge receipt. A non-2xx response or a timeout is retried on a fixed schedule, waiting 5 seconds, 30 seconds, 2 minutes, 15 minutes, 1 hour, 4 hours after successive failures, each wait varied by up to 20% either way. A delivery held back by the per-endpoint concurrency limit uses up attempts too. After 7 attempts the delivery is dead-lettered."
+                    }
+                }
+            }
+        },
+        "registration": {
+            "post": {
+                "summary": "Registration event",
+                "description": "Delivered once when a person registers for a live event (`registration.created`), whether through its sign-up page, an SSO login or `POST /v1/live-events/{id}/registrations`. A repeat sign-up sends nothing. The `data` is the JSON:API `registrations` resource object, identical to a `GET /v1/live-events/{id}/registrations/{registration}` read; its `live_event_id` names the event.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "event",
+                                    "api_version",
+                                    "data",
+                                    "meta"
+                                ],
+                                "properties": {
+                                    "event": {
+                                        "type": "string",
+                                        "description": "The event name. The list holds every event Lakeview sends. An endpoint receives only the events it subscribes to.",
+                                        "enum": [
+                                            "video.created",
+                                            "video.updated",
+                                            "video.deleted",
+                                            "video.archived",
+                                            "video.source.replaced",
+                                            "upload.completed",
+                                            "upload.failed",
+                                            "processing.completed",
+                                            "processing.partial",
+                                            "processing.failed",
+                                            "processing.stage.completed",
+                                            "processing.stage.failed",
+                                            "livestream.created",
+                                            "livestream.feed_connected",
+                                            "livestream.went_live",
+                                            "livestream.feed_disconnected",
+                                            "livestream.feed_reconnected",
+                                            "livestream.ended",
+                                            "livestream.cancelled",
+                                            "livestream.archived",
+                                            "livestream.archive_failed",
+                                            "livestream.bridge.in_call",
+                                            "livestream.bridge.admission_denied",
+                                            "livestream.bridge.removed_from_call",
+                                            "livestream.bridge.no_media",
+                                            "livestream.scheduling_failed",
+                                            "livestream.restream_failed",
+                                            "livestream.restream_recovered",
+                                            "screening.started",
+                                            "screening.ended",
+                                            "live_event.scheduled",
+                                            "live_event.started",
+                                            "live_event.ended",
+                                            "live_event.cancelled",
+                                            "live_event.replay_ready",
+                                            "registration.created"
+                                        ]
+                                    },
+                                    "api_version": {
+                                        "type": "string",
+                                        "const": "v1"
+                                    },
+                                    "data": {
+                                        "type": "object",
+                                        "description": "The JSON:API resource object for the subject, identical in shape to the REST read for that resource.",
+                                        "required": [
+                                            "type",
+                                            "id",
+                                            "attributes"
+                                        ],
+                                        "properties": {
+                                            "type": {
+                                                "type": "string",
+                                                "const": "registrations"
+                                            },
+                                            "id": {
+                                                "type": "string"
+                                            },
+                                            "attributes": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "meta": {
+                                        "type": "object",
+                                        "required": [
+                                            "event_id",
+                                            "created_at"
+                                        ],
+                                        "properties": {
+                                            "event_id": {
+                                                "type": "string",
+                                                "description": "A unique ID for the event: `evt_` followed by a ULID. Every retry of the same event carries the same ID."
+                                            },
+                                            "created_at": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "description": "ISO-8601 Zulu timestamp of when the event was recorded."
                                             }
                                         }
                                     }
