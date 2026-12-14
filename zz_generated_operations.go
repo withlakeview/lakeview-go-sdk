@@ -4,6 +4,7 @@ package lakeview
 
 import (
 	"context"
+	"encoding/json"
 	"iter"
 	"net/url"
 	"strconv"
@@ -274,7 +275,7 @@ func (s *AudioTracksService) updateRequest(audioTrackID string, p AudioTracksUpd
 		return nil, err
 	}
 	r := &request{method: "PATCH", path: "/audio-tracks/" + escape(audioTrackID) + "", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -304,7 +305,7 @@ func (s *AudioTracksService) finalizeUploadRequest(videoID string, uploadSession
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/audio-track-uploads/" + escape(uploadSessionID) + "/finalize", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +332,7 @@ func (s *AudioTracksService) createUploadRequest(videoID string, p AudioTracksCr
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/audio-track-uploads", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -396,7 +397,7 @@ func (s *ExportsService) Get(ctx context.Context, exportID string) (*ExportOpera
 
 func (s *ExportsService) createRequest(p ExportsCreateParams) (*request, error) {
 	r := &request{method: "POST", path: "/exports", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -537,7 +538,7 @@ func (s *FoldersService) moveRequest(folderID string, p FoldersMoveParams) (*req
 		return nil, err
 	}
 	r := &request{method: "PATCH", path: "/folders/" + escape(folderID) + "/parent", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -586,7 +587,7 @@ func (s *FoldersService) createShareLinkRequest(folderID string, p FoldersCreate
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/folders/" + escape(folderID) + "/share-links", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -635,7 +636,7 @@ func (s *FoldersService) Get(ctx context.Context, folderID string, p FoldersGetP
 
 func (s *FoldersService) createRequest(p FoldersCreateParams) (*request, error) {
 	r := &request{method: "POST", path: "/folders", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -662,7 +663,7 @@ func (s *FoldersService) updateRequest(folderID string, p FoldersUpdateParams) (
 		return nil, err
 	}
 	r := &request{method: "PATCH", path: "/folders/" + escape(folderID) + "", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -730,7 +731,7 @@ func (s *ImportsService) Get(ctx context.Context, importID string) (*ImportOpera
 
 func (s *ImportsService) createFromURLRequest(p ImportsCreateFromURLParams) (*request, error) {
 	r := &request{method: "POST", path: "/imports", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -905,7 +906,7 @@ func (s *LiveEventsService) createRegistrationRequest(liveEventID string, p Live
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/registrations", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -932,7 +933,7 @@ func (s *LiveEventsService) rescheduleRequest(liveEventID string, p LiveEventsRe
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/reschedule", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -978,7 +979,7 @@ func (s *LiveEventsService) Get(ctx context.Context, liveEventID string) (*LiveE
 
 func (s *LiveEventsService) createRequest(p LiveEventsCreateParams) (*request, error) {
 	r := &request{method: "POST", path: "/live-events", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1045,7 +1046,7 @@ func (s *LiveEventsService) updateRequest(liveEventID string, p LiveEventsUpdate
 		return nil, err
 	}
 	r := &request{method: "PATCH", path: "/live-events/" + escape(liveEventID) + "", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1072,7 +1073,7 @@ func (s *LiveStreamsService) updateCustomFieldsRequest(liveStreamID string, p Li
 		return nil, err
 	}
 	r := &request{method: "PUT", path: "/live-streams/" + escape(liveStreamID) + "/custom-fields", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1195,7 +1196,7 @@ func (s *LiveStreamsService) Page(ctx context.Context, page int) (*LiveStreamsPa
 
 func (s *LiveStreamsService) meetingRequest(p LiveStreamsMeetingParams) (*request, error) {
 	r := &request{method: "POST", path: "/live-streams/meeting", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1267,7 +1268,7 @@ func (s *LiveStreamsService) linkRecordingRequest(liveStreamID string, p LiveStr
 		return nil, err
 	}
 	r := &request{method: "PUT", path: "/live-streams/" + escape(liveStreamID) + "/recording", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1337,7 +1338,7 @@ func (s *LiveStreamsService) addRestreamDestinationRequest(liveStreamID string, 
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/live-streams/" + escape(liveStreamID) + "/restream-destinations", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1367,7 +1368,7 @@ func (s *LiveStreamsService) changeRestreamDestinationRequest(liveStreamID strin
 		return nil, err
 	}
 	r := &request{method: "PATCH", path: "/live-streams/" + escape(liveStreamID) + "/restream-destinations/" + escape(restreamDestinationID) + "", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1394,7 +1395,7 @@ func (s *LiveStreamsService) updateScheduledStartRequest(liveStreamID string, p 
 		return nil, err
 	}
 	r := &request{method: "PUT", path: "/live-streams/" + escape(liveStreamID) + "/scheduled-start", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1441,7 +1442,7 @@ func (s *LiveStreamsService) Get(ctx context.Context, liveStreamID string) (*Liv
 func (s *LiveStreamsService) reserveRequest(p LiveStreamsReserveParams) (*request, error) {
 	r := &request{method: "POST", path: "/live-streams", query: url.Values{}}
 	r.idempotencyKey = p.IdempotencyKey
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1578,7 +1579,7 @@ func (s *ScreeningsService) createHLSLinkRequest(screeningID string, p Screening
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/screenings/" + escape(screeningID) + "/hls-links", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1680,7 +1681,7 @@ func (s *ScreeningsService) Get(ctx context.Context, screeningID string) (*Scree
 func (s *ScreeningsService) createRequest(p ScreeningsCreateParams) (*request, error) {
 	r := &request{method: "POST", path: "/screenings", query: url.Values{}}
 	r.idempotencyKey = p.IdempotencyKey
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1707,7 +1708,7 @@ func (s *ScreeningsService) updateRequest(screeningID string, p ScreeningsUpdate
 		return nil, err
 	}
 	r := &request{method: "PATCH", path: "/screenings/" + escape(screeningID) + "", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1944,7 +1945,7 @@ func (s *TeamService) RemoveEmbedOrigin(ctx context.Context, p TeamRemoveEmbedOr
 
 func (s *TeamService) addEmbedOriginRequest(p TeamAddEmbedOriginParams) (*request, error) {
 	r := &request{method: "POST", path: "/team/embed-origins", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1987,7 +1988,7 @@ func (s *TeamService) OverageBudget(ctx context.Context) (*TeamOverageBudget, er
 
 func (s *TeamService) updateOverageBudgetCentsRequest(p TeamUpdateOverageBudgetCentsParams) (*request, error) {
 	r := &request{method: "PUT", path: "/team/overage-budget", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2113,7 +2114,7 @@ func (s *UploadsService) finalizeRequest(uploadSessionID string, p UploadsFinali
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/uploads/" + escape(uploadSessionID) + "/finalize", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2181,7 +2182,7 @@ func (s *UploadsService) Get(ctx context.Context, uploadSessionID string) (*Uplo
 
 func (s *UploadsService) createSessionRequest(p UploadsCreateSessionParams) (*request, error) {
 	r := &request{method: "POST", path: "/uploads", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2260,7 +2261,7 @@ func (s *VideosService) renameTagRequest(tagID string, p VideosRenameTagParams) 
 		return nil, err
 	}
 	r := &request{method: "PATCH", path: "/tags/" + escape(tagID) + "", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2309,7 +2310,7 @@ func (s *VideosService) requestCaptionTranslationsRequest(videoID string, p Vide
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/caption-translations", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2351,7 +2352,7 @@ func (s *VideosService) replaceChaptersRequest(videoID string, p VideosReplaceCh
 		return nil, err
 	}
 	r := &request{method: "PUT", path: "/videos/" + escape(videoID) + "/chapters", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2396,7 +2397,7 @@ func (s *VideosService) moveToFolderRequest(videoID string, p VideosMoveToFolder
 		return nil, err
 	}
 	r := &request{method: "PUT", path: "/videos/" + escape(videoID) + "/folder", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2584,7 +2585,7 @@ func (s *VideosService) replaceSourceRequest(videoID string, p VideosReplaceSour
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/replace-source", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2648,7 +2649,7 @@ func (s *VideosService) retranscribeRequest(videoID string, p VideosRetranscribe
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/retranscribe", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2749,7 +2750,7 @@ func (s *VideosService) Get(ctx context.Context, videoID string, p VideosGetPara
 
 func (s *VideosService) createRequest(p VideosCreateParams) (*request, error) {
 	r := &request{method: "POST", path: "/videos", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2858,7 +2859,7 @@ func (s *VideosService) correctTranscriptRequest(videoID string, p VideosCorrect
 		return nil, err
 	}
 	r := &request{method: "PUT", path: "/videos/" + escape(videoID) + "/transcript", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2885,7 +2886,7 @@ func (s *VideosService) updateRequest(videoID string, p VideosUpdateParams) (*re
 		return nil, err
 	}
 	r := &request{method: "PUT", path: "/videos/" + escape(videoID) + "", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -2934,7 +2935,7 @@ func (s *VideosService) createWatchLinkRequest(videoID string, p VideosCreateWat
 		return nil, err
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/watch-links", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -3145,7 +3146,7 @@ func (s *WebhookEndpointsService) Get(ctx context.Context, webhookEndpointID str
 
 func (s *WebhookEndpointsService) createRequest(p WebhookEndpointsCreateParams) (*request, error) {
 	r := &request{method: "POST", path: "/webhook-endpoints", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}
@@ -3172,7 +3173,7 @@ func (s *WebhookEndpointsService) updateRequest(webhookEndpointID string, p Webh
 		return nil, err
 	}
 	r := &request{method: "PUT", path: "/webhook-endpoints/" + escape(webhookEndpointID) + "", query: url.Values{}}
-	body, err := encodeJSON(p)
+	body, err := json.Marshal(p)
 	if err != nil {
 		return nil, err
 	}

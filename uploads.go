@@ -2,7 +2,7 @@ package lakeview
 
 import (
 	"context"
-	"errors"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
@@ -44,16 +44,6 @@ type UploadResult struct {
 	Video *Video
 }
 
-// check refuses options the finalize request could not carry, before the
-// file is sent to storage and not after.
-func (o UploadOptions) check() error {
-	if o.FolderID == "" {
-		return nil
-	}
-	_, err := numericID(o.FolderID).MarshalJSON()
-	return err
-}
-
 var videoContentTypes = map[string]string{
 	".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".qt": "video/quicktime",
 	".mkv": "video/x-matroska", ".ts": "video/mp2t",
@@ -65,9 +55,6 @@ var audioContentTypes = map[string]string{".aac": "audio/aac", ".mp3": "audio/mp
 // the file to storage one part at a time and finalizes the session.
 func (s *UploadsService) Start(ctx context.Context, filePath string, options UploadOptions) (*UploadResult, error) {
 	ctx = traced(ctx)
-	if err := options.check(); err != nil {
-		return nil, err
-	}
 	params, err := sessionParams(filePath, options.ContentType)
 	if err != nil {
 		return nil, err
@@ -84,9 +71,6 @@ func (s *UploadsService) Start(ctx context.Context, filePath string, options Upl
 // was started for.
 func (s *UploadsService) Resume(ctx context.Context, uploadSessionID, filePath string, options UploadOptions) (*UploadResult, error) {
 	ctx = traced(ctx)
-	if err := options.check(); err != nil {
-		return nil, err
-	}
 	if _, err := fileSize(filePath); err != nil {
 		return nil, err
 	}
@@ -152,20 +136,15 @@ func (s *UploadsService) runPlan(ctx context.Context, plan *UploadSessionDocumen
 	maps.Copy(metadata, options.SourceMetadata)
 	payload := map[string]any{"parts": parts, "source_metadata": metadata}
 	if options.FolderID != "" {
-		payload["folder_id"] = numericID(options.FolderID)
+		payload["folder_id"] = options.FolderID
 	}
 	if err := checkID("the Upload Session's id", plan.ID); err != nil {
 		return result, err
 	}
-	body, err := encodeJSON(payload)
+	body, err := json.Marshal(payload)
 	if err != nil {
-		// A Folder id that is no number says so itself; anything else that
-		// cannot be written is in the caller's metadata.
-		var refused *InvalidArgumentError
-		if !errors.As(err, &refused) {
-			err = &InvalidArgumentError{Reason: "UploadOptions.SourceMetadata cannot be written as JSON: " + err.Error()}
-		}
-		return result, err
+		// Everything else in the payload is the SDK's own.
+		return result, &InvalidArgumentError{Reason: "UploadOptions.SourceMetadata cannot be written as JSON: " + err.Error()}
 	}
 	var video VideoDocument
 	r := &request{method: "POST", path: "/uploads/" + escape(plan.ID) + "/finalize", body: body, contentType: "application/json"}

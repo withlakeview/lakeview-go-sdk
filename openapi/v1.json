@@ -17189,10 +17189,9 @@
                         "in": "query",
                         "schema": {
                             "type": [
-                                "integer",
+                                "string",
                                 "null"
-                            ],
-                            "minimum": 1
+                            ]
                         }
                     },
                     {
@@ -23026,12 +23025,12 @@
                     },
                     "parent_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
                         ],
                         "description": "The Folder to create this one inside, which must be one of your Folders. Send null,\nor leave it out, to create it at the top level of the library.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     }
                 },
@@ -23209,10 +23208,10 @@
                         ]
                     },
                     "field_schema_id": {
-                        "type": "integer",
+                        "type": "string",
                         "description": "The id of the field schema the Live Stream's custom fields follow, from\n`GET /v1/field-schemas`. Leave it out to use your Team's default schema.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     },
                     "custom_fields": {
@@ -23470,10 +23469,10 @@
                         ]
                     },
                     "field_schema_id": {
-                        "type": "integer",
+                        "type": "string",
                         "description": "The id of the field schema the Video's custom fields follow, from\n`GET /v1/field-schemas`. Leave it out to use your Team's default schema.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     },
                     "custom_fields": {
@@ -23550,10 +23549,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -23565,7 +23564,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -23581,10 +23580,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -23682,10 +23681,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -23697,7 +23696,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -23713,10 +23712,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -24053,7 +24052,7 @@
                         "examples": [
                             [
                                 {
-                                    "id": 12,
+                                    "id": "12",
                                     "text": "Thanks, Maya, for the introduction."
                                 }
                             ]
@@ -24062,8 +24061,7 @@
                             "type": "object",
                             "properties": {
                                 "id": {
-                                    "type": "integer",
-                                    "minimum": 0
+                                    "type": "string"
                                 },
                                 "text": {
                                     "type": "string",
@@ -24113,10 +24111,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -24128,7 +24126,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -24144,10 +24142,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -24286,10 +24284,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The id of the Team the field schema belongs to.",
                                 "examples": [
-                                    7
+                                    "7"
                                 ]
                             },
                             "name": {
@@ -24489,12 +24487,12 @@
                     },
                     "folder_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
                         ],
                         "description": "The Folder to put the Video in, which must be one of your Folders. Send null, or leave\nit out, to put the Video at the top level of your library.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     },
                     "source_metadata": {
@@ -24862,10 +24860,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -24877,7 +24875,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -24893,10 +24891,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -24914,12 +24912,12 @@
                             },
                             "parent_id": {
                                 "type": [
-                                    "integer",
+                                    "string",
                                     "null"
                                 ],
                                 "description": "The Folder this one is inside, or null at the top level of the library.",
                                 "examples": [
-                                    12
+                                    "12"
                                 ]
                             },
                             "created_at": {
@@ -25055,10 +25053,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -25070,7 +25068,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -25086,10 +25084,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -25179,10 +25177,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -25194,7 +25192,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -25210,10 +25208,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -25338,10 +25336,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -25353,7 +25351,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -25369,10 +25367,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -26076,10 +26074,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -26091,7 +26089,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -26107,10 +26105,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -26143,12 +26141,12 @@
                             },
                             "field_schema_id": {
                                 "type": [
-                                    "integer",
+                                    "string",
                                     "null"
                                 ],
                                 "description": "The id of the field schema the custom fields follow, or null when your Team has no\nfield schemas. `GET /v1/field-schemas` lists the schemas.",
                                 "examples": [
-                                    12
+                                    "12"
                                 ]
                             },
                             "not_matching_fields": {
@@ -26533,10 +26531,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -26548,7 +26546,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -26564,10 +26562,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -26600,12 +26598,12 @@
                             },
                             "field_schema_id": {
                                 "type": [
-                                    "integer",
+                                    "string",
                                     "null"
                                 ],
                                 "description": "The id of the field schema the custom fields follow, or null when your Team has no\nfield schemas. `GET /v1/field-schemas` lists the schemas.",
                                 "examples": [
-                                    12
+                                    "12"
                                 ]
                             },
                             "not_matching_fields": {
@@ -26969,12 +26967,12 @@
                 "properties": {
                     "parent_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
                         ],
                         "description": "The Folder to move this one into, which must be one of your Folders. Send null to move\nit to the top level of the library. The field is required, even when it is null.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     }
                 },
@@ -26989,12 +26987,12 @@
                 "properties": {
                     "folder_id": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
                         ],
                         "description": "The Folder to file the Video in, which must be one of your Folders. Send null to move\nit to the top level of the library. The field is required, even when it is null.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     }
                 },
@@ -27232,7 +27230,8 @@
                                         ]
                                     },
                                     "stages": {
-                                        "description": "Each stage of the work by name, such as `rendition_720p` or `poster`, with its status and percentage. An empty list until the stages are known.",
+                                        "type": "object",
+                                        "description": "Each stage of the work by name, such as `rendition_720p` or `poster`, with its status and percentage. An empty object until the stages are known.",
                                         "examples": [
                                             {
                                                 "rendition_1080p": {
@@ -27245,41 +27244,29 @@
                                                 }
                                             }
                                         ],
-                                        "anyOf": [
-                                            {
-                                                "type": "object",
-                                                "additionalProperties": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "status": {
-                                                            "type": "string",
-                                                            "description": "Where the stage stands: `queued`, `running`, `completed` or `failed`.",
-                                                            "examples": [
-                                                                "running"
-                                                            ]
-                                                        },
-                                                        "percentage": {
-                                                            "type": "integer",
-                                                            "description": "How far the stage has got, from 0 to 100. When the worker sends no live figure, for example after the work has finished, it is 100 for a completed stage and 0 for any other.",
-                                                            "examples": [
-                                                                40
-                                                            ]
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "status",
-                                                        "percentage"
+                                        "additionalProperties": {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "description": "Where the stage stands: `queued`, `running`, `completed` or `failed`.",
+                                                    "examples": [
+                                                        "running"
+                                                    ]
+                                                },
+                                                "percentage": {
+                                                    "type": "integer",
+                                                    "description": "How far the stage has got, from 0 to 100. When the worker sends no live figure, for example after the work has finished, it is 100 for a completed stage and 0 for any other.",
+                                                    "examples": [
+                                                        40
                                                     ]
                                                 }
                                             },
-                                            {
-                                                "type": "array",
-                                                "items": {
-                                                    "type": "string"
-                                                },
-                                                "maxItems": 0
-                                            }
-                                        ]
+                                            "required": [
+                                                "status",
+                                                "percentage"
+                                            ]
+                                        }
                                     }
                                 },
                                 "required": [
@@ -27693,6 +27680,7 @@
                                 ]
                             },
                             "stages": {
+                                "type": "object",
                                 "description": "Each stage the job runs, mapped to that stage's status: `queued`, `running`,\n`completed` or `failed`. A transcode's stages are its Renditions (such as\n`rendition_1080p`), `poster`, `thumbnail` and `storyboard`. An audio job has one stage\nfor its track.",
                                 "examples": [
                                     {
@@ -27701,22 +27689,9 @@
                                         "poster": "queued"
                                     }
                                 ],
-                                "anyOf": [
-                                    {
-                                        "type": "object",
-                                        "additionalProperties": {
-                                            "type": "string"
-                                        }
-                                    },
-                                    {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "string"
-                                        },
-                                        "minItems": 0,
-                                        "maxItems": 0
-                                    }
-                                ]
+                                "additionalProperties": {
+                                    "type": "string"
+                                }
                             }
                         },
                         "required": [
@@ -27746,10 +27721,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -27761,7 +27736,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -27777,10 +27752,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -28529,10 +28504,10 @@
                         ]
                     },
                     "field_schema_id": {
-                        "type": "integer",
+                        "type": "string",
                         "description": "The id of the field schema the Live Stream's custom fields follow, from\n`GET /v1/field-schemas`. Leave it out to use your Team's default schema.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     },
                     "custom_fields": {
@@ -29138,10 +29113,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -29153,7 +29128,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -29169,10 +29144,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -29746,7 +29721,7 @@
                                 "examples": [
                                     [
                                         {
-                                            "id": 0,
+                                            "id": "0",
                                             "start": 0,
                                             "end": 5.5,
                                             "text": "Welcome back.",
@@ -29759,7 +29734,7 @@
                                     "type": "object",
                                     "properties": {
                                         "id": {
-                                            "type": "integer"
+                                            "type": "string"
                                         },
                                         "start": {
                                             "type": "number"
@@ -29891,10 +29866,10 @@
                 "description": "The custom field values to save on a Live Stream, and the field schema they follow when the\nsave names another one.",
                 "properties": {
                     "field_schema_id": {
-                        "type": "integer",
+                        "type": "string",
                         "description": "The id of the field schema the Live Stream's custom fields follow, from\n`GET /v1/field-schemas`. Leave it out to keep the schema the Live Stream is on.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     },
                     "custom_fields": {
@@ -30027,10 +30002,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -30042,7 +30017,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -30058,10 +30033,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -30252,10 +30227,10 @@
                         ]
                     },
                     "field_schema_id": {
-                        "type": "integer",
+                        "type": "string",
                         "description": "The id of the field schema the Video's custom fields follow, from\n`GET /v1/field-schemas`. Leave it out, together with `custom_fields`, to keep the\nschema and the values as they are.",
                         "examples": [
-                            12
+                            "12"
                         ]
                     },
                     "custom_fields": {
@@ -30316,10 +30291,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -30331,7 +30306,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -30347,10 +30322,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },
@@ -30406,12 +30381,12 @@
                             },
                             "field_schema_id": {
                                 "type": [
-                                    "integer",
+                                    "string",
                                     "null"
                                 ],
                                 "description": "The id of the field schema the custom fields follow, or null when your Team has no\nfield schemas. `GET /v1/field-schemas` lists the schemas.",
                                 "examples": [
-                                    12
+                                    "12"
                                 ]
                             },
                             "not_matching_fields": {
@@ -30567,12 +30542,12 @@
                             },
                             "folder_id": {
                                 "type": [
-                                    "integer",
+                                    "string",
                                     "null"
                                 ],
                                 "description": "The Folder the Video is filed in, or null at the top level of the library.",
                                 "examples": [
-                                    12
+                                    "12"
                                 ]
                             },
                             "processing_status": {
@@ -30586,7 +30561,11 @@
                                 ]
                             },
                             "processing_stages": {
-                                "description": "Stage statuses keyed by name, from the latest transcode and all jobs that follow it.\nIf there is no transcode, includes all jobs. Renditions-only re-encodes are excluded.\nIf several jobs report the same stage, the newest one wins. Returns null when no\njobs qualify and an empty array when the jobs have no stages.",
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "Stage statuses keyed by name, from the latest transcode and all jobs that follow it.\nIf there is no transcode, includes all jobs. Renditions-only re-encodes are excluded.\nIf several jobs report the same stage, the newest one wins. Returns null when no\njobs qualify and an empty object when the jobs have no stages.",
                                 "examples": [
                                     {
                                         "rendition_1080p": "failed",
@@ -30594,25 +30573,9 @@
                                         "track-0": "completed"
                                     }
                                 ],
-                                "anyOf": [
-                                    {
-                                        "type": "object",
-                                        "additionalProperties": {
-                                            "type": "string"
-                                        }
-                                    },
-                                    {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "string"
-                                        },
-                                        "minItems": 0,
-                                        "maxItems": 0
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
+                                "additionalProperties": {
+                                    "type": "string"
+                                }
                             },
                             "created_at": {
                                 "type": "string",
@@ -31024,10 +30987,10 @@
                         "type": "object",
                         "properties": {
                             "team_id": {
-                                "type": "integer",
+                                "type": "string",
                                 "description": "The Team this belongs to.",
                                 "examples": [
-                                    42
+                                    "42"
                                 ]
                             },
                             "created_by": {
@@ -31039,7 +31002,7 @@
                                 "examples": [
                                     {
                                         "type": "api_key",
-                                        "id": 7
+                                        "id": "7"
                                     }
                                 ],
                                 "properties": {
@@ -31055,10 +31018,10 @@
                                         ]
                                     },
                                     "id": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "description": "The ID of that person or API Token.",
                                         "examples": [
-                                            7
+                                            "7"
                                         ]
                                     }
                                 },

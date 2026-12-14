@@ -27,7 +27,7 @@ type ExportObject struct {
 // key may be empty here: an empty key is refused as unsafe when it is downloaded.
 func (o *ExportObject) UnmarshalJSON(b []byte) error {
 	type plain ExportObject
-	return decodeObject(b, (*plain)(o), nil, "video_id", "kind", "url")
+	return decodeObject(b, (*plain)(o), "video_id", "kind", "url")
 }
 
 // ExportProgress is what an export download reports after each file.

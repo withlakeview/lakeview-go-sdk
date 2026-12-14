@@ -16,7 +16,7 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 - Names come from `names.json`, spelled the Go way (`APITokens`, `HLSLinks`, `CreateFromURL`): `gen.Initialisms` holds the short forms, and a test checks every exported name. A new spec operation needs its row in the hub first; the generator fails without it.
 - The API token and the query string of a presigned URL never reach an error, a log or printed output. A storage request carries no token and no trace id. No request follows a redirect, to the API or to storage, whichever HTTP client the caller gave.
 - Every public method starts with `ctx = traced(ctx)`, so all its requests share one trace id.
-- An id is a `string` everywhere. An id the API writes as a number is in `gen.NumericIDs`; a closed set of words in the spec is a string type with constants. Tests in `spec_test.go` fail on a new one of either that is not covered.
+- An id is a `string` everywhere, as the API writes it; a closed set of words in the spec is a string type with constants. Tests in `spec_test.go` fail on an id the spec writes as a number and on a set of words that is not covered.
 - What the caller passes wrong (an id that is empty, `.` or `..`, a trace id that is no ULID, no polls) is refused with an `InvalidArgumentError` before anything is sent.
 - An error has a `Kind` and answers `errors.Is` for it; details live on its own type for `errors.As`.
 - Every Go snippet in `README.md` is compiled by `TestReadmeSnippetsCompile`.

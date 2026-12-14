@@ -47,10 +47,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -203,10 +203,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -216,7 +216,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -336,10 +336,10 @@
                 "total_parts": 2,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -463,10 +463,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -476,7 +476,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -557,7 +557,7 @@
             "codec": "h264"
           }
         },
-        "folder_id": 99
+        "folder_id": "99"
       }
     },
     "files": {
@@ -597,10 +597,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -724,7 +724,7 @@
                 "codec": "h264"
               }
             },
-            "folder_id": 99
+            "folder_id": "99"
           }
         },
         "wait_before_ms": 0,
@@ -757,10 +757,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -770,7 +770,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -870,10 +870,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -1026,10 +1026,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -1039,7 +1039,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -1140,10 +1140,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -1250,10 +1250,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -1360,10 +1360,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -1470,10 +1470,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -1581,10 +1581,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -1751,10 +1751,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -1943,10 +1943,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -1956,7 +1956,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -2076,10 +2076,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -2250,10 +2250,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -2263,7 +2263,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -2363,10 +2363,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -2555,10 +2555,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -2568,7 +2568,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -2668,10 +2668,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -2809,10 +2809,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -2950,10 +2950,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -3055,10 +3055,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -3161,10 +3161,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -3301,10 +3301,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -3416,10 +3416,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -3429,7 +3429,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -3533,10 +3533,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -3669,10 +3669,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -3682,7 +3682,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -3793,10 +3793,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -3907,10 +3907,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"
@@ -4000,10 +4000,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -4013,7 +4013,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -4110,10 +4110,10 @@
                 "total_parts": 3,
                 "status": "uploading",
                 "video_id": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
                 "updated_at": "2025-01-01T00:00:00Z"

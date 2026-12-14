@@ -178,37 +178,6 @@ func headerSafe(value string) bool {
 	return true
 }
 
-// encodeJSON writes a params struct as a request body. A params struct
-// refuses what cannot be sent, such as a Folder id that is not a number, and
-// that refusal is returned as it is, not wrapped in encoding/json's own error.
-func encodeJSON(p any) ([]byte, error) {
-	body, err := json.Marshal(p)
-	var invalid *InvalidArgumentError
-	if errors.As(err, &invalid) {
-		return nil, invalid
-	}
-	return body, err
-}
-
-// numericID is an id the API takes as a JSON number. Go holds it as a string,
-// as it holds every id, and it is written without its quotes.
-type numericID string
-
-func (id numericID) MarshalJSON() ([]byte, error) {
-	whole := id != "" && (id[0] != '0' || len(id) == 1)
-	for i := 0; i < len(id); i++ {
-		whole = whole && id[i] >= '0' && id[i] <= '9'
-	}
-	if !whole {
-		return nil, &InvalidArgumentError{Reason: fmt.Sprintf("the id %q cannot be sent: this id is a whole number, as in the ID of a Folder or a Field Schema", string(id))}
-	}
-	return []byte(id), nil
-}
-
-func numericNullable(n Nullable[string]) Nullable[numericID] {
-	return Nullable[numericID]{value: numericID(n.value), state: n.state}
-}
-
 // checkID refuses an id that cannot name one resource. An empty id turns the
 // path into the one for the whole list, and a server or proxy can read "."
 // and ".." as folders and answer for another path.

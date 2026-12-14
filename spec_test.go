@@ -293,17 +293,9 @@ func TestEveryClosedSetOfWordsInTheSpecHasConstants(t *testing.T) {
 	}
 }
 
-// numbersThatStay are the ids the spec writes as numbers that stay numbers
-// in Go, and why no call needs them as the string every other id is.
-var numbersThatStay = map[string]string{
-	"team_id": "no call takes a Team's id",
-	"id":      "the id of who made a record, which no call takes, and of a transcript segment, which is read and sent back as the same number",
-}
-
-// An id read from one answer goes into the next call as it is, so every id a
-// call can take is a string in Go. A new numeric id in the spec fails here
-// until it is decided.
-func TestEveryNumericIDInTheSpecIsDecided(t *testing.T) {
+// An id read from one answer goes into the next call as it is, so every id
+// is a string in Go, as the API writes it.
+func TestEveryIDInTheSpecIsAString(t *testing.T) {
 	found := map[string]bool{}
 	numeric := func(schema map[string]any) bool {
 		switch kind := schema["type"].(type) {
@@ -329,13 +321,6 @@ func TestEveryNumericIDInTheSpecIsDecided(t *testing.T) {
 		}
 	})
 	for name := range found {
-		if !gen.NumericIDs[name] && numbersThatStay[name] == "" {
-			t.Errorf("the spec writes the id %q as a number: add it to gen.NumericIDs, or to numbersThatStay with the reason", name)
-		}
-	}
-	for name := range gen.NumericIDs {
-		if !found[name] {
-			t.Errorf("gen.NumericIDs names %q, which the spec no longer writes as a number", name)
-		}
+		t.Errorf("the spec writes the id %q as a number", name)
 	}
 }
