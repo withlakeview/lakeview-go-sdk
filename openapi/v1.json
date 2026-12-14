@@ -2257,6 +2257,74 @@
                     }
                 ],
                 "responses": {
+                    "200": {
+                        "description": "The capability descriptors the caller may use, filtered by token abilities and plan.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CapabilityResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "plan": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "webinars": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "studio": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "webinars",
+                                                        "studio"
+                                                    ]
+                                                },
+                                                "test_account": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "expires_at": {
+                                                            "type": "string"
+                                                        },
+                                                        "claim_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "expires_at",
+                                                        "claim_url"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "plan"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
                     "401": {
                         "description": "Authentication is required or failed.",
                         "content": {
@@ -2338,32 +2406,6 @@
                             "application/vnd.api+json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "200": {
-                        "description": "The capability descriptors the caller may use, filtered by token abilities and plan.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/CapabilityResource"
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
                                 }
                             }
                         },

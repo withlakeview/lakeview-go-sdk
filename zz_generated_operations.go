@@ -359,17 +359,17 @@ func (s *CapabilitiesService) listRequest() (*request, error) {
 }
 
 // List sends GET /capabilities: List capabilities.
-func (s *CapabilitiesService) List(ctx context.Context) ([]Capability, error) {
+func (s *CapabilitiesService) List(ctx context.Context) (*CapabilitiesListResult, error) {
 	ctx = traced(ctx)
 	r, err := s.listRequest()
 	if err != nil {
 		return nil, err
 	}
-	var out []Capability
-	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+	var out CapabilitiesListResult
+	if err := s.c.call(ctx, r, &out); err != nil {
 		return nil, err
 	}
-	return out, nil
+	return &out, nil
 }
 
 func (s *ExportsService) getRequest(exportID string) (*request, error) {

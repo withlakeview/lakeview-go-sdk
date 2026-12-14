@@ -2,6 +2,12 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- `Capabilities.List` returns a `*CapabilitiesListResult` in place of `[]Capability`: the capabilities are in `Data`, and `Meta` holds what the API sends beside them. `Meta.Plan` says whether the Plan has webinars and the Studio; `Meta.TestAccount` is set for a test account's key, with when the account is deleted and the link that keeps it.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
