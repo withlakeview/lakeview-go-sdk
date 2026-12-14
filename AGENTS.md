@@ -4,10 +4,10 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 
 ## Layout
 
-- `zz_generated_types.go`, `zz_generated_operations.go`: written by `internal/gen` from `openapi/v1.json` and `names.json`. Never edit them; change the generator and run `go generate ./...`.
+- `zz_generated_types.go`, `zz_generated_operations.go`: written by `internal/gen` from `api.json`, the hub's reading of the spec and `names.json`; the generator only decides how that looks in Go. Never edit them; change the generator and run `go generate ./...`.
 - `client.go`, `transport.go`, `errors.go`, `decode.go`, `paging.go`, `trace.go`: sending, retries, idempotency, trace ids, errors, reading answers, lists.
 - `uploads.go`, `operations.go`, `exports.go`, `storage.go`, `webhook.go`, `extras.go`: the hand-written methods.
-- `openapi/v1.json`, `names.json`, `conformance/`: copies from the shared hub, `lakeview-sdks`. Never edit them here: change the hub and copy with its `sync.sh`.
+- `openapi/v1.json`, `names.json`, `api.json`, `conformance/`, `scripts/signoff-after-push.sh`, `scripts/within.sh`: copies from the shared hub, `lakeview-sdks`. Never edit them here: change the hub and copy with its `sync.sh`.
 
 ## Rules
 

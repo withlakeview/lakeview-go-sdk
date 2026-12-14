@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #
 # Posts the gh-signoff statuses automatically, from the lefthook pre-push hook.
+# The same file in every Lakeview SDK repo: it is changed in the hub repo,
+# lakeview-sdks, and copied out by its sync.sh.
 #
 # main's branch protection requires two commit statuses, signoff/tests and
-# signoff/lint. The full check suite (gofmt, go vet, staticcheck, the generated-code check, the module check and go test -race) runs on
-# this machine in the pre-push hook, not in CI. The
-# two statuses say that the suite passed here. This script posts them, so
+# signoff/lint. The full check suite (the pre-push commands that lefthook.yml
+# lists before this one) runs on this machine in the pre-push hook, not in CI.
+# The two statuses say that the suite passed here. This script posts them, so
 # nobody has to remember `gh signoff` on every PR.
 #
 # Timing: git has no post-push hook, and pre-push runs before the commit

@@ -27,10 +27,11 @@ func readFile(t *testing.T, name string) []byte {
 }
 
 // The generated files hold a type for every field and a method for every
-// operation of the spec. Generating them again from the committed spec must
-// change nothing; when it does, a spec operation or field is missing here.
+// operation of the spec. Generating them again from the committed api.json,
+// the hub's reading of the spec, must change nothing; when it does, a spec
+// operation or field is missing here.
 func TestGeneratedCodeMatchesTheSpec(t *testing.T) {
-	files, err := gen.Generate(readFile(t, "openapi/v1.json"), readFile(t, "names.json"))
+	files, err := gen.Generate(readFile(t, "api.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
