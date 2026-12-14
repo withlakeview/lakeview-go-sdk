@@ -52,6 +52,23 @@ func decodeResource(b []byte, id *string, attributes, relationships any, always 
 	return nil
 }
 
+// decodeResourceMeta reads the meta a JSON:API resource carries itself into
+// meta, a pointer to a pointer that stays nil when the resource has none.
+// always is set when the API always sends it.
+func decodeResourceMeta(b []byte, meta any, always bool) error {
+	var resource map[string]json.RawMessage
+	if err := json.Unmarshal(b, &resource); err != nil {
+		return err
+	}
+	if !present(resource, "meta") {
+		if always {
+			return &MissingFieldError{Field: "meta"}
+		}
+		return nil
+	}
+	return json.Unmarshal(resource["meta"], meta)
+}
+
 // document reads the top level of an answer: data, and meta and included when
 // the caller wants them. A nil target is not read.
 type document struct {

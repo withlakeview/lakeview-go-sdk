@@ -4,6 +4,11 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 ## Unreleased
 
+### Added
+
+- `Video.Meta.AvailableActions`: the actions the Video can take now, each named by the `ID` of a capability. The API always sends it; an answer without it is a `*MissingFieldError`.
+- `Folder.Meta.VideosCount`: the Videos directly in a Folder. `Meta` is set on a Folder from `Folders.List` or `Folders.Get`, and nil on one from a write or an include.
+
 ### Changed
 
 - `Capabilities.List` returns a `*CapabilitiesListResult` in place of `[]Capability`: the capabilities are in `Data`, and `Meta` holds what the API sends beside them. `Meta.Plan` says whether the Plan has webinars and the Studio; `Meta.TestAccount` is set for a test account's key, with when the account is deleted and the link that keeps it.

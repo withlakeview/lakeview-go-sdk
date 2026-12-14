@@ -367,7 +367,7 @@ func TestIncludeAsksForRelatedRecordsAndReadsThemTyped(t *testing.T) {
 	folder := func(id string) string {
 		return `{"id":"` + id + `","type":"folders","attributes":` + folderAttributes + `}`
 	}
-	videoRecord := `{"id":"vid-1","type":"videos","attributes":` + string(video.Data["attributes"]) + `}`
+	videoRecord := `{"id":"vid-1","type":"videos","attributes":` + string(video.Data["attributes"]) + `,"meta":{"available_actions":["show_video"]}}`
 
 	var query string
 	client := testClient(func(r *http.Request) (*http.Response, error) {
@@ -779,7 +779,7 @@ func TestVideoFiltersTakeGoValues(t *testing.T) {
 func TestAStatusComparesWithItsConstantAndANewOneIsKept(t *testing.T) {
 	record := func(status string) []byte {
 		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
-			"custom_fields":{},"not_matching_fields":[],"status":"` + status + `","origin":"live","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}}`)
+			"custom_fields":{},"not_matching_fields":[],"status":"` + status + `","origin":"live","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"},"meta":{"available_actions":[]}}`)
 	}
 	var video Video
 	if err := json.Unmarshal(record("ready"), &video); err != nil {
@@ -974,5 +974,46 @@ func TestACreatedLiveEventIsTheEventWithItsIngestOnlyWhenSent(t *testing.T) {
 		case tc.meta != "" && (created.Meta == nil || created.Meta.Ingest.StreamKey != "sk-1"):
 			t.Errorf("%s: the ingest details were read as %+v", tc.source, created.Meta)
 		}
+	}
+}
+
+func TestAResourceReadsItsOwnMeta(t *testing.T) {
+	video := func(meta string) []byte {
+		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
+			"custom_fields":{},"not_matching_fields":[],"status":"ready","origin":"live","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}` + meta + `}`)
+	}
+	folder := func(meta string) []byte {
+		return []byte(`{"id":"f-1","type":"folders","attributes":{"team_id":"1","created_by":null,"name":"Webinars","parent_id":null,"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}` + meta + `}`)
+	}
+
+	var got Video
+	if err := json.Unmarshal(video(`,"meta":{"available_actions":["show_video","archive_video"]}`), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Meta == nil || strings.Join(got.Meta.AvailableActions, ",") != "show_video,archive_video" {
+		t.Errorf("a Video's actions were read as %+v", got.Meta)
+	}
+
+	// The API always sends a Video's meta and the list inside it.
+	for _, meta := range []string{``, `,"meta":{}`} {
+		var missing *MissingFieldError
+		if err := json.Unmarshal(video(meta), new(Video)); !errors.As(err, &missing) {
+			t.Errorf("a Video with the meta %q was read with the error %v", meta, err)
+		}
+	}
+
+	var listed, written Folder
+	if err := json.Unmarshal(folder(`,"meta":{"videos_count":12}`), &listed); err != nil {
+		t.Fatal(err)
+	}
+	if listed.Meta == nil || listed.Meta.VideosCount != 12 {
+		t.Errorf("a listed Folder's count was read as %+v", listed.Meta)
+	}
+	// A Folder from a write or an include carries none.
+	if err := json.Unmarshal(folder(``), &written); err != nil {
+		t.Fatal(err)
+	}
+	if written.Meta != nil {
+		t.Errorf("a Folder without a meta was read with %+v", written.Meta)
 	}
 }

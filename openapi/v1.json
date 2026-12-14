@@ -2246,7 +2246,7 @@
         "/v1/capabilities": {
             "get": {
                 "operationId": "v1.capabilities.index",
-                "description": "Returns the actions the authenticated caller can perform and what each costs,\nfiltered to the caller's token abilities and plan. Cross-reference these names with\na resource's `meta.available_actions` to confirm both that you may perform an action\nand that the resource is in a state where it can run. `meta.plan` says whether your Plan\nhas webinars (Live events) and the Studio. For a test account's key,\n`meta.test_account` gives `expires_at`, when the account is deleted, and `claim_url`, the\nlink a person opens to keep it.",
+                "description": "Returns the actions the authenticated caller can perform and what each costs,\nfiltered to the caller's token abilities and plan. Only a Video lists its actions: compare these\nnames with the Video's `meta.available_actions` to confirm both that you may perform an\naction and that the Video is in a state where it can run. `meta.plan` says whether your Plan\nhas webinars (Live events) and the Studio. For a test account's key,\n`meta.test_account` gives `expires_at`, when the account is deleted, and `claim_url`, the\nlink a person opens to keep it.",
                 "summary": "List capabilities",
                 "tags": [
                     "Capabilities"
@@ -25031,6 +25031,27 @@
                                 ]
                             }
                         }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "description": "Sent in the Folder list and the Folder read. A Folder returned by a write or by `include` has no `meta`.",
+                        "examples": [
+                            {
+                                "videos_count": 12
+                            }
+                        ],
+                        "properties": {
+                            "videos_count": {
+                                "type": "integer",
+                                "description": "How many Videos are directly in this Folder. Videos in Folders inside it are not counted.",
+                                "examples": [
+                                    12
+                                ]
+                            }
+                        },
+                        "required": [
+                            "videos_count"
+                        ]
                     }
                 },
                 "required": [
@@ -30762,11 +30783,44 @@
                                 ]
                             }
                         }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "description": "What you can do with this Video now.",
+                        "examples": [
+                            {
+                                "available_actions": [
+                                    "show_video",
+                                    "update_video_metadata",
+                                    "archive_video"
+                                ]
+                            }
+                        ],
+                        "properties": {
+                            "available_actions": {
+                                "type": "array",
+                                "description": "The actions you can run on this Video in its current state, each named by the `id` of a capability from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.",
+                                "examples": [
+                                    [
+                                        "show_video",
+                                        "update_video_metadata",
+                                        "archive_video"
+                                    ]
+                                ],
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "required": [
+                            "available_actions"
+                        ]
                     }
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "meta"
                 ],
                 "title": "VideoResource"
             },
