@@ -4,17 +4,17 @@
     "about": "A 2xx answer without a field the API always sends ends as `missing_field`, naming the field. It is not retried.",
     "kind": "call",
     "call": {
-      "resource": "operations",
-      "method": "wait",
+      "resource": "videos",
+      "method": "get",
       "args": {
-        "operation_id": "op-1"
+        "video_id": "vid-1"
       }
     },
     "exchanges": [
       {
         "request": {
           "method": "GET",
-          "url": "https://api.example.test/api/v1/operations/op-1",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
           "query": {},
           "headers": {
             "Authorization": "Bearer test-token",
@@ -27,27 +27,82 @@
           "status": 200,
           "json": {
             "data": {
-              "id": "op-1",
-              "type": "operations",
+              "id": "vid-1",
+              "type": "videos",
               "attributes": {
-                "type": "media.transcode",
-                "status_reason": null,
-                "progress": {
-                  "percentage": 0,
-                  "stages": {
-                    "transcode": {
-                      "status": "pending",
-                      "percentage": 0
-                    }
-                  }
+                "title": "Product demo",
+                "description": "A short walkthrough",
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": "42",
+                "created_by": {
+                  "type": "api_key",
+                  "id": "7"
                 },
-                "result": null,
-                "error": null,
-                "poll_after_seconds": null
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": "12",
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
               }
-            },
-            "meta": {
-              "poll_after_seconds": null
             }
           }
         }
@@ -66,17 +121,17 @@
     "about": "A null where the API always sends a value counts as missing too.",
     "kind": "call",
     "call": {
-      "resource": "operations",
-      "method": "wait",
+      "resource": "videos",
+      "method": "get",
       "args": {
-        "operation_id": "op-1"
+        "video_id": "vid-1"
       }
     },
     "exchanges": [
       {
         "request": {
           "method": "GET",
-          "url": "https://api.example.test/api/v1/operations/op-1",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
           "query": {},
           "headers": {
             "Authorization": "Bearer test-token",
@@ -89,28 +144,83 @@
           "status": 200,
           "json": {
             "data": {
-              "id": "op-1",
-              "type": "operations",
+              "id": "vid-1",
+              "type": "videos",
               "attributes": {
-                "type": "media.transcode",
+                "title": "Product demo",
+                "description": "A short walkthrough",
                 "status": null,
-                "status_reason": null,
-                "progress": {
-                  "percentage": 0,
-                  "stages": {
-                    "transcode": {
-                      "status": "pending",
-                      "percentage": 0
-                    }
-                  }
+                "origin": "uploaded",
+                "live_stream_id": null,
+                "archived_at": null,
+                "archived_reason": null,
+                "replaced_at": null,
+                "orientation": "landscape",
+                "duration": 142,
+                "resolution_width": 1920,
+                "resolution_height": 1080,
+                "file_size": 8388608,
+                "mime_type": "video/mp4",
+                "processing_status": "completed",
+                "processing_stages": null,
+                "folder_id": null,
+                "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                "tags": [
+                  "onboarding",
+                  "product-demo"
+                ],
+                "team_id": "42",
+                "created_by": {
+                  "type": "api_key",
+                  "id": "7"
                 },
-                "result": null,
-                "error": null,
-                "poll_after_seconds": null
+                "custom_fields": {
+                  "partner": "Acme",
+                  "score": 4,
+                  "speakers": [
+                    "Ann",
+                    "Bo"
+                  ]
+                },
+                "field_schema_id": "12",
+                "not_matching_fields": [],
+                "created_at": "2025-01-15T10:00:00Z",
+                "updated_at": "2025-01-15T10:05:00Z"
+              },
+              "relationships": {
+                "renditions": {
+                  "data": [
+                    {
+                      "id": "rnd-1",
+                      "type": "renditions"
+                    },
+                    {
+                      "id": "rnd-2",
+                      "type": "renditions"
+                    }
+                  ]
+                },
+                "assets": {
+                  "data": [
+                    {
+                      "id": "ast-1",
+                      "type": "assets"
+                    }
+                  ]
+                },
+                "latest_processing_job": {
+                  "data": {
+                    "id": "job-99",
+                    "type": "processing-jobs"
+                  }
+                }
+              },
+              "meta": {
+                "available_actions": [
+                  "reprocess_video",
+                  "archive_video"
+                ]
               }
-            },
-            "meta": {
-              "poll_after_seconds": null
             }
           }
         }
@@ -628,17 +738,17 @@
     "about": "An error answer becomes its own error kind, never `missing_field`, though it has none of the resource's fields.",
     "kind": "call",
     "call": {
-      "resource": "operations",
-      "method": "wait",
+      "resource": "videos",
+      "method": "get",
       "args": {
-        "operation_id": "op-1"
+        "video_id": "vid-1"
       }
     },
     "exchanges": [
       {
         "request": {
           "method": "GET",
-          "url": "https://api.example.test/api/v1/operations/op-1",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
           "query": {},
           "headers": {
             "Authorization": "Bearer test-token",

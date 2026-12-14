@@ -1,6 +1,6 @@
 # Lakeview Go SDK
 
-The Go client for the [Lakeview](https://withlakeview.com) video API. Upload videos, manage your library, run live streams, download exports and receive webhooks, with every call and answer typed.
+The Go client for the [Lakeview](https://withlakeview.com) video API. Upload videos, manage your library, run live streams and check webhook signatures. Every call is one request of the API, generated from its spec, and every answer is typed.
 
 ## Install
 
@@ -78,7 +78,7 @@ These snippets use the `client` and `ctx` from the quick start, inside a functio
 
 ### List videos
 
-A list asks for more pages as you range over it. An error arrives as the second value and ends the loop.
+A list reads every page for you. An error arrives as the second value and ends the loop.
 
 ```go
 for video, err := range client.Videos.List(ctx, lakeview.VideosListParams{}) {
@@ -108,7 +108,7 @@ fmt.Println(upload.Video.ID)
 
 ### Handle an error
 
-Every error from the SDK has a kind you can test with `errors.Is`. An error answer from the API is an `*APIError`, and its kind is the API's error code. For a validation error, its `Errors` name each field that failed.
+Every error from the SDK is a `*lakeview.Error`, and its `Kind` can be tested with `errors.Is`. For an error answer from the API the kind is the API's error code, also in `Code`. For a validation error, `Errors` names each field that failed.
 
 ```go
 video, err := client.Videos.Get(ctx, videoID, lakeview.VideosGetParams{})
@@ -122,7 +122,7 @@ if err != nil {
 fmt.Println(video.Title)
 ```
 
-Every kind and error type, and what each carries, is in the [package reference](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk#Kind).
+Every kind, and what the error carries, is in the [package reference](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk#Kind).
 
 ### Go live
 
@@ -159,8 +159,8 @@ if event.PageURL != nil {
 	fmt.Println("Sign-up page", *event.PageURL)
 }
 // An encoder event comes with its server address and stream key, in this answer only.
-if event.Meta != nil {
-	fmt.Println(event.Meta.Ingest.ServerURL, event.Meta.Ingest.StreamKey)
+if event.Ingest != nil {
+	fmt.Println(event.Ingest.ServerURL, event.Ingest.StreamKey)
 }
 
 // Each person gets their own join link, shown only in the answer that adds them.
@@ -186,36 +186,65 @@ for person, err := range client.LiveEvents.Registrations(ctx, event.ID) {
 
 `Update`, `Reschedule` and `Cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `CreateGuestLink`, and `RevokeGuestLink` turns the link off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
 
-### Download an export
+### Wait for an operation
 
-`Exports.Video` downloads a video's source file into a folder, and with `Tiers` its encoded renditions too. `Exports.Library` does the same for every video you have.
+A long task, such as a reprocess, answers with an Operation. Read it again until its status is final; the SDK does not wait for you.
 
 ```go
-exported, err := client.Exports.Video(ctx, videoID, "backup", lakeview.ExportOptions{Tiers: []lakeview.ExportTier{lakeview.ExportTierRenditions}})
+started, err := client.Videos.Reprocess(ctx, videoID, lakeview.VideosReprocessParams{})
 if err != nil {
 	return err
 }
-fmt.Println(len(exported.DownloadedKeys), "files")
+operation := &started.Operation
+for operation.Status == lakeview.OperationStatusQueued || operation.Status == lakeview.OperationStatusRunning {
+	time.Sleep(2 * time.Second)
+	read, err := client.Operations.Get(ctx, operation.ID, lakeview.OperationsGetParams{})
+	if err != nil {
+		return err
+	}
+	operation = &read.Operation
+}
+fmt.Println(operation.Status)
 ```
 
-### Receive a webhook
+`Videos.PreviewReprocess` asks what the same call would cost and changes nothing.
 
-Lakeview signs each webhook over its raw body, in a `Signature` header. `WebhookHandler` wraps your handler and answers 403 to any delivery whose signature is not valid.
+### Export a video's files
+
+`Exports.ManifestForVideo` lists a video's files, each with a URL you can download for a short time. The SDK does not download them.
 
 ```go
-handle := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-	// The signature is valid. Read the event from r.Body.
-	w.WriteHeader(http.StatusNoContent)
-})
-secrets := []string{os.Getenv("LAKEVIEW_WEBHOOK_SECRET")}
-http.Handle("/webhooks/lakeview", lakeview.WebhookHandler(secrets, handle))
+manifest, err := client.Exports.ManifestForVideo(ctx, videoID, lakeview.ExportsManifestForVideoParams{Tiers: lakeview.Ptr("renditions")})
+if err != nil {
+	return err
+}
+for _, object := range manifest.Objects {
+	fmt.Println(object.Key, object.URL)
+}
 ```
 
-A delivery sent twice passes both times, so ignore an event you have already handled. Outside `net/http`, call `lakeview.VerifyWebhookSignature(secrets, body, signature)`.
+### Check a webhook signature
+
+Lakeview signs each webhook over its raw body, in a `Signature` header. Answer 403 when the signature is not valid.
+
+```go
+secrets := []string{os.Getenv("LAKEVIEW_WEBHOOK_SECRET")}
+http.HandleFunc("/webhooks/lakeview", func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil || !lakeview.VerifyWebhookSignature(secrets, body, r.Header.Get(lakeview.SignatureHeader)) {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	// The signature is valid. Read the event from body.
+	w.WriteHeader(http.StatusNoContent)
+})
+```
+
+A delivery sent twice passes both times, so ignore an event you have already handled.
 
 ### Everything else
 
-Folders, search, screenings, live events, imports, stats, captions and waiting on an operation work the same way. Each is a field of the client, and the [package reference](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk) lists every method. Every id is a string, so an id from one answer goes into the next call as it is.
+Folders, search, screenings, live events, imports, stats and captions work the same way. Each is a field of the client, each method is one request of the API, and the [package reference](https://pkg.go.dev/github.com/withlakeview/lakeview-go-sdk) lists every method. Every id is a string, so an id from one answer goes into the next call as it is.
 
 ## Good to know
 
@@ -223,19 +252,16 @@ Folders, search, screenings, live events, imports, stats, captions and waiting o
 
 A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Every write carries one idempotency key across its tries, so a retry never applies a change twice. Only the last failure is returned.
 
-When a retry can come from a new call, such as a queued job that runs twice, give `LiveStreams.Reserve` or `Screenings.Create` your own key in `IdempotencyKey`.
-
 ### Trace ids
 
-Every API request carries an `X-Trace-Id` header. A failed call has the id in `APIError.TraceID` and in its message: quote it when you write to support. To follow a call through your own logs, set your own id on the context. It must be a ULID: Lakeview would replace anything else with an id of its own, so such a call fails before it is sent.
+A failed call has the answer's `X-Trace-Id` in `Error.TraceID` and in its message: quote it when you write to support.
 
 ```go
-ctx = lakeview.WithTraceID(ctx, "01JQ8Z5K3V9X2M4N6P8R0T1W3Y")
 _, err := client.Videos.Get(ctx, videoID, lakeview.VideosGetParams{})
 
-var apiError *lakeview.APIError
-if errors.As(err, &apiError) {
-	log.Println("trace id:", apiError.TraceID)
+var failure *lakeview.Error
+if errors.As(err, &failure) {
+	log.Println("trace id:", failure.TraceID)
 }
 ```
 
@@ -259,7 +285,7 @@ if err != nil {
 |---|---|
 | `lakeview.WithBaseURL(url)` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
 | `lakeview.WithHTTPClient(client)` | Your own `*http.Client` for API requests. The default allows 8 seconds for an answer. A redirect is never followed. |
-| `lakeview.WithStorageHTTPClient(client)` | Your own `*http.Client` for uploads and downloads. |
+| `lakeview.WithStorageHTTPClient(client)` | Your own `*http.Client` for the parts of an upload. |
 
 Pass them to `lakeview.New` after the token. Every call takes a `context.Context` first and stops when it is cancelled.
 

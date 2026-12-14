@@ -53,27 +53,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -342,23 +338,19 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 7,
-              "total_parts": 2,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -553,9 +545,7 @@
         "file": "clip.mp4",
         "source_metadata": {
           "duration_seconds": 12,
-          "probe_metadata": {
-            "codec": "h264"
-          }
+          "resolution_width": 1920
         },
         "folder_id": "99"
       }
@@ -603,27 +593,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -718,11 +704,8 @@
             ],
             "source_metadata": {
               "duration_seconds": 12,
-              "resolution_width": null,
-              "resolution_height": null,
-              "probe_metadata": {
-                "codec": "h264"
-              }
+              "resolution_width": 1920,
+              "resolution_height": null
             },
             "folder_id": "99"
           }
@@ -876,27 +859,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -1146,27 +1125,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -1256,27 +1231,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -1366,27 +1337,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -1476,27 +1443,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -1587,27 +1550,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -1757,27 +1716,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -2082,27 +2037,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -2369,27 +2320,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -2674,27 +2621,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -2815,27 +2758,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -2956,27 +2895,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -3061,27 +2996,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -3167,27 +3098,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  },
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": []
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                },
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": []
             }
           }
         }
@@ -3307,28 +3234,24 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": [
+                  {
+                    "part_number": 1,
+                    "etag": "\"srv-1\""
+                  },
+                  {
+                    "part_number": 2,
+                    "etag": "\"srv-2\""
+                  }
+                ]
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": [
-                {
-                  "part_number": 1,
-                  "etag": "\"srv-1\""
-                },
-                {
-                  "part_number": 2,
-                  "etag": "\"srv-2\""
-                }
-              ]
             }
           }
         }
@@ -3539,28 +3462,24 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  },
+                  {
+                    "part_number": 1,
+                    "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
+                  }
+                ],
+                "completed_parts": [
+                  {
+                    "part_number": 2,
+                    "etag": "\"srv-2\""
+                  }
+                ]
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                },
-                {
-                  "part_number": 1,
-                  "url": "https://storage.example.test/uploads/u-1/parts/1?X-Amz-Signature=sig-1"
-                }
-              ],
-              "completed_parts": [
-                {
-                  "part_number": 2,
-                  "etag": "\"srv-2\""
-                }
-              ]
             }
           }
         }
@@ -3799,28 +3718,24 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 2,
+                    "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
+                  },
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": [
+                  {
+                    "part_number": 1,
+                    "etag": "\"srv-1\""
+                  }
+                ]
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 2,
-                  "url": "https://storage.example.test/uploads/u-1/parts/2?X-Amz-Signature=sig-2"
-                },
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": [
-                {
-                  "part_number": 1,
-                  "etag": "\"srv-1\""
-                }
-              ]
             }
           }
         }
@@ -3913,27 +3828,23 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [],
+                "completed_parts": [
+                  {
+                    "part_number": 1,
+                    "etag": "\"srv-1\""
+                  },
+                  {
+                    "part_number": 2,
+                    "etag": "\"srv-2\""
+                  },
+                  {
+                    "part_number": 3,
+                    "etag": "\"srv-3\""
+                  }
+                ]
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [],
-              "completed_parts": [
-                {
-                  "part_number": 1,
-                  "etag": "\"srv-1\""
-                },
-                {
-                  "part_number": 2,
-                  "etag": "\"srv-2\""
-                },
-                {
-                  "part_number": 3,
-                  "etag": "\"srv-3\""
-                }
-              ]
             }
           }
         }
@@ -4116,28 +4027,24 @@
                   "id": "7"
                 },
                 "created_at": "2025-01-01T00:00:00Z",
-                "updated_at": "2025-01-01T00:00:00Z"
+                "updated_at": "2025-01-01T00:00:00Z",
+                "presigned_urls": [
+                  {
+                    "part_number": 3,
+                    "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
+                  }
+                ],
+                "completed_parts": [
+                  {
+                    "part_number": 1,
+                    "etag": "\"srv-1\""
+                  },
+                  {
+                    "part_number": 2,
+                    "etag": "\"srv-2\""
+                  }
+                ]
               }
-            },
-            "meta": {
-              "part_size": 4,
-              "total_parts": 3,
-              "presigned_urls": [
-                {
-                  "part_number": 3,
-                  "url": "https://storage.example.test/uploads/u-1/parts/3?X-Amz-Signature=sig-3"
-                }
-              ],
-              "completed_parts": [
-                {
-                  "part_number": 1,
-                  "etag": "\"srv-1\""
-                },
-                {
-                  "part_number": 2,
-                  "etag": "\"srv-2\""
-                }
-              ]
             }
           }
         }

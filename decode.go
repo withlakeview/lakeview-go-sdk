@@ -21,7 +21,7 @@ func decodeObject(b []byte, out any, always ...string) error {
 	}
 	for _, field := range always {
 		if !present(object, field) {
-			return &MissingFieldError{Field: field}
+			return missingField(field)
 		}
 	}
 	return json.Unmarshal(b, out)
@@ -35,13 +35,13 @@ func decodeResource(b []byte, id *string, attributes, relationships any, always 
 		return err
 	}
 	if !present(resource, "id") {
-		return &MissingFieldError{Field: "id"}
+		return missingField("id")
 	}
 	if err := json.Unmarshal(resource["id"], id); err != nil {
 		return err
 	}
 	if !present(resource, "attributes") {
-		return &MissingFieldError{Field: "attributes"}
+		return missingField("attributes")
 	}
 	if err := decodeObject(resource["attributes"], attributes, always...); err != nil {
 		return err
@@ -62,7 +62,7 @@ func decodeResourceMeta(b []byte, meta any, always bool) error {
 	}
 	if !present(resource, "meta") {
 		if always {
-			return &MissingFieldError{Field: "meta"}
+			return missingField("meta")
 		}
 		return nil
 	}
@@ -84,7 +84,7 @@ func (d *document) UnmarshalJSON(b []byte) error {
 	}
 	if d.data != nil {
 		if !present(top, "data") {
-			return &MissingFieldError{Field: "data"}
+			return missingField("data")
 		}
 		if err := json.Unmarshal(top["data"], d.data); err != nil {
 			return wrongShape("data", err)
@@ -96,7 +96,7 @@ func (d *document) UnmarshalJSON(b []byte) error {
 				return wrongShape("meta", err)
 			}
 		} else if d.metaAlways {
-			return &MissingFieldError{Field: "meta"}
+			return missingField("meta")
 		}
 	}
 	if d.included != nil && present(top, "included") {
@@ -111,26 +111,7 @@ func (d *document) UnmarshalJSON(b []byte) error {
 func wrongShape(field string, err error) error {
 	var mismatch *json.UnmarshalTypeError
 	if errors.As(err, &mismatch) && mismatch.Field == "" {
-		return &MissingFieldError{Field: field}
+		return missingField(field)
 	}
 	return err
-}
-
-// costPreview reads the answer to a dry run, which carries only a cost estimate.
-type costPreview struct {
-	cost OperationCost
-}
-
-func (p *costPreview) UnmarshalJSON(b []byte) error {
-	var meta struct {
-		Cost *OperationCost `json:"cost"`
-	}
-	if err := (&document{meta: &meta, metaAlways: true}).UnmarshalJSON(b); err != nil {
-		return err
-	}
-	if meta.Cost == nil {
-		return &MissingFieldError{Field: "cost"}
-	}
-	p.cost = *meta.Cost
-	return nil
 }

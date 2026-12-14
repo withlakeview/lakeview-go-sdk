@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -197,9 +196,9 @@ func loadCases(t *testing.T) []conformanceCase {
 
 func TestConformance(t *testing.T) {
 	cases := loadCases(t)
-	// The hub has 194 cases; a lower number means some were not found.
-	if len(cases) < 194 {
-		t.Fatalf("found %d cases, want at least 194", len(cases))
+	// The hub has 168 cases; a lower number means some were not found.
+	if len(cases) < 168 {
+		t.Fatalf("found %d cases, want at least 168", len(cases))
 	}
 	for _, c := range cases {
 		t.Run(c.ID, func(t *testing.T) {
@@ -222,13 +221,7 @@ func TestConformance(t *testing.T) {
 }
 
 func runCallCase(t *testing.T, c conformanceCase) {
-	root := t.TempDir()
-	in, out := filepath.Join(root, "in"), filepath.Join(root, "out")
-	for _, dir := range []string{in, out} {
-		if err := os.Mkdir(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
+	in := t.TempDir()
 	for name, content := range c.Files {
 		if err := os.WriteFile(filepath.Join(in, name), []byte(content), 0o644); err != nil {
 			t.Fatal(err)
@@ -243,7 +236,7 @@ func runCallCase(t *testing.T, c conformanceCase) {
 	client.sleep = script.sleep
 
 	progress := []any{}
-	result, err := makeCall(client, c, in, out, &progress)
+	result, err := makeCall(client, c, in, &progress)
 
 	if script.next < len(script.exchanges) {
 		script.problem("%d exchanges were never used", len(script.exchanges)-script.next)
@@ -276,30 +269,16 @@ func runCallCase(t *testing.T, c conformanceCase) {
 	if want, ok := c.Expect["progress"]; ok && !reflect.DeepEqual(plain(progress), want) {
 		t.Errorf("progress = %v, want %v", plain(progress), want)
 	}
-	if want, ok := c.Expect["files"]; ok {
-		got := map[string]any{}
-		_ = filepath.WalkDir(out, func(path string, entry fs.DirEntry, err error) error {
-			if err == nil && !entry.IsDir() {
-				content, _ := os.ReadFile(path)
-				relative, _ := filepath.Rel(out, path)
-				got[filepath.ToSlash(relative)] = string(content)
-			}
-			return nil
-		})
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("files = %v, want %v", got, want)
-		}
-	}
-	// Anything beside in/ and out/ was written outside the destination.
-	entries, _ := os.ReadDir(root)
-	if len(entries) != 2 {
-		t.Errorf("the case folder holds %d entries, want only in/ and out/", len(entries))
+	// Anything beside the case's files was written by the call.
+	entries, _ := os.ReadDir(in)
+	if len(entries) != len(c.Files) {
+		t.Errorf("the case folder holds %d entries, want only the case's %d files", len(entries), len(c.Files))
 	}
 }
 
 // makeCall makes the one SDK call a case names and returns what the case
 // compares its result with.
-func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any) (any, error) {
+func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (any, error) {
 	ctx := context.Background()
 	text := func(name string) string { s, _ := c.Call.Args[name].(string); return s }
 	number := func(name string) int { f, _ := c.Call.Args[name].(float64); return int(f) }
@@ -314,17 +293,21 @@ func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any
 		}
 		return map[string]any{"ids": list}, nil
 	}
-	var waitOptions []WaitOption
-	if number("max_polls") > 0 {
-		waitOptions = append(waitOptions, WithMaxPolls(number("max_polls")))
-	}
 	uploadOptions := UploadOptions{
-		ContentType: text("content_type"),
+		ContentType: VideoMimeType(text("content_type")),
 		OnProgress: func(p UploadProgress) bool {
 			return keepGoing(map[string]any{"bytes_uploaded": p.BytesUploaded, "total_bytes": p.TotalBytes, "parts_completed": p.PartsCompleted, "total_parts": p.TotalParts})
 		},
 	}
-	uploadOptions.SourceMetadata, _ = c.Call.Args["source_metadata"].(map[string]any)
+	metadata, _ := c.Call.Args["source_metadata"].(map[string]any)
+	for key, value := range metadata {
+		measure := map[string]*Nullable[int64]{"duration_seconds": &uploadOptions.SourceMetadata.DurationSeconds,
+			"resolution_width": &uploadOptions.SourceMetadata.ResolutionWidth, "resolution_height": &uploadOptions.SourceMetadata.ResolutionHeight}[key]
+		if measure == nil {
+			return nil, fmt.Errorf("the runner does not know the source metadata %s", key)
+		}
+		*measure = Value(int64(value.(float64)))
+	}
 	uploadOptions.FolderID = text("folder_id")
 	uploaded := func(result *UploadResult, err error) (any, error) {
 		if err != nil {
@@ -336,23 +319,6 @@ func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any
 		}
 		return outcome, nil
 	}
-	exportOptions := ExportOptions{
-		MaxPolls: number("max_polls"),
-		OnProgress: func(p ExportProgress) bool {
-			return keepGoing(map[string]any{"objects_completed": p.ObjectsCompleted, "total_objects": p.TotalObjects, "bytes_downloaded": p.BytesDownloaded})
-		},
-	}
-	tiers, _ := c.Call.Args["tiers"].([]any)
-	for _, tier := range tiers {
-		exportOptions.Tiers = append(exportOptions.Tiers, ExportTier(tier.(string)))
-	}
-	exported := func(result *ExportResult, err error) (any, error) {
-		if err != nil {
-			return nil, err
-		}
-		return map[string]any{"downloaded_keys": result.DownloadedKeys, "paused": result.Paused}, nil
-	}
-
 	switch c.Call.Resource + "." + c.Call.Method {
 	case "videos.get":
 		video, err := client.Videos.Get(ctx, text("video_id"), VideosGetParams{})
@@ -387,20 +353,10 @@ func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any
 			list = append(list, row.ID)
 		}
 		return ids(list, nil)
-	case "operations.wait":
-		operation, err := client.Operations.Wait(ctx, text("operation_id"), waitOptions...)
-		if err != nil {
-			return nil, err
-		}
-		return map[string]any{"id": operation.ID, "status": operation.Status}, nil
 	case "uploads.start":
 		return uploaded(client.Uploads.Start(ctx, filepath.Join(in, text("file")), uploadOptions))
 	case "uploads.resume":
 		return uploaded(client.Uploads.Resume(ctx, text("upload_session_id"), filepath.Join(in, text("file")), uploadOptions))
-	case "exports.video":
-		return exported(client.Exports.Video(ctx, text("video_id"), out, exportOptions))
-	case "exports.library":
-		return exported(client.Exports.Library(ctx, out, exportOptions))
 	case "liveEvents.list":
 		list := []string{}
 		for event, err := range client.LiveEvents.List(ctx, LiveEventsListParams{}) {
@@ -433,55 +389,28 @@ func errorKeys(err error) map[string]any {
 		}
 		return s
 	}
-	var kind Kind
-	if !errors.As(err, &kind) {
-		kind = "not an error of this package: " + Kind(err.Error())
+	var failure *Error
+	if !errors.As(err, &failure) {
+		return map[string]any{"kind": "not an error of this package: " + err.Error()}
 	}
 	keys := map[string]any{}
-	var (
-		api        *APIError
-		missing    *MissingFieldError
-		paging     *ListPagingError
-		failed     *OperationFailedError
-		timedOut   *OperationTimedOutError
-		unexpected *UnexpectedOperationStatusError
-		storage    *StorageError
-	)
-	switch {
-	case errors.As(err, &api):
-		kind = api.Kind
-		keys = map[string]any{"code": api.Code, "status": api.Status, "category": orNil(api.Category), "title": orNil(api.Title),
-			"detail": orNil(api.Detail), "remediation": orNil(api.Remediation), "retryable": api.Retryable,
-			"retry_after_seconds": api.RetryAfterSeconds, "docs_url": orNil(api.DocsURL)}
-	case errors.As(err, &missing):
-		kind = ErrMissingField
-		keys = map[string]any{"field": missing.Field, "status": missing.Status, "retryable": false}
-	case errors.As(err, &paging):
-		kind = ErrListPaging
-		keys = map[string]any{"retryable": paging.Retryable}
-	case errors.As(err, &failed):
-		kind = ErrOperationFailed
-		keys = map[string]any{"operation_id": failed.OperationID, "operation_type": failed.OperationType, "status": failed.Status,
-			"error_class": orNil(failed.ErrorClass), "error_reason": orNil(failed.ErrorReason)}
-	case errors.As(err, &timedOut):
-		kind = ErrOperationTimedOut
-		keys = map[string]any{"operation_id": timedOut.OperationID, "last_status": timedOut.LastStatus, "max_polls": timedOut.MaxPolls}
-	case errors.As(err, &unexpected):
-		kind = ErrUnexpectedOperationStatus
-		keys = map[string]any{"operation_id": unexpected.OperationID, "status": unexpected.Status}
-	case errors.As(err, &storage):
-		kind = ErrStorage
+	switch failure.Kind {
+	case ErrMissingField:
+		keys = map[string]any{"field": failure.Field, "status": failure.Status, "retryable": false}
+	case ErrListPaging:
+		keys = map[string]any{"retryable": failure.Retryable}
+	case ErrStorage:
 		keys = map[string]any{"status": nil}
-		if storage.Status != 0 {
-			keys["status"] = storage.Status
+		if failure.Status != 0 {
+			keys["status"] = failure.Status
 		}
+	case ErrTransport, ErrInvalidArgument:
 	default:
-		for _, known := range []Kind{ErrTransport, ErrUnsafeExportKey, ErrExportManifestMissing, ErrExportObjectMissing, ErrInvalidArgument} {
-			if errors.Is(err, known) {
-				kind = known
-			}
-		}
+		keys = map[string]any{"code": failure.Code, "status": failure.Status, "category": orNil(failure.Category), "title": orNil(failure.Title),
+			"detail": orNil(failure.Detail), "remediation": orNil(failure.Remediation), "retryable": failure.Retryable,
+			"retry_after_seconds": failure.RetryAfterSeconds, "docs_url": orNil(failure.DocsURL)}
 	}
+	kind := failure.Kind
 	keys["kind"] = string(kind)
 	return keys
 }

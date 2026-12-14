@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Lakeview",
-        "version": "0.5.0",
+        "version": "0.6.0",
         "description": "The Lakeview API is a JSON:API service. Every response uses the `application/vnd.api+json`\ncontent type and the standard resource object shape (`type`, `id`, `attributes`,\n`relationships`), with top-level `links` and `meta` where relevant. Errors share one shape,\ndocumented under each operation.\n\nUsing Claude, ChatGPT or a coding agent? [Connect it to the MCP server](/docs/mcp).\n\n## Authentication\n\nEvery call carries an API token in the `Authorization: Bearer <token>` header. A team\nowner or admin creates tokens in the dashboard under Settings, API tokens. API tokens\ncannot create other tokens through the API.\n\nA token gets its abilities from a preset (`read-only`, `full` or `mcp`) or from a list of\n`resource:verb` abilities. The token value is returned once when it is created. Store it\nthen, because it can't be read again. A call that needs an ability the token lacks returns a\n403 `missing_ability` error.\n\n## Verifying webhook signatures\n\nEvery webhook request Lakeview sends carries a `Signature` header. Its value is the\nHMAC-SHA256 of the raw request body, keyed with the endpoint's signing secret, written as\nlowercase hex. Each webhook endpoint has its own secret. It is returned once, in\n`data.attributes.signing_secret`, when you create the endpoint or rotate its secret with\n`POST /v1/webhook-endpoints/{webhookEndpoint}/secret`.\n\nTo check a request, compute the HMAC over the body exactly as received, before parsing the\nJSON, and compare it with the header using a constant-time comparison. Reject the request\nif they differ. In PHP:\n\n```php\n$expected = hash_hmac('sha256', $rawBody, $signingSecret);\n\nif (! hash_equals($expected, (string) $request->header('Signature'))) {\n    abort(401);\n}\n```\n\nRotating a secret replaces the old one at once, with no overlap, so update your receiver\nwhen you rotate.\n\n## Sparse fieldsets and includes\n\nEvery resource response supports two JSON:API query conventions, so you can ask for exactly\nthe data you need in a single request. They apply uniformly to every endpoint that returns a\nresource, so they are described here once rather than repeated on each operation.\n\n### Sparse fieldsets\n\n`fields[<type>]` limits the attributes returned for a given resource type to a comma separated\nlist. For example, `fields[videos]=title,status` returns only `title` and `status` on `videos`\nresources. The resource schemas mark as required every attribute a resource carries when\nyou send no `fields`; `fields[<type>]` leaves out the other attributes of that type only.\n\n### Compound includes\n\n`include` returns related resources in the same document. A comma separated list includes\nseveral relationships, for example `include=renditions,assets` on a video or\n`include=subject` on an operation. Each endpoint accepts only its own resource's\nrelationships, not nested paths such as `folder.videos`, and answers any other include\nwith a 422 `validation_failed` error on `include`."
     },
     "servers": [
@@ -1210,7 +1210,7 @@
         "/v1/videos/{video}/caption-translations": {
             "post": {
                 "operationId": "v1.videos.captionTranslations.store",
-                "description": "Starts one translation per requested language from the captions of one of the Video's\naudio tracks: the primary track unless you send `audio_track_id`. It returns what\nhappened to each language. Each new caption track appears in\nthe Video's assets when its translation finishes. A language that matches the source,\nor that already has a caption when `retranslate` is false, comes back as skipped and\ncosts nothing. A plan without caption translation gets a 402.\n\nThis call costs money, so it supports a dry run: send `dry_run` or `Prefer: dry-run` to\nget the cost estimate in `meta.cost` (200) without starting anything. Its\n`would_cross_budget` says whether the spend would pass your budget.",
+                "description": "Starts one translation per requested language from the captions of one of the Video's\naudio tracks: the primary track unless you send `audio_track_id`. It returns what\nhappened to each language. Each new caption track appears in\nthe Video's assets when its translation finishes. A language that matches the source,\nor that already has a caption when `retranslate` is false, comes back as skipped and\ncosts nothing. A plan without caption translation gets a 402.\n\nThis call costs money, so it supports a dry run: send `dry_run` or `Prefer: dry-run` to\nget the cost estimate as a `cost-estimates` resource (200) without starting anything. Its\n`would_cross_budget` says whether the spend would pass your budget. A refusal carries the\nsame estimate in the error document's `meta.cost`.",
                 "summary": "Request a caption translation",
                 "tags": [
                     "Assets"
@@ -1346,30 +1346,18 @@
                         }
                     },
                     "200": {
-                        "description": "The dry-run cost preview, with no side effects.",
+                        "description": "The answer to a dry run: what the call would cost, as a `cost-estimates` resource. Nothing was started or stored.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "dry_run": {
-                                                    "type": "boolean"
-                                                },
-                                                "cost": {
-                                                    "$ref": "#/components/schemas/OperationCost"
-                                                }
-                                            },
-                                            "required": [
-                                                "dry_run",
-                                                "cost"
-                                            ]
+                                        "data": {
+                                            "$ref": "#/components/schemas/CostEstimateResource"
                                         }
                                     },
                                     "required": [
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -1381,7 +1369,7 @@
                         }
                     },
                     "202": {
-                        "description": "The translation requests that were accepted, one per language. The cost estimate is in `meta.cost`.",
+                        "description": "What happened to each requested language: one `caption-translations` resource per language.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -1392,22 +1380,10 @@
                                             "items": {
                                                 "$ref": "#/components/schemas/CaptionTranslationResource"
                                             }
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "cost": {
-                                                    "$ref": "#/components/schemas/OperationCost"
-                                                }
-                                            },
-                                            "required": [
-                                                "cost"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -1531,7 +1507,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "The new Upload Session for the audio file, with an upload URL for each part\nin `meta.presigned_urls`.",
+                        "description": "The new Upload Session for the audio file, with an upload URL for each part\nin its `presigned_urls` attribute.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -1539,64 +1515,10 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/UploadSessionResource"
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "part_size": {
-                                                    "type": "integer"
-                                                },
-                                                "total_parts": {
-                                                    "type": "integer"
-                                                },
-                                                "presigned_urls": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "part_number": {
-                                                                "type": "integer"
-                                                            },
-                                                            "url": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "part_number",
-                                                            "url"
-                                                        ]
-                                                    }
-                                                },
-                                                "completed_parts": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "part_number": {
-                                                                "type": "integer"
-                                                            },
-                                                            "etag": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "part_number",
-                                                            "etag"
-                                                        ]
-                                                    }
-                                                }
-                                            },
-                                            "required": [
-                                                "part_size",
-                                                "total_parts",
-                                                "presigned_urls",
-                                                "completed_parts"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -2246,7 +2168,7 @@
         "/v1/capabilities": {
             "get": {
                 "operationId": "v1.capabilities.index",
-                "description": "Returns the actions the authenticated caller can perform and what each costs,\nfiltered to the caller's token abilities and plan. Only a Video lists its actions: compare these\nnames with the Video's `meta.available_actions` to confirm both that you may perform an\naction and that the Video is in a state where it can run. `meta.plan` says whether your Plan\nhas webinars (Live events) and the Studio. For a test account's key,\n`meta.test_account` gives `expires_at`, when the account is deleted, and `claim_url`, the\nlink a person opens to keep it.",
+                "description": "Returns the actions the authenticated caller can perform and what each costs,\nfiltered to the caller's token abilities and plan. Only a Video lists its actions: compare\nthe `name` of each entry in `actions` with the Video's `meta.available_actions` to confirm\nboth that you may perform an action and that the Video is in a state where it can run.\n`plan` says whether your Plan has webinars (Live events) and the Studio. For a test\naccount's key, `test_account` gives `expires_at`, when the account is deleted, and\n`claim_url`, the link a person opens to keep it; for any other key it is null. The answer\nis one resource, and its id is your Team's id.",
                 "summary": "List capabilities",
                 "tags": [
                     "Capabilities"
@@ -2258,63 +2180,18 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The capability descriptors the caller may use, filtered by token abilities and plan.",
+                        "description": "What the caller may do: its actions, filtered by token abilities and plan, and what its Plan includes.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/CapabilityResource"
-                                            }
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "plan": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "webinars": {
-                                                            "type": "boolean"
-                                                        },
-                                                        "studio": {
-                                                            "type": "boolean"
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "webinars",
-                                                        "studio"
-                                                    ]
-                                                },
-                                                "test_account": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "expires_at": {
-                                                            "type": "string"
-                                                        },
-                                                        "claim_url": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "expires_at",
-                                                        "claim_url"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "plan"
-                                            ]
+                                            "$ref": "#/components/schemas/CapabilityResource"
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -2859,84 +2736,16 @@
                     "200": {
                         "description": "The export manifest for the Video, with a short-lived download URL for each file.",
                         "content": {
-                            "application/json": {
+                            "application/vnd.api+json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "export": {
-                                            "type": "object",
-                                            "properties": {
-                                                "scope": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "video",
-                                                        "library"
-                                                    ]
-                                                },
-                                                "tiers": {
-                                                    "type": "array",
-                                                    "items": {}
-                                                },
-                                                "expires_in_seconds": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "required": [
-                                                "scope",
-                                                "tiers",
-                                                "expires_in_seconds"
-                                            ]
-                                        },
-                                        "counts": {
-                                            "type": "object",
-                                            "properties": {
-                                                "videos": {
-                                                    "type": "integer"
-                                                },
-                                                "objects": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "required": [
-                                                "videos",
-                                                "objects"
-                                            ]
-                                        },
-                                        "videos": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "string"
-                                                    },
-                                                    "title": {
-                                                        "type": "string"
-                                                    },
-                                                    "description": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "title",
-                                                    "description"
-                                                ]
-                                            }
-                                        },
-                                        "objects": {
-                                            "type": "array",
-                                            "items": {}
+                                        "data": {
+                                            "$ref": "#/components/schemas/ExportManifestResource"
                                         }
                                     },
                                     "required": [
-                                        "export",
-                                        "counts",
-                                        "videos",
-                                        "objects"
+                                        "data"
                                     ]
                                 }
                             }
@@ -3087,29 +2896,10 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/ExportOperationResource"
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "poll_after_seconds": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "manifest": {
-                                                    "type": "null"
-                                                }
-                                            },
-                                            "required": [
-                                                "poll_after_seconds",
-                                                "manifest"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -3231,7 +3021,7 @@
         "/v1/exports/{export}": {
             "get": {
                 "operationId": "v1.exports.show",
-                "description": "Returns the Export's status and counts. The counts are as built: the files of a Video\ndeleted or taken down since are left out of the lists but still counted. Its statuses have the same names as an\nOperation's. Once the Export has succeeded, the document `meta` holds the list of download\nURLs. They are signed again on every poll, so poll again to replace an expired URL. An\nExport you don't own returns the same 404 as one that doesn't exist.",
+                "description": "Returns the Export's status and counts. The counts are as built: the files of a Video\ndeleted or taken down since are left out of the lists but still counted. Its statuses have the same names as an\nOperation's. Once the Export has succeeded, its `manifest` attribute holds the list of\ndownload URLs. They are signed again on every poll, so poll again to replace an expired URL. An\nExport you don't own returns the same 404 as one that doesn't exist.",
                 "summary": "Poll a whole-library Export",
                 "tags": [
                     "Exports"
@@ -3251,7 +3041,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The Export. Once it has succeeded, `meta` lists the download URLs.",
+                        "description": "The Export. Once it has succeeded, its `manifest` attribute lists the download URLs.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -3259,108 +3049,10 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/ExportOperationResource"
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "poll_after_seconds": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "manifest": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
-                                                    ],
-                                                    "properties": {
-                                                        "export": {
-                                                            "type": "object",
-                                                            "properties": {
-                                                                "scope": {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "video",
-                                                                        "library"
-                                                                    ]
-                                                                },
-                                                                "tiers": {
-                                                                    "type": "array",
-                                                                    "items": {}
-                                                                },
-                                                                "expires_in_seconds": {
-                                                                    "type": "integer"
-                                                                }
-                                                            },
-                                                            "required": [
-                                                                "scope",
-                                                                "tiers",
-                                                                "expires_in_seconds"
-                                                            ]
-                                                        },
-                                                        "counts": {
-                                                            "type": "object",
-                                                            "properties": {
-                                                                "videos": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "objects": {
-                                                                    "type": "integer"
-                                                                }
-                                                            },
-                                                            "required": [
-                                                                "videos",
-                                                                "objects"
-                                                            ]
-                                                        },
-                                                        "videos": {
-                                                            "type": "array",
-                                                            "items": {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "title": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "description": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "title",
-                                                                    "description"
-                                                                ]
-                                                            }
-                                                        },
-                                                        "objects": {
-                                                            "type": "array",
-                                                            "items": {}
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "export",
-                                                        "counts",
-                                                        "videos",
-                                                        "objects"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "poll_after_seconds",
-                                                "manifest"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -4562,7 +4254,7 @@
         "/v1/folders/{folder}": {
             "get": {
                 "operationId": "v1.folders.show",
-                "description": "Returns the Folder. Use `include=subfolders,videos` to get the Folders and Videos\ndirectly inside it. Each included list holds at most 100: Subfolders ordered by name,\nVideos newest first. `meta.subfolders_count` and `meta.videos_count` always give the full\ncounts, so a count above 100 means the list was cut short. For the full set, page through\n`GET /v1/folders?filter[parent_id]=` and `GET /v1/videos?filter[folder_id]=` with this\nFolder's id. `include` accepts only `parent`, `subfolders` and `videos`; a nested include\nsuch as `subfolders.videos` returns 422.",
+                "description": "Returns the Folder. Use `include=subfolders,videos` to get the Folders and Videos\ndirectly inside it. Each included list holds at most 100: Subfolders ordered by name,\nVideos newest first. The Folder's own `meta.subfolders_count` and `meta.videos_count` always give the full\ncounts, so a count above 100 means the list was cut short. For the full set, page through\n`GET /v1/folders?filter[parent_id]=` and `GET /v1/videos?filter[folder_id]=` with this\nFolder's id. `include` accepts only `parent`, `subfolders` and `videos`; a nested include\nsuch as `subfolders.videos` returns 422.",
                 "summary": "Retrieve a Folder",
                 "tags": [
                     "Folders"
@@ -4616,26 +4308,10 @@
                                                     }
                                                 ]
                                             }
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "subfolders_count": {
-                                                    "type": "integer"
-                                                },
-                                                "videos_count": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "required": [
-                                                "subfolders_count",
-                                                "videos_count"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -5285,25 +4961,10 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/ImportOperationResource"
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "poll_after_seconds": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "poll_after_seconds"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -5468,25 +5129,10 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/ImportOperationResource"
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "poll_after_seconds": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "poll_after_seconds"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -6789,7 +6435,7 @@
             },
             "post": {
                 "operationId": "v1.live-events.store",
-                "description": "Schedules an event that goes live from your encoder, a meeting, the Studio or a ready Video,\nthe same event the app makes, and it shows in Live like one made there. An `encoder` event\ncomes back with `meta.ingest`, the server address and stream key for your encoder; this is\nthe only time the stream key is shown. Go live and end with the calls of the event's\n`live_stream_id`. A new event starts with a sign-up form on its page (`registration_mode`\n`form`), or with single sign-on when that is the Team's default; change it by updating\nthe event. A plan without webinars gets the `feature_not_on_plan` error.",
+                "description": "Schedules an event that goes live from your encoder, a meeting, the Studio or a ready Video,\nthe same event the app makes, and it shows in Live like one made there. An `encoder` event\ncomes back with `ingest` in its attributes, the server address and stream key for your\nencoder; this is the only time the stream key is shown. Go live and end with the calls of the event's\n`live_stream_id`. A new event starts with a sign-up form on its page (`registration_mode`\n`form`), or with single sign-on when that is the Team's default; change it by updating\nthe event. A plan without webinars gets the `feature_not_on_plan` error.",
                 "summary": "Create a Live Event",
                 "tags": [
                     "LiveEvents"
@@ -6811,57 +6457,18 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "The new Live Event.\n\nThe new Live Event, with the encoder's server address and stream key.",
+                        "description": "The new Live Event. An `encoder` event carries `ingest`, the server address and stream key for your encoder.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "data": {
-                                                    "$ref": "#/components/schemas/LiveEventResource"
-                                                }
-                                            },
-                                            "required": [
-                                                "data"
-                                            ]
-                                        },
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "data": {
-                                                    "$ref": "#/components/schemas/LiveEventResource"
-                                                },
-                                                "meta": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "ingest": {
-                                                            "type": "object",
-                                                            "properties": {
-                                                                "server_url": {
-                                                                    "type": "string"
-                                                                },
-                                                                "stream_key": {
-                                                                    "type": "string"
-                                                                }
-                                                            },
-                                                            "required": [
-                                                                "server_url",
-                                                                "stream_key"
-                                                            ]
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "ingest"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "data",
-                                                "meta"
-                                            ]
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LiveEventResource"
                                         }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -10223,9 +9830,6 @@
                                         "data": {
                                             "$ref": "#/components/schemas/OperationResource"
                                         },
-                                        "meta": {
-                                            "$ref": "#/components/schemas/OperationMeta"
-                                        },
                                         "included": {
                                             "type": "array",
                                             "items": {
@@ -10234,8 +9838,7 @@
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -10386,9 +9989,6 @@
                                         "data": {
                                             "$ref": "#/components/schemas/OperationResource"
                                         },
-                                        "meta": {
-                                            "$ref": "#/components/schemas/OperationMeta"
-                                        },
                                         "included": {
                                             "type": "array",
                                             "items": {
@@ -10397,8 +9997,7 @@
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -11806,7 +11405,7 @@
         "/v1/videos/{video}/retranscribe": {
             "post": {
                 "operationId": "v1.videos.retranscribe",
-                "description": "Runs transcription again on the primary audio track, from its audio. The new transcript\nreplaces the old one, even one a person corrected, and the captions made from it are made\nagain. Translations made from the old transcript are kept, with\n`made_from_replaced_transcript` set, until you translate them again. Captions a person\nuploaded stay. You get a 422 while processing or a transcription is still running. It\nrecords transcription cost like a first run. Returns the Video.\n\nSend `language`, a language tag such as `sq`, when the first run heard the wrong language:\nthe provider then transcribes in that language. Leave it out to let it detect the language\nagain.\n\nThis call costs money, so it supports a dry run: send `dry_run` or `Prefer: dry-run` to get\nthe cost estimate in `meta.cost` (200) without starting anything. While Lakeview's own\nspending limit with the transcription provider is reached, you get a 503\n`provider_budget_exhausted` with a Retry-After delay, and nothing changes.",
+                "description": "Runs transcription again on the primary audio track, from its audio. The new transcript\nreplaces the old one, even one a person corrected, and the captions made from it are made\nagain. Translations made from the old transcript are kept, with\n`made_from_replaced_transcript` set, until you translate them again. Captions a person\nuploaded stay. You get a 422 while processing or a transcription is still running. It\nrecords transcription cost like a first run. Returns the Video.\n\nSend `language`, a language tag such as `sq`, when the first run heard the wrong language:\nthe provider then transcribes in that language. Leave it out to let it detect the language\nagain.\n\nThis call costs money, so it supports a dry run: send `dry_run` or `Prefer: dry-run` to get\nthe cost estimate as a `cost-estimates` resource (200) without starting anything. While Lakeview's own\nspending limit with the transcription provider is reached, you get a 503\n`provider_budget_exhausted` with a Retry-After delay, and nothing changes.",
                 "summary": "Transcribe a Video again",
                 "tags": [
                     "Retranscribes"
@@ -11989,30 +11588,18 @@
                         }
                     },
                     "200": {
-                        "description": "The dry-run cost preview, with no side effects.",
+                        "description": "The answer to a dry run: what the call would cost, as a `cost-estimates` resource. Nothing was started or stored.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "dry_run": {
-                                                    "type": "boolean"
-                                                },
-                                                "cost": {
-                                                    "$ref": "#/components/schemas/OperationCost"
-                                                }
-                                            },
-                                            "required": [
-                                                "dry_run",
-                                                "cost"
-                                            ]
+                                        "data": {
+                                            "$ref": "#/components/schemas/CostEstimateResource"
                                         }
                                     },
                                     "required": [
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -12095,25 +11682,10 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/ImportOperationResource"
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "poll_after_seconds": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "poll_after_seconds"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -15013,7 +14585,7 @@
         "/v1/videos/{video}/transcribe-anyway": {
             "post": {
                 "operationId": "v1.videos.transcribeAnyway",
-                "description": "Lakeview does not transcribe a track it heard no speech in, so the Video gets no captions.\nSpeech that is very quiet, or limited hard under music, can be missed. This sends the\nprimary audio track for transcription anyway. It is offered only when that check skipped\nthe track, or when an earlier forced run was refused by spending limits or failed; otherwise\nyou get a 422. It records transcription cost. The transcript and captions appear in the\nVideo's assets when the run finishes. Returns the Video.\n\nThis call costs money, so it supports a dry run: send `dry_run` or `Prefer: dry-run` to get\nthe cost estimate in `meta.cost` (200) without starting anything. It lists no meter, because\nthe transcription is billed to no plan meter; its `verdict` says whether the run may start. While Lakeview's own\nspending limit with the transcription provider is reached, you get a 503\n`provider_budget_exhausted` with a Retry-After delay (the time until midnight UTC when the daily ceiling is what was reached), and nothing starts. While AI is\nswitched off for everyone, the request is accepted and the run ends without a transcript.",
+                "description": "Lakeview does not transcribe a track it heard no speech in, so the Video gets no captions.\nSpeech that is very quiet, or limited hard under music, can be missed. This sends the\nprimary audio track for transcription anyway. It is offered only when that check skipped\nthe track, or when an earlier forced run was refused by spending limits or failed; otherwise\nyou get a 422. It records transcription cost. The transcript and captions appear in the\nVideo's assets when the run finishes. Returns the Video.\n\nThis call costs money, so it supports a dry run: send `dry_run` or `Prefer: dry-run` to get\nthe cost estimate as a `cost-estimates` resource (200) without starting anything. It lists no meter, because\nthe transcription is billed to no plan meter; its `verdict` says whether the run may start. While Lakeview's own\nspending limit with the transcription provider is reached, you get a 503\n`provider_budget_exhausted` with a Retry-After delay (the time until midnight UTC when the daily ceiling is what was reached), and nothing starts. While AI is\nswitched off for everyone, the request is accepted and the run ends without a transcript.",
                 "summary": "Transcribe a Video anyway",
                 "tags": [
                     "TranscribeAnyways"
@@ -15187,30 +14759,18 @@
                         }
                     },
                     "200": {
-                        "description": "The dry-run cost preview, with no side effects.",
+                        "description": "The answer to a dry run: what the call would cost, as a `cost-estimates` resource. Nothing was started or stored.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "dry_run": {
-                                                    "type": "boolean"
-                                                },
-                                                "cost": {
-                                                    "$ref": "#/components/schemas/OperationCost"
-                                                }
-                                            },
-                                            "required": [
-                                                "dry_run",
-                                                "cost"
-                                            ]
+                                        "data": {
+                                            "$ref": "#/components/schemas/CostEstimateResource"
                                         }
                                     },
                                     "required": [
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -16193,7 +15753,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The Upload Session, with the parts already stored and fresh upload URLs for\nthe rest.",
+                        "description": "The Upload Session, with the parts already stored in `completed_parts` and\nfresh upload URLs for the rest in `presigned_urls`.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -16201,64 +15761,10 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/UploadSessionResource"
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "part_size": {
-                                                    "type": "integer"
-                                                },
-                                                "total_parts": {
-                                                    "type": "integer"
-                                                },
-                                                "presigned_urls": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "part_number": {
-                                                                "type": "integer"
-                                                            },
-                                                            "url": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "part_number",
-                                                            "url"
-                                                        ]
-                                                    }
-                                                },
-                                                "completed_parts": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "part_number": {
-                                                                "type": "integer"
-                                                            },
-                                                            "etag": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "part_number",
-                                                            "etag"
-                                                        ]
-                                                    }
-                                                }
-                                            },
-                                            "required": [
-                                                "part_size",
-                                                "total_parts",
-                                                "presigned_urls",
-                                                "completed_parts"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -16380,7 +15886,7 @@
         "/v1/uploads": {
             "post": {
                 "operationId": "v1.uploads.store",
-                "description": "Creates a multipart Upload Session and returns it with presigned URLs for uploading the\nparts. Send `dry_run` to check the processing Allowance and storage Quota and get\nthe cost estimate in `meta.cost` without creating anything. A refused upload returns\n402 with the same estimate.",
+                "description": "Creates a multipart Upload Session and returns it with presigned URLs for uploading the\nparts. Send `dry_run` to check the processing Allowance and storage Quota and get\nthe cost estimate as a `cost-estimates` resource without creating anything. A refused upload\nreturns 402 with the same estimate in the error document's `meta.cost`.",
                 "summary": "Start an Upload Session",
                 "tags": [
                     "UploadSessions"
@@ -16402,7 +15908,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "The new Upload Session, with an upload URL for each part in\n`meta.presigned_urls`.",
+                        "description": "The new Upload Session, with an upload URL for each part in its\n`presigned_urls` attribute.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -16410,64 +15916,10 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/UploadSessionResource"
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "part_size": {
-                                                    "type": "integer"
-                                                },
-                                                "total_parts": {
-                                                    "type": "integer"
-                                                },
-                                                "presigned_urls": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "part_number": {
-                                                                "type": "integer"
-                                                            },
-                                                            "url": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "part_number",
-                                                            "url"
-                                                        ]
-                                                    }
-                                                },
-                                                "completed_parts": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "part_number": {
-                                                                "type": "integer"
-                                                            },
-                                                            "etag": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "part_number",
-                                                            "etag"
-                                                        ]
-                                                    }
-                                                }
-                                            },
-                                            "required": [
-                                                "part_size",
-                                                "total_parts",
-                                                "presigned_urls",
-                                                "completed_parts"
-                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -16622,30 +16074,18 @@
                         }
                     },
                     "200": {
-                        "description": "The dry-run cost preview, with no side effects.",
+                        "description": "The answer to a dry run: what the call would cost, as a `cost-estimates` resource. Nothing was started or stored.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "dry_run": {
-                                                    "type": "boolean"
-                                                },
-                                                "cost": {
-                                                    "$ref": "#/components/schemas/OperationCost"
-                                                }
-                                            },
-                                            "required": [
-                                                "dry_run",
-                                                "cost"
-                                            ]
+                                        "data": {
+                                            "$ref": "#/components/schemas/CostEstimateResource"
                                         }
                                     },
                                     "required": [
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -17144,7 +16584,7 @@
         "/v1/search": {
             "get": {
                 "operationId": "v1.search",
-                "description": "Searches the transcripts of your Videos by meaning and returns the matching moments.\nWhen nothing in the search scope has been indexed yet, it returns a 200 with\n`index_status: unavailable` and no results, not an error.",
+                "description": "Searches the transcripts of your Videos by meaning and returns the matching moments.\nWhen nothing in the search scope has been indexed yet, it returns a 200 with\n`index_status: unavailable` and no moments, not an error.",
                 "summary": "Search video moments",
                 "tags": [
                     "Videos"
@@ -17265,125 +16705,18 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The matching Search Moments, each with a link to that point in its Video.\n\nWith nothing indexed yet, `index_status` is `unavailable` and `data` is empty.",
+                        "description": "The search, with the matching Search Moments and a link to that point in\neach one's Video. With nothing indexed yet, `index_status` is `unavailable` and\n`moments` is empty.",
                         "content": {
-                            "application/json": {
+                            "application/vnd.api+json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "data": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "video_id": {
-                                                                "type": "string"
-                                                            },
-                                                            "video_title": {
-                                                                "type": "string"
-                                                            },
-                                                            "audio_track_id": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "track_label": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "language": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "start_seconds": {
-                                                                "type": "number"
-                                                            },
-                                                            "end_seconds": {
-                                                                "type": "number"
-                                                            },
-                                                            "text": {
-                                                                "type": "string"
-                                                            },
-                                                            "score": {
-                                                                "type": "number"
-                                                            },
-                                                            "deep_link": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "video_id",
-                                                            "video_title",
-                                                            "audio_track_id",
-                                                            "track_label",
-                                                            "language",
-                                                            "start_seconds",
-                                                            "end_seconds",
-                                                            "text",
-                                                            "score",
-                                                            "deep_link"
-                                                        ]
-                                                    }
-                                                },
-                                                "count": {
-                                                    "type": "integer"
-                                                },
-                                                "overage": {
-                                                    "type": "boolean"
-                                                },
-                                                "index_status": {
-                                                    "type": "string",
-                                                    "const": "available"
-                                                },
-                                                "request_id": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "data",
-                                                "count",
-                                                "overage",
-                                                "index_status",
-                                                "request_id"
-                                            ]
-                                        },
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "data": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "string"
-                                                    },
-                                                    "minItems": 0,
-                                                    "maxItems": 0
-                                                },
-                                                "count": {
-                                                    "type": "integer",
-                                                    "const": 0
-                                                },
-                                                "index_status": {
-                                                    "type": "string",
-                                                    "const": "unavailable"
-                                                },
-                                                "request_id": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "data",
-                                                "count",
-                                                "index_status",
-                                                "request_id"
-                                            ]
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SearchResource"
                                         }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -17520,7 +16853,7 @@
         "/v1/videos": {
             "get": {
                 "operationId": "v1.videos.index",
-                "description": "Returns a paginated list of all your Videos, newest first. Pass `filter[folder_id]` with a\nFolder id to list only the Videos directly in it, add `filter[include_subfolders]=true` to\nalso list the Videos in every Folder inside it, or pass `filter[folder_id]=null` for the\nVideos not in any Folder. Pass `filter[tags]=a,b` to list only the Videos that have every\none of those tags. Pass `filter[custom_fields.<key>]=<value>` to list only the Videos whose\ncustom field holds that value, `filter[custom_fields_missing]=a,b` for the Videos with no\nvalue for those fields, and `filter[not_matching_fields]=true` for the Videos with fields that\ndo not match their field schema. Pass `filter[search]` to list only the Videos whose title\ncontains the text, `filter[status]=ready` for the Videos that can play now, and\n`filter[origin]` for the Videos that were `uploaded`, `imported` or recorded `live`, or a\ncomma-separated mix such as `uploaded,imported`. The filters can be used together.\n`meta.total` counts every Video the filters list, and `meta.ready_total` how many of\nthem can play now.",
+                "description": "Returns a paginated list of all your Videos, newest first. Pass `filter[folder_id]` with a\nFolder id to list only the Videos directly in it, add `filter[include_subfolders]=true` to\nalso list the Videos in every Folder inside it, or pass `filter[folder_id]=null` for the\nVideos not in any Folder. Pass `filter[tags]=a,b` to list only the Videos that have every\none of those tags. Pass `filter[custom_fields.<key>]=<value>` to list only the Videos whose\ncustom field holds that value, `filter[custom_fields_missing]=a,b` for the Videos with no\nvalue for those fields, and `filter[not_matching_fields]=true` for the Videos with fields that\ndo not match their field schema. Pass `filter[search]` to list only the Videos whose title\ncontains the text, `filter[status]=ready` for the Videos that can play now, and\n`filter[origin]` for the Videos that were `uploaded`, `imported` or recorded `live`, or a\ncomma-separated mix such as `uploaded,imported`. The filters can be used together.\n`meta.total` counts every Video the filters list; add `filter[status]=ready` and it counts\nhow many of them can play now.",
                 "summary": "List Videos",
                 "tags": [
                     "Videos"
@@ -17750,10 +17083,6 @@
                                                     "type": "integer",
                                                     "description": "Total number of items being paginated.",
                                                     "minimum": 0
-                                                },
-                                                "ready_total": {
-                                                    "type": "integer",
-                                                    "description": "How many of the Videos these filters list can play now, across every page."
                                                 }
                                             },
                                             "required": [
@@ -17764,8 +17093,7 @@
                                                 "path",
                                                 "per_page",
                                                 "to",
-                                                "total",
-                                                "ready_total"
+                                                "total"
                                             ]
                                         },
                                         "included": {
@@ -19090,7 +18418,7 @@
         "/v1/videos/{video}/reprocess": {
             "post": {
                 "operationId": "v1.videos.reprocess",
-                "description": "Deletes the generated files and builds them all again from the Video's Source. A\nTranscript you corrected is kept, and its captions are made again from it. Returns an\nOperation for the new job. This call costs money, so it supports a dry run that returns\nthe cost estimate in `meta.cost` without starting anything. A call your quota or budget\nrefuses returns the same estimate.",
+                "description": "Deletes the generated files and builds them all again from the Video's Source. A\nTranscript you corrected is kept, and its captions are made again from it. Returns an\nOperation for the new job. This call costs money, so it supports a dry run that returns\nthe cost estimate as a `cost-estimates` resource without starting anything. A call your quota\nor budget refuses returns the same estimate in the error document's `meta.cost`.",
                 "summary": "Reprocess a Video",
                 "tags": [
                     "Videos"
@@ -19240,9 +18568,6 @@
                                         "data": {
                                             "$ref": "#/components/schemas/OperationResource"
                                         },
-                                        "meta": {
-                                            "$ref": "#/components/schemas/OperationMeta"
-                                        },
                                         "included": {
                                             "type": "array",
                                             "items": {
@@ -19251,8 +18576,7 @@
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -19264,30 +18588,18 @@
                         }
                     },
                     "200": {
-                        "description": "The dry-run cost preview, with no side effects.",
+                        "description": "The answer to a dry run: what the call would cost, as a `cost-estimates` resource. Nothing was started or stored.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "dry_run": {
-                                                    "type": "boolean"
-                                                },
-                                                "cost": {
-                                                    "$ref": "#/components/schemas/OperationCost"
-                                                }
-                                            },
-                                            "required": [
-                                                "dry_run",
-                                                "cost"
-                                            ]
+                                        "data": {
+                                            "$ref": "#/components/schemas/CostEstimateResource"
                                         }
                                     },
                                     "required": [
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -19477,9 +18789,6 @@
                                         "data": {
                                             "$ref": "#/components/schemas/OperationResource"
                                         },
-                                        "meta": {
-                                            "$ref": "#/components/schemas/OperationMeta"
-                                        },
                                         "included": {
                                             "type": "array",
                                             "items": {
@@ -19488,8 +18797,7 @@
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -19501,30 +18809,18 @@
                         }
                     },
                     "200": {
-                        "description": "The dry-run cost preview, with no side effects.",
+                        "description": "The answer to a dry run: what the call would cost, as a `cost-estimates` resource. Nothing was started or stored.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "dry_run": {
-                                                    "type": "boolean"
-                                                },
-                                                "cost": {
-                                                    "$ref": "#/components/schemas/OperationCost"
-                                                }
-                                            },
-                                            "required": [
-                                                "dry_run",
-                                                "cost"
-                                            ]
+                                        "data": {
+                                            "$ref": "#/components/schemas/CostEstimateResource"
                                         }
                                     },
                                     "required": [
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -19541,7 +18837,7 @@
         "/v1/videos/{video}/replace-source": {
             "post": {
                 "operationId": "v1.videos.replaceSource",
-                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. When the file doesn't fit\nyour storage quota, you get `storage_quota_exceeded` (402) with the cost estimate in `meta.cost`.",
+                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions a person wrote or uploaded were kept. When\nthe file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost\nestimate in the error document's `meta.cost`.",
                 "summary": "Replace a Video's Source",
                 "tags": [
                     "Videos"
@@ -19701,9 +18997,6 @@
                                         "data": {
                                             "$ref": "#/components/schemas/OperationResource"
                                         },
-                                        "meta": {
-                                            "$ref": "#/components/schemas/ReplaceSourceOperationMeta"
-                                        },
                                         "included": {
                                             "type": "array",
                                             "items": {
@@ -19712,8 +19005,7 @@
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "meta"
+                                        "data"
                                     ]
                                 }
                             }
@@ -22184,7 +21476,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "AddedLiveEventRegistrationResource"
             },
@@ -22371,7 +21664,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "ApiTokenResource"
             },
@@ -22468,7 +21762,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "AssetResource"
             },
@@ -22578,7 +21873,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "AudioTrackResource"
             },
@@ -22597,7 +21893,11 @@
                 "type": "object",
                 "properties": {
                     "id": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "The id of the Team you are acting for.",
+                        "examples": [
+                            "42"
+                        ]
                     },
                     "type": {
                         "type": "string",
@@ -22608,146 +21908,257 @@
                     "attributes": {
                         "type": "object",
                         "properties": {
-                            "ability": {
-                                "type": "string",
-                                "description": "An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.",
-                                "enum": [
-                                    "videos:read",
-                                    "videos:write",
-                                    "videos:delete",
-                                    "folders:read",
-                                    "folders:write",
-                                    "uploads:read",
-                                    "uploads:write",
-                                    "assets:write",
-                                    "live:read",
-                                    "live:write",
-                                    "operations:read",
-                                    "operations:write",
-                                    "playback:read",
-                                    "team:read",
-                                    "team:write",
-                                    "origins:write",
-                                    "webhooks:write"
-                                ],
+                            "actions": {
+                                "type": "array",
+                                "description": "The actions you may perform, one entry each, filtered to your token's abilities and your Plan.",
                                 "examples": [
-                                    "assets:write"
-                                ]
-                            },
-                            "feature": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "description": "The Plan feature the action needs, or null when every Plan has it.",
-                                "enum": [
-                                    "semantic_search",
-                                    "additional_track_transcription",
-                                    "caption_translation",
-                                    "live_streaming",
-                                    "screenings",
-                                    null
-                                ],
-                                "examples": [
-                                    "caption_translation"
-                                ]
-                            },
-                            "cost_model": {
-                                "type": "object",
-                                "description": "The usage meters the action counts against, each with its unit. It names the meters only; send the request as a dry run to see what one call would use.",
-                                "examples": [
-                                    {
-                                        "meters": [
-                                            {
-                                                "meter": "caption_translations",
-                                                "unit": "count"
+                                    [
+                                        {
+                                            "name": "request_caption_translation",
+                                            "ability": "assets:write",
+                                            "feature": "caption_translation",
+                                            "cost_model": {
+                                                "meters": [
+                                                    {
+                                                        "meter": "caption_translations",
+                                                        "unit": "count"
+                                                    }
+                                                ]
+                                            },
+                                            "operation": {
+                                                "method": "post",
+                                                "path": "/v1/videos/{video}/caption-translations"
                                             }
-                                        ]
-                                    }
+                                        }
+                                    ]
                                 ],
-                                "properties": {
-                                    "meters": {
-                                        "type": "array",
-                                        "description": "One entry per usage meter the action counts against. Empty when it counts against none.",
-                                        "examples": [
-                                            [
-                                                {
-                                                    "meter": "caption_translations",
-                                                    "unit": "count"
-                                                }
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string",
+                                            "description": "The action's name, the same name a resource lists in its `meta.available_actions`.",
+                                            "examples": [
+                                                "request_caption_translation"
                                             ]
-                                        ],
-                                        "items": {
+                                        },
+                                        "ability": {
+                                            "type": "string",
+                                            "description": "An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.",
+                                            "enum": [
+                                                "videos:read",
+                                                "videos:write",
+                                                "videos:delete",
+                                                "folders:read",
+                                                "folders:write",
+                                                "uploads:read",
+                                                "uploads:write",
+                                                "assets:write",
+                                                "live:read",
+                                                "live:write",
+                                                "operations:read",
+                                                "operations:write",
+                                                "playback:read",
+                                                "team:read",
+                                                "team:write",
+                                                "origins:write",
+                                                "webhooks:write"
+                                            ],
+                                            "examples": [
+                                                "assets:write"
+                                            ]
+                                        },
+                                        "feature": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The Plan feature the action needs, or null when every Plan has it.",
+                                            "enum": [
+                                                "semantic_search",
+                                                "additional_track_transcription",
+                                                "caption_translation",
+                                                "live_streaming",
+                                                "screenings",
+                                                null
+                                            ],
+                                            "examples": [
+                                                "caption_translation"
+                                            ]
+                                        },
+                                        "cost_model": {
                                             "type": "object",
+                                            "description": "The usage meters the action counts against, each with its unit. It names the meters only; send the request as a dry run to see what one call would use.",
+                                            "examples": [
+                                                {
+                                                    "meters": [
+                                                        {
+                                                            "meter": "caption_translations",
+                                                            "unit": "count"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
                                             "properties": {
-                                                "meter": {
-                                                    "type": "string",
-                                                    "description": "The name of the usage meter the action counts against.",
+                                                "meters": {
+                                                    "type": "array",
+                                                    "description": "One entry per usage meter the action counts against. Empty when it counts against none.",
                                                     "examples": [
-                                                        "caption_translations"
+                                                        [
+                                                            {
+                                                                "meter": "caption_translations",
+                                                                "unit": "count"
+                                                            }
+                                                        ]
+                                                    ],
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "meter": {
+                                                                "type": "string",
+                                                                "description": "The name of the usage meter the action counts against.",
+                                                                "examples": [
+                                                                    "caption_translations"
+                                                                ]
+                                                            },
+                                                            "unit": {
+                                                                "type": "string",
+                                                                "description": "What the meter counts in, such as `seconds`, `bytes`, or `count` for one each.",
+                                                                "examples": [
+                                                                    "count"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "meter",
+                                                            "unit"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "meters"
+                                            ]
+                                        },
+                                        "operation": {
+                                            "type": "object",
+                                            "description": "The request that performs the action: the HTTP method in lowercase and the path as this document writes it.",
+                                            "examples": [
+                                                {
+                                                    "method": "post",
+                                                    "path": "/v1/videos/{video}/caption-translations"
+                                                }
+                                            ],
+                                            "properties": {
+                                                "method": {
+                                                    "type": "string",
+                                                    "description": "The HTTP method, in lowercase.",
+                                                    "examples": [
+                                                        "post"
                                                     ]
                                                 },
-                                                "unit": {
+                                                "path": {
                                                     "type": "string",
-                                                    "description": "What the meter counts in, such as `seconds`, `bytes`, or `count` for one each.",
+                                                    "description": "The path as this document writes it, with a placeholder such as `{video}` for each id you fill in.",
                                                     "examples": [
-                                                        "count"
+                                                        "/v1/videos/{video}/caption-translations"
                                                     ]
                                                 }
                                             },
                                             "required": [
-                                                "meter",
-                                                "unit"
+                                                "method",
+                                                "path"
                                             ]
                                         }
-                                    }
-                                },
-                                "required": [
-                                    "meters"
-                                ]
+                                    },
+                                    "required": [
+                                        "name",
+                                        "ability",
+                                        "feature",
+                                        "cost_model",
+                                        "operation"
+                                    ]
+                                }
                             },
-                            "operation": {
+                            "plan": {
                                 "type": "object",
-                                "description": "The request that performs the action: the HTTP method in lowercase and the path as this document writes it.",
+                                "description": "What your Team's Plan includes.",
                                 "examples": [
                                     {
-                                        "method": "post",
-                                        "path": "/v1/videos/{video}/caption-translations"
+                                        "webinars": true,
+                                        "studio": true
                                     }
                                 ],
                                 "properties": {
-                                    "method": {
-                                        "type": "string",
-                                        "description": "The HTTP method, in lowercase.",
+                                    "webinars": {
+                                        "type": "boolean",
+                                        "description": "Whether your Plan has webinars (Live events).",
                                         "examples": [
-                                            "post"
+                                            true
                                         ]
                                     },
-                                    "path": {
-                                        "type": "string",
-                                        "description": "The path as this document writes it, with a placeholder such as `{video}` for each id you fill in.",
+                                    "studio": {
+                                        "type": "boolean",
+                                        "description": "Whether your Plan has the Studio.",
                                         "examples": [
-                                            "/v1/videos/{video}/caption-translations"
+                                            true
                                         ]
                                     }
                                 },
                                 "required": [
-                                    "method",
-                                    "path"
+                                    "webinars",
+                                    "studio"
+                                ]
+                            },
+                            "test_account": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "For a test account's key, when the account is deleted and how a person keeps it. Null for any other key.",
+                                "examples": [
+                                    {
+                                        "expires_at": "2026-12-14T21:30:00+00:00",
+                                        "claim_url": "https://withlakeview.com/claim/8f3k2m9x"
+                                    }
+                                ],
+                                "properties": {
+                                    "expires_at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "When the test account is deleted, with its Videos.",
+                                        "examples": [
+                                            "2026-12-14T21:30:00+00:00"
+                                        ]
+                                    },
+                                    "claim_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The link a person opens to keep the account. Null when the account has no such link.",
+                                        "examples": [
+                                            "https://withlakeview.com/claim/8f3k2m9x"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "expires_at",
+                                    "claim_url"
                                 ]
                             }
                         },
                         "required": [
-                            "ability",
-                            "feature",
-                            "cost_model",
-                            "operation"
+                            "actions",
+                            "plan",
+                            "test_account"
                         ]
                     }
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "CapabilityResource"
             },
@@ -22805,7 +22216,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "CaptionTranslationResource"
             },
@@ -22908,9 +22320,37 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "ChaptersResource"
+            },
+            "CostEstimateResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "A new id on every answer. The estimate is not stored, so it can't be fetched again.",
+                        "examples": [
+                            "01jz8q4t7m3n5p6r8s9v0w1x2y"
+                        ]
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "cost-estimates"
+                        ]
+                    },
+                    "attributes": {
+                        "$ref": "#/components/schemas/OperationCost"
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "attributes"
+                ],
+                "title": "CostEstimateResource"
             },
             "CreateAudioTrackUploadData": {
                 "type": "object",
@@ -23663,7 +23103,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "CreatedFolderShareLinkResource"
             },
@@ -23806,7 +23247,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "CreatedWatchLinkResource"
             },
@@ -23894,7 +23336,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "DailyRowResource"
             },
@@ -23960,7 +23403,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "DuplicateContentResource"
             },
@@ -24096,6 +23540,277 @@
                     "origin"
                 ],
                 "title": "EmbedOriginRequest"
+            },
+            "ExportManifestResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "const": "export-manifests"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "examples": [
+                            {
+                                "export": {
+                                    "scope": "video",
+                                    "tiers": [],
+                                    "expires_in_seconds": 3600
+                                },
+                                "counts": {
+                                    "videos": 1,
+                                    "objects": 1
+                                },
+                                "videos": [
+                                    {
+                                        "id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                        "title": "Onboarding walkthrough",
+                                        "description": "How to invite your team."
+                                    }
+                                ],
+                                "objects": [
+                                    {
+                                        "video_id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                        "kind": "source",
+                                        "type": null,
+                                        "language": null,
+                                        "key": "videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4",
+                                        "url": "https://storage.example.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4?X-Amz-Signature=..."
+                                    }
+                                ]
+                            }
+                        ],
+                        "properties": {
+                            "export": {
+                                "type": "object",
+                                "description": "What the export covers and how long its URLs last.",
+                                "examples": [
+                                    {
+                                        "scope": "video",
+                                        "tiers": [],
+                                        "expires_in_seconds": 3600
+                                    }
+                                ],
+                                "properties": {
+                                    "scope": {
+                                        "type": "string",
+                                        "description": "What was exported: `video` for a single Video, `library` for every Video of the Team.",
+                                        "enum": [
+                                            "video",
+                                            "library"
+                                        ],
+                                        "examples": [
+                                            "video"
+                                        ]
+                                    },
+                                    "tiers": {
+                                        "type": "array",
+                                        "description": "The extra kinds of file you asked for: `renditions`, `assets`, both or neither.",
+                                        "examples": [
+                                            [
+                                                "renditions"
+                                            ]
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "renditions",
+                                                "assets"
+                                            ]
+                                        }
+                                    },
+                                    "expires_in_seconds": {
+                                        "type": "integer",
+                                        "description": "How long the download URLs stay valid, in seconds. Fetch the manifest again for fresh URLs.",
+                                        "examples": [
+                                            3600
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "scope",
+                                    "tiers",
+                                    "expires_in_seconds"
+                                ]
+                            },
+                            "counts": {
+                                "type": "object",
+                                "description": "How many Videos and stored files the export holds.",
+                                "examples": [
+                                    {
+                                        "videos": 1,
+                                        "objects": 1
+                                    }
+                                ],
+                                "properties": {
+                                    "videos": {
+                                        "type": "integer",
+                                        "description": "How many Videos the export holds.",
+                                        "examples": [
+                                            1
+                                        ]
+                                    },
+                                    "objects": {
+                                        "type": "integer",
+                                        "description": "How many stored files the export holds.",
+                                        "examples": [
+                                            1
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "videos",
+                                    "objects"
+                                ]
+                            },
+                            "videos": {
+                                "type": "array",
+                                "description": "The Videos in the export, with the title and description to restore them under.",
+                                "examples": [
+                                    [
+                                        {
+                                            "id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                            "title": "Onboarding walkthrough",
+                                            "description": "How to invite your team."
+                                        }
+                                    ]
+                                ],
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "description": "The Video's id.",
+                                            "examples": [
+                                                "01jh8z3v4w5x6y7z8a9b0c1d2e"
+                                            ]
+                                        },
+                                        "title": {
+                                            "type": "string",
+                                            "description": "The Video's title.",
+                                            "examples": [
+                                                "Onboarding walkthrough"
+                                            ]
+                                        },
+                                        "description": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The Video's description, or null if it has none.",
+                                            "examples": [
+                                                "How to invite your team."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "title",
+                                        "description"
+                                    ]
+                                }
+                            },
+                            "objects": {
+                                "type": "array",
+                                "description": "One entry per stored file, each with a presigned download URL.",
+                                "examples": [
+                                    [
+                                        {
+                                            "video_id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                            "kind": "source",
+                                            "type": null,
+                                            "language": null,
+                                            "key": "videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4",
+                                            "url": "https://storage.example.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4?X-Amz-Signature=..."
+                                        }
+                                    ]
+                                ],
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "video_id": {
+                                            "type": "string",
+                                            "description": "The Video the file belongs to.",
+                                            "examples": [
+                                                "01jh8z3v4w5x6y7z8a9b0c1d2e"
+                                            ]
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "description": "What the file is: `source` (the original file), `manual_artifact` (an Asset a person uploaded, such as a caption), `asset` (a generated Asset) or `rendition` (a file of an encoded Rendition). The last two can be rebuilt from the Source and are listed only when asked for in `tiers`.",
+                                            "enum": [
+                                                "source",
+                                                "manual_artifact",
+                                                "asset",
+                                                "rendition"
+                                            ],
+                                            "examples": [
+                                                "source"
+                                            ]
+                                        },
+                                        "type": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The Asset's type for an Asset, the resolution label for a Rendition file, and null for the Source.",
+                                            "examples": [
+                                                "caption"
+                                            ]
+                                        },
+                                        "language": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The Asset's language, such as `en`, or null when it has none.",
+                                            "examples": [
+                                                "en"
+                                            ]
+                                        },
+                                        "key": {
+                                            "type": "string",
+                                            "description": "The file's path in storage. Use it to name the file you download.",
+                                            "examples": [
+                                                "videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4"
+                                            ]
+                                        },
+                                        "url": {
+                                            "type": "string",
+                                            "description": "A presigned URL to download the file from. It stops working after `export.expires_in_seconds`.",
+                                            "examples": [
+                                                "https://storage.example.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4?X-Amz-Signature=..."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "video_id",
+                                        "kind",
+                                        "type",
+                                        "language",
+                                        "key",
+                                        "url"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "export",
+                            "counts",
+                            "videos",
+                            "objects"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "attributes"
+                ],
+                "title": "ExportManifestResource"
             },
             "ExportOperationResource": {
                 "type": "object",
@@ -24252,6 +23967,273 @@
                                     "class",
                                     "reason"
                                 ]
+                            },
+                            "poll_after_seconds": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "How many seconds to wait before polling again. Null once the export has succeeded or\nfailed, when there is nothing more to wait for.",
+                                "examples": [
+                                    3
+                                ]
+                            },
+                            "manifest": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "The list of download URLs, once the export has succeeded. Null until then, and on the answer that starts the export. The URLs are signed again on every poll, so poll again to replace an expired one.",
+                                "examples": [
+                                    {
+                                        "export": {
+                                            "scope": "library",
+                                            "tiers": [],
+                                            "expires_in_seconds": 3600
+                                        },
+                                        "counts": {
+                                            "videos": 24,
+                                            "objects": 1380
+                                        },
+                                        "videos": [
+                                            {
+                                                "id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                                "title": "Onboarding walkthrough",
+                                                "description": "How to invite your team."
+                                            }
+                                        ],
+                                        "objects": [
+                                            {
+                                                "video_id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                                "kind": "source",
+                                                "type": null,
+                                                "language": null,
+                                                "key": "videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4",
+                                                "url": "https://storage.example.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4?X-Amz-Signature=..."
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "properties": {
+                                    "export": {
+                                        "type": "object",
+                                        "description": "What the export covers and how long its URLs last.",
+                                        "examples": [
+                                            {
+                                                "scope": "library",
+                                                "tiers": [],
+                                                "expires_in_seconds": 3600
+                                            }
+                                        ],
+                                        "properties": {
+                                            "scope": {
+                                                "type": "string",
+                                                "description": "What was exported: `video` for a single Video, `library` for every Video of the Team.",
+                                                "enum": [
+                                                    "video",
+                                                    "library"
+                                                ],
+                                                "examples": [
+                                                    "library"
+                                                ]
+                                            },
+                                            "tiers": {
+                                                "type": "array",
+                                                "description": "The extra kinds of file you asked for: `renditions`, `assets`, both or neither.",
+                                                "examples": [
+                                                    [
+                                                        "renditions"
+                                                    ]
+                                                ],
+                                                "items": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "renditions",
+                                                        "assets"
+                                                    ]
+                                                }
+                                            },
+                                            "expires_in_seconds": {
+                                                "type": "integer",
+                                                "description": "How long the download URLs stay valid, in seconds. Fetch the manifest again for fresh URLs.",
+                                                "examples": [
+                                                    3600
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "scope",
+                                            "tiers",
+                                            "expires_in_seconds"
+                                        ]
+                                    },
+                                    "counts": {
+                                        "type": "object",
+                                        "description": "How many Videos and stored files the export held when it was built. A Video deleted or taken down since still counts, so these can be higher than the lists.",
+                                        "examples": [
+                                            {
+                                                "videos": 24,
+                                                "objects": 1380
+                                            }
+                                        ],
+                                        "properties": {
+                                            "videos": {
+                                                "type": "integer",
+                                                "description": "How many Videos the export holds.",
+                                                "examples": [
+                                                    24
+                                                ]
+                                            },
+                                            "objects": {
+                                                "type": "integer",
+                                                "description": "How many stored files the export holds.",
+                                                "examples": [
+                                                    1380
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "videos",
+                                            "objects"
+                                        ]
+                                    },
+                                    "videos": {
+                                        "type": "array",
+                                        "description": "The Videos in the export, with the title and description to restore them under.",
+                                        "examples": [
+                                            [
+                                                {
+                                                    "id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                                    "title": "Onboarding walkthrough",
+                                                    "description": "How to invite your team."
+                                                }
+                                            ]
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "description": "The Video's id.",
+                                                    "examples": [
+                                                        "01jh8z3v4w5x6y7z8a9b0c1d2e"
+                                                    ]
+                                                },
+                                                "title": {
+                                                    "type": "string",
+                                                    "description": "The Video's title.",
+                                                    "examples": [
+                                                        "Onboarding walkthrough"
+                                                    ]
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The Video's description, or null if it has none.",
+                                                    "examples": [
+                                                        "How to invite your team."
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "title",
+                                                "description"
+                                            ]
+                                        }
+                                    },
+                                    "objects": {
+                                        "type": "array",
+                                        "description": "One entry per stored file, each with a presigned download URL.",
+                                        "examples": [
+                                            [
+                                                {
+                                                    "video_id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                                    "kind": "source",
+                                                    "type": null,
+                                                    "language": null,
+                                                    "key": "videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4",
+                                                    "url": "https://storage.example.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4?X-Amz-Signature=..."
+                                                }
+                                            ]
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "video_id": {
+                                                    "type": "string",
+                                                    "description": "The Video the file belongs to.",
+                                                    "examples": [
+                                                        "01jh8z3v4w5x6y7z8a9b0c1d2e"
+                                                    ]
+                                                },
+                                                "kind": {
+                                                    "type": "string",
+                                                    "description": "What the file is: `source` (the original file), `manual_artifact` (an Asset a person uploaded, such as a caption), `asset` (a generated Asset) or `rendition` (a file of an encoded Rendition). The last two can be rebuilt from the Source and are listed only when asked for in `tiers`.",
+                                                    "enum": [
+                                                        "source",
+                                                        "manual_artifact",
+                                                        "asset",
+                                                        "rendition"
+                                                    ],
+                                                    "examples": [
+                                                        "source"
+                                                    ]
+                                                },
+                                                "type": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The Asset's type for an Asset, the resolution label for a Rendition file, and null for the Source.",
+                                                    "examples": [
+                                                        "caption"
+                                                    ]
+                                                },
+                                                "language": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The Asset's language, such as `en`, or null when it has none.",
+                                                    "examples": [
+                                                        "en"
+                                                    ]
+                                                },
+                                                "key": {
+                                                    "type": "string",
+                                                    "description": "The file's path in storage. Use it to name the file you download.",
+                                                    "examples": [
+                                                        "videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4"
+                                                    ]
+                                                },
+                                                "url": {
+                                                    "type": "string",
+                                                    "description": "A presigned URL to download the file from. It stops working after `export.expires_in_seconds`.",
+                                                    "examples": [
+                                                        "https://storage.example.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4?X-Amz-Signature=..."
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "video_id",
+                                                "kind",
+                                                "type",
+                                                "language",
+                                                "key",
+                                                "url"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "export",
+                                    "counts",
+                                    "videos",
+                                    "objects"
+                                ]
                             }
                         },
                         "required": [
@@ -24260,13 +24242,16 @@
                             "type",
                             "status",
                             "rollup",
-                            "error"
+                            "error",
+                            "poll_after_seconds",
+                            "manifest"
                         ]
                     }
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "ExportOperationResource"
             },
@@ -24365,7 +24350,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "FieldSchemaResource"
             },
@@ -25037,7 +25023,8 @@
                         "description": "Sent in the Folder list and the Folder read. A Folder returned by a write or by `include` has no `meta`.",
                         "examples": [
                             {
-                                "videos_count": 12
+                                "videos_count": 12,
+                                "subfolders_count": 3
                             }
                         ],
                         "properties": {
@@ -25046,6 +25033,13 @@
                                 "description": "How many Videos are directly in this Folder. Videos in Folders inside it are not counted.",
                                 "examples": [
                                     12
+                                ]
+                            },
+                            "subfolders_count": {
+                                "type": "integer",
+                                "description": "How many Folders are directly in this Folder. Sent only in the Folder read.",
+                                "examples": [
+                                    3
                                 ]
                             }
                         },
@@ -25056,7 +25050,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "FolderResource"
             },
@@ -25180,7 +25175,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "FolderShareLinkResource"
             },
@@ -25339,7 +25335,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "HlsLinkResource"
             },
@@ -25520,6 +25517,16 @@
                                         "count"
                                     ]
                                 }
+                            },
+                            "poll_after_seconds": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "How many seconds to wait before polling again. Null once the import has succeeded or\nfailed, when there is nothing more to wait for.",
+                                "examples": [
+                                    3
+                                ]
                             }
                         },
                         "required": [
@@ -25529,13 +25536,15 @@
                             "status",
                             "rollup",
                             "video_ids",
-                            "failures"
+                            "failures",
+                            "poll_after_seconds"
                         ]
                     }
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "ImportOperationResource"
             },
@@ -25652,7 +25661,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "LiveEventRegistrationResource"
             },
@@ -25770,6 +25780,39 @@
                                 "examples": [
                                     "01jh8s3t4v5w6x7y8z9a0b1c2d"
                                 ]
+                            },
+                            "ingest": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "Where your encoder sends: the server address and the stream key. Set only on the\nanswer that creates an `encoder` event, and shown once: store the stream key then.\nNull on every other answer.",
+                                "examples": [
+                                    {
+                                        "server_url": "rtmp://ingest-1.withlakeview.com/live",
+                                        "stream_key": "sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
+                                    }
+                                ],
+                                "properties": {
+                                    "server_url": {
+                                        "type": "string",
+                                        "description": "The RTMP server address to enter in your encoder.",
+                                        "examples": [
+                                            "rtmp://ingest-1.withlakeview.com/live"
+                                        ]
+                                    },
+                                    "stream_key": {
+                                        "type": "string",
+                                        "description": "The secret key your encoder sends with the feed. Anyone with the key can\nbroadcast to the event.",
+                                        "examples": [
+                                            "sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "server_url",
+                                    "stream_key"
+                                ]
                             }
                         },
                         "required": [
@@ -25782,13 +25825,15 @@
                             "ended_at",
                             "page_url",
                             "live_stream_id",
-                            "replay_video_id"
+                            "replay_video_id",
+                            "ingest"
                         ]
                     }
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "LiveEventResource"
             },
@@ -25836,7 +25881,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "LiveHostPreviewGrantResource"
             },
@@ -25995,7 +26041,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "LivePlaybackResource"
             },
@@ -26077,7 +26124,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "LiveRowResource"
             },
@@ -26516,7 +26564,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "LiveStreamCredentialResource"
             },
@@ -26942,7 +26991,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "LiveStreamResource"
             },
@@ -27125,52 +27175,6 @@
                     "estimated_cost"
                 ],
                 "title": "OperationCost"
-            },
-            "OperationMeta": {
-                "type": "object",
-                "properties": {
-                    "poll_after_seconds": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "description": "How many seconds to wait before polling the Operation, or null once it has finished.",
-                        "examples": [
-                            3
-                        ]
-                    },
-                    "partial": {
-                        "type": "boolean",
-                        "description": "Sent, as true, only when the Operation succeeded with some stages incomplete; they are listed in `result.stages.incomplete`.",
-                        "examples": [
-                            true
-                        ]
-                    },
-                    "cost": {
-                        "description": "What the work used, read back from the usage ledger. Sent only once the Operation has finished, with `verdict` `allowed`; `meters` is empty when no usage was recorded.",
-                        "examples": [
-                            {
-                                "meters": [
-                                    {
-                                        "meter": "processing_seconds",
-                                        "estimated_quantity": 312,
-                                        "unit": "seconds"
-                                    }
-                                ],
-                                "would_incur_overage": false,
-                                "would_cross_budget": false,
-                                "verdict": "allowed",
-                                "reason": null,
-                                "estimated_cost": null
-                            }
-                        ],
-                        "$ref": "#/components/schemas/OperationCost"
-                    }
-                },
-                "required": [
-                    "poll_after_seconds"
-                ],
-                "title": "OperationMeta"
             },
             "OperationResource": {
                 "type": "object",
@@ -27442,6 +27446,50 @@
                                 "examples": [
                                     3
                                 ]
+                            },
+                            "partial": {
+                                "type": "boolean",
+                                "description": "True when the Operation succeeded with some stages incomplete; they are listed in `result.stages.incomplete`. False in every other case, also while the work is still running.",
+                                "examples": [
+                                    false
+                                ]
+                            },
+                            "cost": {
+                                "description": "What the work used, read back from the usage ledger, or null until the Operation has finished. Its `verdict` is always `allowed`, and `meters` is empty when no usage was recorded.",
+                                "examples": [
+                                    {
+                                        "meters": [
+                                            {
+                                                "meter": "processing_seconds",
+                                                "estimated_quantity": 312,
+                                                "unit": "seconds"
+                                            }
+                                        ],
+                                        "would_incur_overage": false,
+                                        "would_cross_budget": false,
+                                        "verdict": "allowed",
+                                        "reason": null,
+                                        "estimated_cost": null
+                                    }
+                                ],
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/OperationCost"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
+                            "preserved_caption_count": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Only in the answer to a replace-source call: how many captions a person wrote or uploaded were kept by the replace. The new Source may not match their timings, so they may need a review. Null in every other answer, also when the same Operation is polled later.",
+                                "examples": [
+                                    2
+                                ]
                             }
                         },
                         "required": [
@@ -27451,13 +27499,17 @@
                             "progress",
                             "result",
                             "error",
-                            "poll_after_seconds"
+                            "poll_after_seconds",
+                            "partial",
+                            "cost",
+                            "preserved_caption_count"
                         ]
                     }
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "OperationResource"
             },
@@ -27655,7 +27707,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "PlaybackResource"
             },
@@ -27724,7 +27777,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "ProcessingJobResource"
             },
@@ -27821,7 +27875,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "PublicLinkResource"
             },
@@ -27928,63 +27983,10 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "RenditionResource"
-            },
-            "ReplaceSourceOperationMeta": {
-                "type": "object",
-                "properties": {
-                    "poll_after_seconds": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "description": "How many seconds to wait before polling the Operation, or null once it has finished.",
-                        "examples": [
-                            3
-                        ]
-                    },
-                    "partial": {
-                        "type": "boolean",
-                        "description": "Sent, as true, only when the Operation succeeded with some stages incomplete; they are listed in `result.stages.incomplete`.",
-                        "examples": [
-                            true
-                        ]
-                    },
-                    "cost": {
-                        "description": "What the work used, read back from the usage ledger. Sent only once the Operation has finished, with `verdict` `allowed`; `meters` is empty when no usage was recorded.",
-                        "examples": [
-                            {
-                                "meters": [
-                                    {
-                                        "meter": "processing_seconds",
-                                        "estimated_quantity": 312,
-                                        "unit": "seconds"
-                                    }
-                                ],
-                                "would_incur_overage": false,
-                                "would_cross_budget": false,
-                                "verdict": "allowed",
-                                "reason": null,
-                                "estimated_cost": null
-                            }
-                        ],
-                        "$ref": "#/components/schemas/OperationCost"
-                    },
-                    "preserved_caption_count": {
-                        "type": "integer",
-                        "description": "How many captions a person wrote or uploaded were kept by the replace. The new Source may not match their timings, so they may need a review.",
-                        "examples": [
-                            2
-                        ]
-                    }
-                },
-                "required": [
-                    "poll_after_seconds",
-                    "preserved_caption_count"
-                ],
-                "title": "ReplaceSourceOperationMeta"
             },
             "ReplaceVideoSourceData": {
                 "type": "object",
@@ -28656,7 +28658,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "RestreamDestinationResource"
             },
@@ -28790,7 +28793,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "ScreeningPlaybackResource"
             },
@@ -28910,9 +28914,172 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "ScreeningResource"
+            },
+            "SearchResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "const": "searches"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "properties": {
+                            "index_status": {
+                                "type": "string",
+                                "description": "`available` when the search ran. `unavailable` when nothing in the search scope\nhas been indexed yet, so there are no moments; try again once the Videos have\nfinished processing.",
+                                "enum": [
+                                    "available",
+                                    "unavailable"
+                                ],
+                                "examples": [
+                                    "available"
+                                ]
+                            },
+                            "overage": {
+                                "type": "boolean",
+                                "description": "Whether this search went past your Plan's semantic search Allowance and is billed\nas overage. Always false when `index_status` is `unavailable`.",
+                                "examples": [
+                                    false
+                                ]
+                            },
+                            "moments": {
+                                "type": "array",
+                                "description": "The matching moments, best match first. Empty when nothing matches or\n`index_status` is `unavailable`.",
+                                "examples": [
+                                    [
+                                        {
+                                            "video_id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                            "video_title": "Onboarding walkthrough",
+                                            "audio_track_id": "01jh8z3v4w5x6y7z8a9b0c1d2f",
+                                            "track_label": "English",
+                                            "language": "en",
+                                            "start_seconds": 83.5,
+                                            "end_seconds": 97.2,
+                                            "text": "To invite a teammate, open Settings and choose Members.",
+                                            "score": 0.82,
+                                            "deep_link": "https://app.withlakeview.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e?t=83"
+                                        }
+                                    ]
+                                ],
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "video_id": {
+                                            "type": "string",
+                                            "description": "The Video the moment is in.",
+                                            "examples": [
+                                                "01jh8z3v4w5x6y7z8a9b0c1d2e"
+                                            ]
+                                        },
+                                        "video_title": {
+                                            "type": "string",
+                                            "description": "That Video's title.",
+                                            "examples": [
+                                                "Onboarding walkthrough"
+                                            ]
+                                        },
+                                        "audio_track_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The Audio Track whose transcript matched, or null when the match is not tied to one track.",
+                                            "examples": [
+                                                "01jh8z3v4w5x6y7z8a9b0c1d2f"
+                                            ]
+                                        },
+                                        "track_label": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "That Audio Track's label, or null if it has none.",
+                                            "examples": [
+                                                "English"
+                                            ]
+                                        },
+                                        "language": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The language of the matched text, such as `en`, or null if it is unknown.",
+                                            "examples": [
+                                                "en"
+                                            ]
+                                        },
+                                        "start_seconds": {
+                                            "type": "number",
+                                            "description": "Where the moment starts in the Video, in seconds.",
+                                            "examples": [
+                                                83.5
+                                            ]
+                                        },
+                                        "end_seconds": {
+                                            "type": "number",
+                                            "description": "Where the moment ends in the Video, in seconds.",
+                                            "examples": [
+                                                97.2
+                                            ]
+                                        },
+                                        "text": {
+                                            "type": "string",
+                                            "description": "The transcript text of the moment.",
+                                            "examples": [
+                                                "To invite a teammate, open Settings and choose Members."
+                                            ]
+                                        },
+                                        "score": {
+                                            "type": "number",
+                                            "description": "How well the moment matches, from 0 to 1. Higher is better.",
+                                            "examples": [
+                                                0.82
+                                            ]
+                                        },
+                                        "deep_link": {
+                                            "type": "string",
+                                            "description": "A link that opens the Video in the dashboard at the moment's start.",
+                                            "examples": [
+                                                "https://app.withlakeview.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e?t=83"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "video_id",
+                                        "video_title",
+                                        "audio_track_id",
+                                        "track_label",
+                                        "language",
+                                        "start_seconds",
+                                        "end_seconds",
+                                        "text",
+                                        "score",
+                                        "deep_link"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "index_status",
+                            "overage",
+                            "moments"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "attributes"
+                ],
+                "title": "SearchResource"
             },
             "StorageSyncStatusResource": {
                 "type": "object",
@@ -28977,7 +29144,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "StorageSyncStatusResource"
             },
@@ -29116,7 +29284,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "StudioGuestLinkResource"
             },
@@ -29194,7 +29363,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "TagResource"
             },
@@ -29232,7 +29402,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "TeamEmbedOriginsResource"
             },
@@ -29301,7 +29472,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "TeamOverageBudgetResource"
             },
@@ -29593,7 +29765,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "TeamUsageResource"
             },
@@ -29645,7 +29818,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "TestAccountResource"
             },
@@ -29690,7 +29864,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "TranscriptExportResource"
             },
@@ -29800,7 +29975,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "TranscriptResource"
             },
@@ -30146,6 +30322,82 @@
                                     "01jh8z3v4w5x6y7z8a9b0c1d2e"
                                 ]
                             },
+                            "presigned_urls": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "description": "Where to send each part that is not stored yet: `PUT` the part's bytes to its `url`\nand keep the `ETag` header of the answer for the finalize call. Set only on the\nanswers that start or resume an upload; null everywhere else, including webhooks.",
+                                "examples": [
+                                    [
+                                        {
+                                            "part_number": 1,
+                                            "url": "https://storage.example.com/uploads/onboarding.mp4?partNumber=1&uploadId=2~abc&X-Amz-Signature=..."
+                                        }
+                                    ]
+                                ],
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "part_number": {
+                                            "type": "integer",
+                                            "description": "Which part of the file to send to this URL, starting at 1.",
+                                            "examples": [
+                                                1
+                                            ]
+                                        },
+                                        "url": {
+                                            "type": "string",
+                                            "description": "The presigned URL to `PUT` the part's bytes to.",
+                                            "examples": [
+                                                "https://storage.example.com/uploads/onboarding.mp4?partNumber=1&uploadId=2~abc&X-Amz-Signature=..."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "part_number",
+                                        "url"
+                                    ]
+                                }
+                            },
+                            "completed_parts": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "description": "The parts storage already holds, each with its `etag`. Empty on a new upload; a\nresume lists what was sent before the upload was interrupted. Set only on the\nanswers that start or resume an upload; null everywhere else, including webhooks.",
+                                "examples": [
+                                    [
+                                        {
+                                            "part_number": 1,
+                                            "etag": "\"9b2cf535f27731c974343645a3985328\""
+                                        }
+                                    ]
+                                ],
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "part_number": {
+                                            "type": "integer",
+                                            "description": "The number of a part storage already holds.",
+                                            "examples": [
+                                                1
+                                            ]
+                                        },
+                                        "etag": {
+                                            "type": "string",
+                                            "description": "The `ETag` storage gave that part. Send it back in the finalize call.",
+                                            "examples": [
+                                                "\"9b2cf535f27731c974343645a3985328\""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "part_number",
+                                        "etag"
+                                    ]
+                                }
+                            },
                             "created_at": {
                                 "type": "string",
                                 "description": "When the Upload Session was started.",
@@ -30173,6 +30425,8 @@
                             "video_id",
                             "purpose",
                             "target_video_id",
+                            "presigned_urls",
+                            "completed_parts",
                             "created_at",
                             "updated_at"
                         ]
@@ -30180,7 +30434,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "UploadSessionResource"
             },
@@ -30799,7 +31054,7 @@
                         "properties": {
                             "available_actions": {
                                 "type": "array",
-                                "description": "The actions you can run on this Video in its current state, each named by the `id` of a capability from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.",
+                                "description": "The actions you can run on this Video in its current state, each named by the `name` of an action from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.",
                                 "examples": [
                                     [
                                         "show_video",
@@ -30820,7 +31075,8 @@
                 "required": [
                     "id",
                     "type",
-                    "meta"
+                    "meta",
+                    "attributes"
                 ],
                 "title": "VideoResource"
             },
@@ -30964,7 +31220,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "VideoTotalsResource"
             },
@@ -31011,7 +31268,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "ViewerRowResource"
             },
@@ -31158,7 +31416,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "WatchLinkResource"
             },
@@ -31300,7 +31559,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "WebhookDeadLetterResource"
             },
@@ -31389,7 +31649,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "WebhookDeliveryAttemptResource"
             },
@@ -31578,7 +31839,8 @@
                 },
                 "required": [
                     "id",
-                    "type"
+                    "type",
+                    "attributes"
                 ],
                 "title": "WebhookEndpointResource"
             },

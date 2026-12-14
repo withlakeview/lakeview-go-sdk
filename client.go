@@ -1,69 +1,22 @@
-// Package lakeview is a typed client for the Lakeview API.
+// Package lakeview is a client for the Lakeview API, generated from its spec.
 //
-// Make a client with [New] and call the API through its services:
-// client.Videos, client.Uploads, client.Operations and the rest. Every call
-// takes a context first, sends the API token, adds an idempotency key to each
-// write and retries what is safe to retry. A failed call returns an error that
-// works with errors.Is and errors.As; see [Kind].
-//
-// # Retries
+// Make a client with [New] and call the API through its services, such as
+// client.Videos. Every method is one request of the API, named as in the
+// spec, except Uploads.Start, Uploads.Resume and AudioTracks.Upload, which
+// send a file in parts. A failed call returns an [*Error].
 //
 // A request is sent up to 3 times: again when the server marks the error as
 // retryable (a 429 or a 5xx when it says nothing), and again when no answer
 // arrives. Between tries the client waits 250 ms, then 500 ms, plus the time
-// the server asks for, at most 300 seconds. Only the last failure is
-// returned. A request that never gets an answer returns a [*TransportError].
-// A redirect is never followed: it comes back as an [*APIError] with its status.
+// the server asks for and, when it asks, up to a second more at random. Each
+// write carries a fresh idempotency key, shared by its tries. A redirect is
+// never followed.
 //
-// # Lists
-//
-// A list method returns an iterator over every item. A list the API pages by
-// cursor (the stats rows) is read page by page as you range over it. A list
-// it pages by number is read whole before the first item is handed out,
-// because a list that gets shorter while it is read is read again. For one
-// page and its meta, each list has a page method, such as Videos.Page.
-//
-// # Optional and nullable fields
-//
-// In an answer, a field the API always sends is a plain value. A field that
-// may be absent or null is a pointer, a slice or a map, and is nil then.
-//
-// In a params struct, a required field is a plain value. An optional field is
-// a pointer, a slice or a map, and is left out of the request while nil;
-// [Ptr] makes the pointer. An optional field that can also be cleared is a
-// [Nullable]: its zero value leaves the field out, [Value] sends a value and
-// [Null] sends null.
-//
-// # Ids and statuses
-//
-// Every id is a string, in an answer and in a request, so an id read from
-// one answer goes into the next call as it is: a Folder's ID is what
-// VideosMoveToFolderParams.FolderID takes. Where the API wants such an id as
-// a number, the package writes it as one.
-//
-// A field with a closed set of values, such as a Video's Status, has a type
-// of its own with a constant for each value, such as [VideoStatusReady]. The
-// type is a string: a value the API adds later is read as it is.
-//
-// # Idempotency keys
-//
-// Each write gets a fresh idempotency key, shared by its tries. When a retry
-// can come from a new call, such as a queued job that runs twice, send your
-// own key: LiveStreamsReserveParams and ScreeningsCreateParams have an
-// IdempotencyKey field.
-//
-// # Included records
-//
-// Videos.Get and Folders.Get take an Include list that asks for related
-// records in the same answer, such as [IncludeRenditions]. Read them through
-// the answer's methods, such as [VideoDocument.Renditions].
-//
-// # Testing
-//
-// Point a client at an httptest.Server with [WithBaseURL], or give it an
-// http.Client with your own RoundTripper through [WithHTTPClient] and
-// [WithStorageHTTPClient]. The services are plain struct fields, so your code
-// can depend on a small interface with just the methods it calls.
+// A list method returns an iterator over every item; the method with Page
+// at the end of its name returns one page. In an answer, a field that may be
+// absent or null is a pointer, a slice or a map. In a params struct, an
+// optional field is a pointer ([Ptr]), a slice or a map, left out while nil;
+// one that can also be cleared is a [Nullable].
 package lakeview
 
 //go:generate go run ./internal/gen/cmd
@@ -98,12 +51,6 @@ type Client struct {
 	token   func() string
 	api     *http.Client
 	storage *http.Client
-	// downloads is storage without a limit on the whole transfer: a download
-	// is limited by silence instead, so a large file can finish on a slow line.
-	downloads *http.Client
-
-	// newTimer starts the timer that ends a silent download. Tests replace it.
-	newTimer func(d time.Duration, f func()) silenceTimer
 
 	// Tests replace these two so that no test really waits.
 	sleep  func(ctx context.Context, d time.Duration) error
@@ -122,17 +69,15 @@ func WithBaseURL(baseURL string) Option {
 // WithHTTPClient sets the HTTP client for requests to the API. The default
 // allows 3 seconds to connect and 8 seconds for the whole answer. An API
 // request never follows a redirect, whatever the client's CheckRedirect
-// says: the answer that redirects is returned as an [APIError]. Your client
+// says: the answer that redirects is returned as an [*Error]. Your client
 // itself is not changed.
 func WithHTTPClient(client *http.Client) Option {
 	return func(c *Client) { c.api = client }
 }
 
-// WithStorageHTTPClient sets the HTTP client for uploads to and downloads from
-// presigned storage URLs. The default allows 10 seconds to connect and 300
-// seconds for the upload of a part. A download has no limit on its whole
-// time, whatever the client's Timeout says: it fails when no byte arrives
-// for 60 seconds. A storage request never follows a redirect and never
+// WithStorageHTTPClient sets the HTTP client for uploads to presigned storage
+// URLs. The default allows 10 seconds to connect and 300 seconds for the
+// upload of a part. A storage request never follows a redirect and never
 // carries the API token.
 func WithStorageHTTPClient(client *http.Client) Option {
 	return func(c *Client) { c.storage = client }
@@ -143,13 +88,12 @@ func WithStorageHTTPClient(client *http.Client) Option {
 // Authorization header is sent then.
 func New(token string, options ...Option) *Client {
 	c := &Client{
-		baseURL:  DefaultBaseURL,
-		token:    func() string { return token },
-		api:      httpClient(3*time.Second, 8*time.Second),
-		storage:  httpClient(10*time.Second, 300*time.Second),
-		sleep:    sleepFor,
-		newTimer: func(d time.Duration, f func()) silenceTimer { return time.AfterFunc(d, f) },
-		jitter:   func() time.Duration { return rand.N(time.Second) },
+		baseURL: DefaultBaseURL,
+		token:   func() string { return token },
+		api:     httpClient(3*time.Second, 8*time.Second),
+		storage: httpClient(10*time.Second, 300*time.Second),
+		sleep:   sleepFor,
+		jitter:  func() time.Duration { return rand.N(time.Second) },
 	}
 	for _, option := range options {
 		option(c)
@@ -164,9 +108,6 @@ func New(token string, options ...Option) *Client {
 	storage := *c.storage
 	storage.CheckRedirect = stay
 	c.storage = &storage
-	downloads := storage
-	downloads.Timeout = 0
-	c.downloads = &downloads
 	c.initServices()
 	return c
 }
