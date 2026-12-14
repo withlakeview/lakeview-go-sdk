@@ -4,20 +4,37 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 ## Unreleased
 
-### Added
-
-- `Video.Meta.AvailableActions`: the actions the Video can take now, each named by the `ID` of a capability. The API always sends it; an answer without it is a `*MissingFieldError`.
-- `Folder.Meta.VideosCount`: the Videos directly in a Folder. `Meta` is set on a Folder from `Folders.List` or `Folders.Get`, and nil on one from a write or an include.
+The SDK is cut to its core. Everything but connecting, sending with retries, the one error type, paging, the multipart upload and the webhook signature check is generated from the spec, and every generated method is one request of the API.
 
 ### Changed
 
-- `Capabilities.List` returns a `*CapabilitiesListResult` in place of `[]Capability`: the capabilities are in `Data`, and `Meta` holds what the API sends beside them. `Meta.Plan` says whether the Plan has webinars and the Studio; `Meta.TestAccount` is set for a test account's key, with when the account is deleted and the link that keeps it.
+- BREAKING: every error is a `*Error`. `APIError`, `TransportError`, `StorageError`, `MissingFieldError`, `ListPagingError` and `InvalidArgumentError` are gone; their fields are on `Error`, and `errors.Is` with a `Kind` works as before. `APIErrorEntry` is `ErrorEntry`.
+- BREAKING: methods are named after their one request. `Uploads.Create` is `Uploads.CreateSession`, `Exports.Start` is `Exports.Create`, a list's page method is `ListPage` (was `Page`), and an Audio Track upload is `AudioTracks.CreateUpload` and `AudioTracks.FinalizeUpload`.
+- BREAKING: an Upload Session's plan is in its attributes: `UploadSession.PresignedURLs` and `UploadSession.CompletedParts`. `UploadSessionDocument` and `UploadPlan` are gone.
+- BREAKING: a preview returns a `*CostEstimate`, the model the spec names for a dry run, in place of `*OperationCost`.
+- BREAKING: a query parameter is sent as the spec writes it. A filter that takes several values (`Tags`, `Origin`, `CustomFieldsMissing`, `Tiers`) is one comma-separated string, and `VideosListParams.Status` is a string.
+- BREAKING: `Include` is a `[]string` of relationship names on every operation whose answer can carry related records, and the records are read from the answer's `Included`. The `Include...` constants and the accessors (`Subfolders()`, `Videos()`, `IncludedFolder()`, `Renditions()` and the like) are gone.
+- BREAKING: `UploadOptions.ContentType` is a `VideoMimeType` and `UploadOptions.SourceMetadata` is an `UploadsFinalizeParamsSourceMetadata`.
+- BREAKING: `Capabilities.List` returns a `*Capability`: `Actions`, `Plan` (whether the Plan has webinars and the Studio) and `TestAccount` (set for a test account's key).
+- BREAKING: a Live Event's `Ingest` is a field of the event, set only on the answer that creates an `encoder` event.
+- BREAKING: an inline shape or set of words is named after the type and field that hold it, such as `VideoCreatedByType`. The shared names (`CreatedBy`, `CreatedByType` and the like) are gone.
 - Every id is a `string`, as the API now writes it: `TeamID`, the `ID` of `CreatedBy` and a transcript segment's `ID` were `int64`.
 - A map of stages is a plain `map`: `Operation.Progress.Stages`, a processing job's `Stages` and `Video.ProcessingStages` were a `Dict`.
-- A Folder's or Field Schema's id is sent as the text it is. An id that was no whole number used to be refused before anything was sent; the API now answers for it.
+- A Folder's or Field Schema's id is sent as the text it is.
+
+### Added
+
+- `Video.Meta.AvailableActions`: the actions the Video can take now, each named by the `ID` of a capability.
+- `Folder.Meta.VideosCount`: the Videos directly in a Folder.
 
 ### Removed
 
+- BREAKING: `Operations.Wait`, `WithMaxPolls`, `DefaultMaxPolls` and the operation errors. Read the Operation again with `Operations.Get` until its status is final.
+- BREAKING: `Exports.Video`, `Exports.Library`, `ExportOptions` and the export errors. `Exports.ManifestForVideo` and `Exports.Get` give the URLs; download them yourself.
+- BREAKING: `WithTraceID`, `TraceIDHeader` and the trace id the SDK sent. `Error.TraceID` is the id of the answer.
+- BREAKING: `WebhookHandler`, `WebhookEvents` and the `Event...` constants. `VerifyWebhookSignature` stays.
+- BREAKING: `Uploads.Preview` (use `Uploads.PreviewCreateSession`), `Folders.TopLevel` and `Folders.Inside` (use `Folders.List` with `ParentID`), and every other second name for one request.
+- BREAKING: `IdempotencyKey` on `LiveStreamsReserveParams` and `ScreeningsCreateParams`. Each write still carries a fresh key, shared by its tries.
 - `Dict`. The API writes an empty map as `{}`, so nothing reads `[]` as one any more.
 
 ## [0.2.0] - 2026-12-13

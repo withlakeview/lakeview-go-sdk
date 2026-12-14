@@ -57,6 +57,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -69,6 +70,7 @@ import (
 var (
 	_ = errors.New
 	_ = fmt.Sprint
+	_ = io.ReadAll
 	_ = log.Println
 	_ = http.Handle
 	_ = httptest.NewServer

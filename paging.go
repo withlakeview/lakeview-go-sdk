@@ -66,13 +66,13 @@ func readPagesOnce[T any](ctx context.Context, c *Client, build func(page int) (
 		}
 		if total < highestTotal {
 			if lastRead {
-				return nil, false, &ListPagingError{Reason: "the list kept getting shorter while its pages were read, so it cannot be read whole; ask for it again later", Retryable: true}
+				return nil, false, &Error{Kind: ErrListPaging, Detail: "the list kept getting shorter while its pages were read, so it cannot be read whole; ask for it again later", Retryable: true}
 			}
 			return nil, true, nil
 		}
 		highestTotal = total
 		if len(data) == 0 && page < lastPage {
-			return nil, false, &ListPagingError{Reason: "a page before the last one came back with no items, so the rest of the list cannot be read"}
+			return nil, false, &Error{Kind: ErrListPaging, Detail: "a page before the last one came back with no items, so the rest of the list cannot be read"}
 		}
 		for _, item := range data {
 			// An item that moved to a later page while we read is kept where it was last seen.
@@ -86,7 +86,7 @@ func readPagesOnce[T any](ctx context.Context, c *Client, build func(page int) (
 			break
 		}
 		if page >= 2*firstLastPage {
-			return nil, false, &ListPagingError{Reason: "the list kept growing while its pages were read, so it cannot be read whole; ask for it again later", Retryable: true}
+			return nil, false, &Error{Kind: ErrListPaging, Detail: "the list kept growing while its pages were read, so it cannot be read whole; ask for it again later", Retryable: true}
 		}
 	}
 	for _, item := range kept {
@@ -100,7 +100,7 @@ func readPagesOnce[T any](ctx context.Context, c *Client, build func(page int) (
 func metaInt(meta map[string]json.RawMessage, field string, status int) (int, error) {
 	var value *int
 	if json.Unmarshal(meta[field], &value) != nil || value == nil {
-		return 0, &MissingFieldError{Field: field, Status: status}
+		return 0, readError(status, missingField(field))
 	}
 	return *value, nil
 }
@@ -134,7 +134,7 @@ func listCursor[T any](ctx context.Context, c *Client, build func(cursor string)
 			raw, sent := meta["next_cursor"]
 			var next *string
 			if !sent || json.Unmarshal(raw, &next) != nil {
-				fail(&MissingFieldError{Field: "next_cursor", Status: status})
+				fail(readError(status, missingField("next_cursor")))
 				return
 			}
 			for _, item := range data {
@@ -146,10 +146,10 @@ func listCursor[T any](ctx context.Context, c *Client, build func(cursor string)
 			case next == nil:
 				return
 			case *next == "":
-				fail(&ListPagingError{Reason: "the server sent an empty next cursor, so the rest of the list cannot be read"})
+				fail(&Error{Kind: ErrListPaging, Detail: "the server sent an empty next cursor, so the rest of the list cannot be read"})
 				return
 			case followed[*next]:
-				fail(&ListPagingError{Reason: "the server sent a next cursor it had already sent, so reading on would never end"})
+				fail(&Error{Kind: ErrListPaging, Detail: "the server sent a next cursor it had already sent, so reading on would never end"})
 				return
 			}
 			followed[*next] = true

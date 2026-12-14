@@ -8,17 +8,14 @@ import (
 	"strconv"
 )
 
-// Kind names what went wrong. Every error this package makes has one, and
-// each Kind is itself an error, so errors.Is(err, lakeview.ErrRateLimited)
-// tells the kinds apart. For the details use errors.As with the error's own
-// type, such as *[APIError]. Two errors are passed on as they are and have no
-// Kind: the context's, when it ends a call, and the file system's, when a
-// download cannot be written.
+// Kind names what went wrong. Each Kind is itself an error, so
+// errors.Is(err, lakeview.ErrRateLimited) tells the kinds apart; the details
+// are on [*Error], through errors.As.
 type Kind string
 
 func (k Kind) Error() string { return "lakeview: " + string(k) }
 
-// The kinds of an [APIError]: one for each error code of the API, and
+// The kinds of an error answer: one for each error code of the API, and
 // ErrUnknown for a code this version does not know.
 const (
 	ErrValidationFailed            Kind = "validation_failed"
@@ -51,20 +48,20 @@ const (
 
 // The kinds of the errors this package raises itself.
 const (
-	ErrMissingField              Kind = "missing_field"
-	ErrListPaging                Kind = "list_paging"
-	ErrTransport                 Kind = "transport"
-	ErrOperationFailed           Kind = "operation_failed"
-	ErrOperationTimedOut         Kind = "operation_timed_out"
-	ErrUnexpectedOperationStatus Kind = "unexpected_operation_status"
-	ErrStorage                   Kind = "storage"
-	ErrUnsafeExportKey           Kind = "unsafe_export_key"
-	ErrExportManifestMissing     Kind = "export_manifest_missing"
-	ErrExportObjectMissing       Kind = "export_object_missing"
-	ErrInvalidArgument           Kind = "invalid_argument"
+	// ErrMissingField: a successful answer left out, or sent as null, a field
+	// the API always sends. The write may still have happened.
+	ErrMissingField Kind = "missing_field"
+	// ErrListPaging: a list could not be read whole.
+	ErrListPaging Kind = "list_paging"
+	// ErrTransport: no answer arrived on any try of an API request.
+	ErrTransport Kind = "transport"
+	// ErrStorage: a request to a presigned storage URL failed for good.
+	ErrStorage Kind = "storage"
+	// ErrInvalidArgument: the caller's input cannot work; nothing was sent.
+	ErrInvalidArgument Kind = "invalid_argument"
 )
 
-// The categories that group the kinds of an [APIError].
+// The categories that group the kinds of an error answer.
 const (
 	CategoryInvalidRequest = "invalid_request"
 	CategoryAuthentication = "authentication"
@@ -91,13 +88,16 @@ var kindCategories = map[Kind]string{
 	ErrServiceUnavailable: CategoryServer, ErrServerError: CategoryServer,
 }
 
-// APIError is an error answer of the API. Text fields are empty when the
-// answer did not carry them.
-type APIError struct {
-	// Kind is the error code when this version knows it, otherwise ErrUnknown.
+// Error is every error this package makes. Only a context's own error, when
+// it ends a call, is passed on as it is. A field is empty when it does not
+// apply or the answer did not carry it.
+type Error struct {
+	// Kind is the API's error code when this version knows it, ErrUnknown for
+	// any other error answer, or one of the package's own kinds.
 	Kind Kind
-	// Code is the error code exactly as sent, known or not.
-	Code        string
+	// Code is the API's error code exactly as sent, known or not.
+	Code string
+	// Status is the HTTP status of the answer; 0 when no answer arrived.
 	Status      int
 	Category    string
 	Title       string
@@ -111,41 +111,61 @@ type APIError struct {
 	RetryAfterSeconds *int
 	// Cost is the cost estimate a quota or budget error carries, when it has one.
 	Cost *OperationCost
-	// TraceID is the request's trace id as the API answered it. Quote it when
-	// you write to support.
+	// TraceID is the answer's X-Trace-Id header. Quote it when you write to support.
 	TraceID string
-	// Errors holds every entry of the error answer, in the order sent. The
+	// Errors holds every entry of an error answer, in the order sent. The
 	// fields above describe the first; a validation error has one entry for
 	// each field that failed.
-	Errors []APIErrorEntry
+	Errors []ErrorEntry
+	// Field is the missing field's name, without its parents, for ErrMissingField.
+	Field string
+	// Err is the cause when no answer arrived from the API.
+	Err error
 }
 
-// APIErrorEntry is one entry of an error answer. For a validation error it
-// says which field of the request failed and why.
-type APIErrorEntry struct {
+// ErrorEntry is one entry of an error answer. For a validation error it says
+// which field of the request failed and why.
+type ErrorEntry struct {
 	Code   string
 	Title  string
 	Detail string
 	// Pointer names the failed field of a request body as a JSON pointer,
-	// such as "/title". Empty when the entry is not about a body field.
-	Pointer string
-	// Parameter names the failed query parameter, such as "filter[status]".
-	// Empty when the entry is not about one.
+	// such as "/title"; Parameter names the failed query parameter.
+	Pointer   string
 	Parameter string
 }
 
-func (e *APIError) Error() string {
-	text := e.Title
-	if e.Detail != "" {
-		text = e.Detail
+func (e *Error) Error() string {
+	message := "lakeview: " + string(e.Kind)
+	if e.Status != 0 {
+		message += fmt.Sprintf(" (HTTP %d)", e.Status)
 	}
-	return fmt.Sprintf("lakeview: %s (HTTP %d): %s (trace id %s)", string(e.Kind), e.Status, text, e.TraceID)
+	if e.Detail != "" {
+		message += ": " + e.Detail
+	} else if e.Title != "" {
+		message += ": " + e.Title
+	}
+	if e.TraceID != "" {
+		message += " (trace id " + e.TraceID + ")"
+	}
+	return message
 }
 
 // Is reports whether target is this error's [Kind].
-func (e *APIError) Is(target error) bool { return target == e.Kind }
+func (e *Error) Is(target error) bool { return target == e.Kind }
 
-func apiErrorFrom(status int, header http.Header, body []byte) *APIError {
+// Unwrap returns the cause, when there is one.
+func (e *Error) Unwrap() error { return e.Err }
+
+func invalidArgument(format string, args ...any) *Error {
+	return &Error{Kind: ErrInvalidArgument, Detail: fmt.Sprintf(format, args...)}
+}
+
+func missingField(field string) *Error {
+	return &Error{Kind: ErrMissingField, Field: field, Detail: fmt.Sprintf("the answer has no %q, a field the API always sends", field)}
+}
+
+func apiErrorFrom(status int, header http.Header, body []byte) *Error {
 	var document struct {
 		Errors []struct {
 			Code   *string `json:"code"`
@@ -173,7 +193,7 @@ func apiErrorFrom(status int, header http.Header, body []byte) *APIError {
 	if json.Unmarshal(body, &document) != nil {
 		document.Errors = nil
 	}
-	e := &APIError{Kind: ErrUnknown, Status: status, Retryable: status == 429 || status >= 500}
+	e := &Error{Kind: ErrUnknown, Status: status, Retryable: status == 429 || status >= 500, TraceID: header.Get("X-Trace-Id")}
 	var hint any
 	for _, entry := range document.Errors {
 		var source struct {
@@ -183,7 +203,7 @@ func apiErrorFrom(status int, header http.Header, body []byte) *APIError {
 		if len(entry.Source) > 0 && json.Unmarshal(entry.Source, &source) != nil {
 			source.Pointer, source.Parameter = nil, nil
 		}
-		e.Errors = append(e.Errors, APIErrorEntry{
+		e.Errors = append(e.Errors, ErrorEntry{
 			Code: text(entry.Code), Title: text(entry.Title), Detail: text(entry.Detail),
 			Pointer: text(source.Pointer), Parameter: text(source.Parameter),
 		})
@@ -208,7 +228,9 @@ func apiErrorFrom(status int, header http.Header, body []byte) *APIError {
 		seconds, ok = number(header.Get("Retry-After"))
 	}
 	if ok {
-		e.RetryAfterSeconds = Ptr(clampSeconds(seconds))
+		// Rounded up to whole seconds and kept between 1 and 300, so a wrong
+		// hint can neither spin nor stall a caller.
+		e.RetryAfterSeconds = Ptr(int(math.Max(1, math.Min(300, math.Ceil(seconds)))))
 	}
 	var cost OperationCost
 	if len(document.Meta.Cost) > 0 && json.Unmarshal(document.Meta.Cost, &cost) == nil {
@@ -234,63 +256,3 @@ func number(v any) (float64, bool) {
 	}
 	return 0, false
 }
-
-// clampSeconds rounds a wait the server asked for up to whole seconds and
-// keeps it between 1 and 300, so a wrong hint can neither spin nor stall a caller.
-func clampSeconds(seconds float64) int {
-	return int(math.Max(1, math.Min(300, math.Ceil(seconds))))
-}
-
-// MissingFieldError means a successful answer left out, or sent as null, a
-// field the API always sends. The request may still have succeeded on the
-// server, so read the resource again before repeating a write.
-type MissingFieldError struct {
-	// Field is the field's name, without its parents.
-	Field  string
-	Status int
-}
-
-func (e *MissingFieldError) Error() string {
-	return fmt.Sprintf("lakeview: the answer (HTTP %d) has no %q, a field the API always sends", e.Status, e.Field)
-}
-
-// Is reports whether target is [ErrMissingField].
-func (e *MissingFieldError) Is(target error) bool { return target == ErrMissingField }
-
-// ListPagingError means a list could not be read whole. When Retryable is
-// true the list kept changing while it was read: ask for it again.
-type ListPagingError struct {
-	Reason    string
-	Retryable bool
-}
-
-func (e *ListPagingError) Error() string { return "lakeview: " + e.Reason }
-
-// Is reports whether target is [ErrListPaging].
-func (e *ListPagingError) Is(target error) bool { return target == ErrListPaging }
-
-// TransportError means no answer arrived on any try of an API request.
-type TransportError struct {
-	Err error
-	// TraceID is the trace id the request was sent with.
-	TraceID string
-}
-
-func (e *TransportError) Error() string {
-	return "lakeview: no answer from the API: " + e.Err.Error() + " (trace id " + e.TraceID + ")"
-}
-func (e *TransportError) Unwrap() error { return e.Err }
-
-// Is reports whether target is [ErrTransport].
-func (e *TransportError) Is(target error) bool { return target == ErrTransport }
-
-// InvalidArgumentError means the caller's input cannot work, such as a
-// missing or empty file.
-type InvalidArgumentError struct {
-	Reason string
-}
-
-func (e *InvalidArgumentError) Error() string { return "lakeview: " + e.Reason }
-
-// Is reports whether target is [ErrInvalidArgument].
-func (e *InvalidArgumentError) Is(target error) bool { return target == ErrInvalidArgument }

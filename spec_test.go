@@ -42,17 +42,11 @@ func TestGeneratedCodeMatchesTheSpec(t *testing.T) {
 	}
 }
 
-// namesWithoutMethod are PHP method names that have no Go method, and why.
-var namesWithoutMethod = map[string]string{
-	"operations.track": "PHP returns a handle object to poll later; in Go, Operations.Get reads once and Operations.Wait polls",
-}
-
 func TestEveryNameInNamesJSONIsAMethod(t *testing.T) {
 	var rows []struct {
 		OperationID string `json:"operation_id"`
 		Resource    string
 		Method      string
-		Also        []string
 	}
 	if err := json.Unmarshal(readFile(t, "names.json"), &rows); err != nil {
 		t.Fatal(err)
@@ -80,15 +74,9 @@ func TestEveryNameInNamesJSONIsAMethod(t *testing.T) {
 		if !operations[row.OperationID] {
 			t.Errorf("names.json names %s, which the spec does not have", row.OperationID)
 		}
-		for _, name := range append([]string{row.Resource + "." + row.Method}, row.Also...) {
-			if namesWithoutMethod[name] != "" {
-				continue
-			}
-			resource, method, _ := strings.Cut(name, ".")
-			service := client.Elem().FieldByName(goName(resource))
-			if !service.IsValid() || !service.MethodByName(goName(method)).IsValid() {
-				t.Errorf("no method %s.%s for %s", goName(resource), goName(method), name)
-			}
+		service := client.Elem().FieldByName(goName(row.Resource))
+		if !service.IsValid() || !service.MethodByName(goName(row.Method)).IsValid() {
+			t.Errorf("no method %s.%s for %s", goName(row.Resource), goName(row.Method), row.OperationID)
 		}
 	}
 }
@@ -133,20 +121,6 @@ func TestErrorKindsAreTheSpecsErrorCodes(t *testing.T) {
 	sort.Strings(kinds)
 	if want := enumWith(t, "validation_failed"); !slices.Equal(kinds, want) {
 		t.Errorf("error kinds = %v\nspec codes = %v", kinds, want)
-	}
-}
-
-func TestWebhookEventsAreTheSpecsEvents(t *testing.T) {
-	var want []string
-	for _, event := range enumWith(t, EventVideoCreated) {
-		if !strings.Contains(event, "*") {
-			want = append(want, event)
-		}
-	}
-	got := slices.Clone(WebhookEvents)
-	sort.Strings(got)
-	if !slices.Equal(got, want) {
-		t.Errorf("WebhookEvents = %v\nspec events = %v", got, want)
 	}
 }
 

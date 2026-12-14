@@ -27,8 +27,6 @@ type request struct {
 	body        []byte
 	contentType string
 	dryRun      bool
-	// idempotencyKey is the caller's own key for a write. Empty means a fresh one.
-	idempotencyKey string
 }
 
 // call sends r and reads a successful answer into out, when out is not nil.
@@ -46,15 +44,17 @@ func (c *Client) call(ctx context.Context, r *request, out any) error {
 // readError turns a failure to read a successful answer into the error the
 // caller gets. A field of the wrong type is as absent as a missing one.
 func readError(status int, err error) error {
-	var missing *MissingFieldError
-	if errors.As(err, &missing) {
-		return &MissingFieldError{Field: missing.Field, Status: status}
-	}
+	var missing *Error
 	var mismatch *json.UnmarshalTypeError
-	if errors.As(err, &mismatch) && mismatch.Field != "" {
-		return &MissingFieldError{Field: mismatch.Field[strings.LastIndexByte(mismatch.Field, '.')+1:], Status: status}
+	switch {
+	case errors.As(err, &missing):
+	case errors.As(err, &mismatch) && mismatch.Field != "":
+		missing = missingField(mismatch.Field[strings.LastIndexByte(mismatch.Field, '.')+1:])
+	default:
+		missing = &Error{Kind: ErrMissingField, Detail: "the answer could not be read: " + err.Error()}
 	}
-	return fmt.Errorf("lakeview: the answer (HTTP %d) could not be read: %w", status, err)
+	missing.Status = status
+	return missing
 }
 
 // send sends r up to three times and returns the first successful answer.
@@ -66,21 +66,9 @@ func (c *Client) send(ctx context.Context, r *request) (int, []byte, error) {
 	if len(r.query) > 0 {
 		address += "?" + r.query.Encode()
 	}
-	ctx = traced(ctx)
-	traceID, _ := ctx.Value(traceKey{}).(string)
-	// Lakeview replaces a trace id that is not a ULID with one of its own,
-	// and the caller would then search their logs for an id that never arrived.
-	if !validULID(traceID) {
-		return 0, nil, &InvalidArgumentError{Reason: fmt.Sprintf("the trace id %q is not a ULID, so Lakeview would not use it", traceID)}
-	}
-	key := r.idempotencyKey
-	switch {
-	case r.method == http.MethodGet:
-		key = ""
-	case key == "":
+	key := ""
+	if r.method != http.MethodGet {
 		key = newUUID()
-	case !headerSafe(key):
-		return 0, nil, &InvalidArgumentError{Reason: "the idempotency key cannot be sent as a header: use printable ASCII characters only"}
 	}
 
 	var failure error
@@ -94,21 +82,18 @@ func (c *Client) send(ctx context.Context, r *request) (int, []byte, error) {
 		}
 		hint = 0
 
-		status, header, body, err := c.sendOnce(ctx, r, address, key, traceID)
+		status, header, body, err := c.sendOnce(ctx, r, address, key)
 		if err != nil {
 			if ctx.Err() != nil {
 				return 0, nil, ctx.Err()
 			}
-			failure = &TransportError{Err: err, TraceID: traceID}
+			failure = &Error{Kind: ErrTransport, Detail: "no answer from the API: " + err.Error(), Err: err}
 			continue
 		}
 		if status >= 200 && status < 300 {
 			return status, body, nil
 		}
 		apiError := apiErrorFrom(status, header, body)
-		if apiError.TraceID = header.Get(TraceIDHeader); apiError.TraceID == "" {
-			apiError.TraceID = traceID
-		}
 		if !apiError.Retryable {
 			return 0, nil, apiError
 		}
@@ -121,7 +106,7 @@ func (c *Client) send(ctx context.Context, r *request) (int, []byte, error) {
 	return 0, nil, failure
 }
 
-func (c *Client) sendOnce(ctx context.Context, r *request, address, key, traceID string) (int, http.Header, []byte, error) {
+func (c *Client) sendOnce(ctx context.Context, r *request, address, key string) (int, http.Header, []byte, error) {
 	var body io.Reader
 	if r.body != nil {
 		body = bytes.NewReader(r.body)
@@ -141,7 +126,6 @@ func (c *Client) sendOnce(ctx context.Context, r *request, address, key, traceID
 	if key != "" {
 		req.Header.Set("Idempotency-Key", key)
 	}
-	req.Header.Set(TraceIDHeader, traceID)
 	if r.dryRun {
 		req.Header.Set("Prefer", "dry-run")
 	}
@@ -167,34 +151,14 @@ func newUUID() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
-// headerSafe reports whether value is printable ASCII, which every server
-// and proxy takes as a header value.
-func headerSafe(value string) bool {
-	for i := 0; i < len(value); i++ {
-		if value[i] < 0x20 || value[i] > 0x7e {
-			return false
-		}
-	}
-	return true
-}
-
 // checkID refuses an id that cannot name one resource. An empty id turns the
 // path into the one for the whole list, and a server or proxy can read "."
 // and ".." as folders and answer for another path.
 func checkID(argument, id string) error {
 	if id == "" || id == "." || id == ".." {
-		return &InvalidArgumentError{Reason: fmt.Sprintf(`%s is %q, which cannot be an id: an id is never empty, "." or ".."`, argument, id)}
+		return invalidArgument(`%s is %q, which cannot be an id: an id is never empty, "." or ".."`, argument, id)
 	}
 	return nil
-}
-
-// joined writes a list as the one comma-separated value the API reads.
-func joined[T ~string](list []T) string {
-	parts := make([]string, len(list))
-	for i, entry := range list {
-		parts[i] = string(entry)
-	}
-	return strings.Join(parts, ",")
 }
 
 // escape percent-encodes a path parameter so that only A-Z a-z 0-9 - _ . ~
@@ -277,7 +241,7 @@ func multipartBody(fields map[string]string, files map[string]File) ([]byte, str
 	}
 	for name, file := range files {
 		if file.Content == nil {
-			return nil, "", &InvalidArgumentError{Reason: "the file for " + name + " has no content"}
+			return nil, "", invalidArgument("the file for %s has no content", name)
 		}
 		part, err := writer.CreateFormFile(name, file.Name)
 		if err != nil {
