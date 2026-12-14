@@ -1,14 +1,16 @@
 // Package gen writes the Go types and methods for every operation in the
-// Lakeview API spec. The root package's tests run it again and compare, so a
-// spec operation or field the code lacks fails a test.
+// Lakeview API. It reads api.json, the hub's reading of the spec, and only
+// decides how that looks in Go. The root package's tests run it again and
+// compare, so a spec operation or field the code lacks fails a test.
 package gen
 
 import (
+	"encoding/json"
 	"fmt"
 	"go/format"
 	"regexp"
-	"slices"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -91,7 +93,8 @@ var typeOverrides = map[string]string{"ExportManifest.objects": "[]ExportObject"
 
 // lenientShapes are answer objects whose fields are all read as optional,
 // whatever the spec requires: an Operation's result varies with the
-// Operation's type, and the shared conformance cases send partial ones.
+// Operation's type, and the shared conformance cases send partial ones. The
+// description of such an object is its field's, so the type goes without.
 var lenientShapes = map[string]bool{"OperationResult": true}
 
 // Initialisms are the short forms Go writes in capitals in a name, by their
@@ -102,15 +105,49 @@ var Initialisms = map[string]string{
 	"rtmp": "RTMP", "etag": "ETag", "cdn": "CDN", "utc": "UTC", "ttl": "TTL", "txt": "TXT",
 }
 
+// apiType is a type as api.json writes it: a schema, a field, a query
+// parameter, a request body or an answer. The hub's README describes the file.
+type apiType struct {
+	Name, Kind, Description, Format, Schema string
+	Required, Nullable                      bool
+	Enum                                    []string
+	Items, Values                           *apiType
+	Fields, Options                         []*apiType
+	Resource                                *struct{ Type string }
+	NullWord                                bool   `json:"null_word"`
+	ContentType                             string `json:"content_type"`
+	Form                                    string
+}
+
+// field returns an object's field by its name, or nil.
+func (t *apiType) field(name string) *apiType {
+	for _, f := range t.Fields {
+		if f.Name == name {
+			return f
+		}
+	}
+	return nil
+}
+
+type apiOperation struct {
+	OperationID                     string `json:"operation_id"`
+	HTTPMethod                      string `json:"http_method"`
+	Path, Resource, Method, Summary string
+	PathParams                      []string `json:"path_params"`
+	Query                           []*apiType
+	Body, Answer                    *apiType
+	DryRun                          bool `json:"dry_run"`
+}
+
 type generator struct {
-	schemas  *obj
+	schemas  map[string]*apiType
 	types    map[string]string
 	sigs     map[string]string
 	included map[string]string // Go type → JSON:API type
-	// componentEnums names the spec's own named sets of words by their values.
-	componentEnums map[string]string
-	ops            strings.Builder
-	services       map[string]bool
+	// enums holds the API's own named sets of words by their values.
+	enums    map[string]*apiType
+	ops      strings.Builder
+	services map[string]bool
 }
 
 type field struct {
@@ -124,75 +161,47 @@ type field struct {
 	query, queryMap      bool
 }
 
-// Generate returns the generated files by name.
-func Generate(specJSON, namesJSON []byte) (files map[string][]byte, err error) {
+// Generate returns the generated files by name, from the text of api.json.
+func Generate(apiJSON []byte) (files map[string][]byte, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("gen: %v", r)
 		}
 	}()
-	specValue, err := parse(specJSON)
-	if err != nil {
+	var api struct {
+		Schemas    []*apiType
+		Operations []apiOperation
+	}
+	if err := json.Unmarshal(apiJSON, &api); err != nil {
 		return nil, err
 	}
-	namesValue, err := parse(namesJSON)
-	if err != nil {
-		return nil, err
-	}
-	spec := specValue.(*obj)
 	g := &generator{
-		schemas: spec.obj("components").obj("schemas"),
-		types:   map[string]string{}, sigs: map[string]string{}, included: map[string]string{}, services: map[string]bool{},
-		componentEnums: map[string]string{},
+		schemas: map[string]*apiType{}, enums: map[string]*apiType{},
+		types: map[string]string{}, sigs: map[string]string{}, included: map[string]string{}, services: map[string]bool{},
 	}
-	for _, name := range g.schemas.keys {
-		if component := g.schemas.obj(name); component.has("enum") {
-			g.componentEnums[strings.Join(component.strings("enum"), ",")] = name
+	for _, schema := range api.Schemas {
+		g.schemas[schema.Name] = schema
+		if schema.Kind == "string" {
+			g.enums[strings.Join(schema.Enum, ",")] = schema
 		}
 	}
 
-	type operation struct {
-		method, path string
-		op           *obj
-	}
-	byID := map[string]operation{}
-	paths := spec.obj("paths")
-	for _, path := range paths.keys {
-		item := paths.obj(path)
-		for _, method := range item.keys {
-			if op := item.obj(method); op.has("operationId") {
-				byID[op.str("operationId")] = operation{strings.ToUpper(method), strings.TrimPrefix(path, "/v1"), op}
-			}
-		}
-	}
-	rows := namesValue.([]any)
-	sort.SliceStable(rows, func(i, j int) bool {
-		a, b := rows[i].(*obj), rows[j].(*obj)
-		return a.str("resource")+" "+a.str("operation_id") < b.str("resource")+" "+b.str("operation_id")
+	sort.Slice(api.Operations, func(i, j int) bool {
+		a, b := api.Operations[i], api.Operations[j]
+		return a.Resource+" "+a.OperationID < b.Resource+" "+b.OperationID
 	})
 	named := map[string]bool{}
-	for _, row := range rows {
-		row := row.(*obj)
-		id := row.str("operation_id")
-		found, ok := byID[id]
-		if !ok {
-			panic("names.json names " + id + ", which the spec does not have")
-		}
-		named[id] = true
-		name := rawNames[id]
+	for _, op := range api.Operations {
+		named[op.OperationID] = true
+		name := rawNames[op.OperationID]
 		if name == "" {
-			name = pascal(row.str("method"))
+			name = pascal(op.Method)
 		}
-		g.operation(pascal(row.str("resource")), name, found.method, found.path, found.op)
-	}
-	for id := range byID {
-		if !named[id] {
-			panic("the spec has " + id + ", which names.json does not name")
-		}
+		g.operation(op, name)
 	}
 	for id := range callerKeys {
 		if !named[id] {
-			panic("callerKeys names " + id + ", which the spec does not have")
+			panic("callerKeys names " + id + ", which the API does not have")
 		}
 	}
 	g.emitIncluded()
@@ -245,185 +254,130 @@ func (g *generator) claim(names []string, sig string) (string, bool) {
 	panic(fmt.Sprintf("no free name among %v", names))
 }
 
-// typ returns the Go type for a schema and whether the value may be null.
-func (g *generator) typ(s *obj, names []string, dir string) (string, bool) {
-	if s == nil {
+// signature is a type's shape as text, without its prose, so two types of the
+// same shape can share one Go type.
+func signature(t *apiType) string {
+	if t == nil {
+		return ""
+	}
+	options := make([]string, len(t.Options))
+	for i, option := range t.Options {
+		options[i] = signature(option)
+	}
+	return fmt.Sprintf("%s %s %t (%s) (%s) %v %s", t.Kind, t.Schema, t.Nullable, signature(t.Items), signature(t.Values), options, shape(t.Fields))
+}
+
+// shape is the signature of an object's fields, whatever their order.
+func shape(fields []*apiType) string {
+	parts := make([]string, len(fields))
+	for i, f := range fields {
+		parts[i] = fmt.Sprintf("%s %t %s", f.Name, f.Required, signature(f))
+	}
+	sort.Strings(parts)
+	return "{" + strings.Join(parts, ",") + "}"
+}
+
+// typ returns the Go type for a type of the API and whether the value may be null.
+func (g *generator) typ(t *apiType, names []string, dir string) (string, bool) {
+	if t == nil {
 		return "any", true
 	}
-	if ref := s.str("$ref"); ref != "" {
-		return g.ref(ref, dir), false
-	}
-	if variants := s.list("anyOf"); variants != nil {
-		return g.anyOf(variants, names, dir)
-	}
-	nullable := false
-	kind := s.str("type")
-	for _, k := range s.strings("type") {
-		if k == "null" {
-			nullable = true
-		} else {
-			kind = k
-		}
-	}
-	switch kind {
+	switch t.Kind {
+	case "ref":
+		return g.ref(t.Schema, dir), t.Nullable
 	case "string":
-		if s.str("format") == "binary" {
-			return "File", nullable
+		if t.Format == "binary" {
+			return "File", t.Nullable
 		}
-		if words := s.strings("enum"); len(words) > 1 && len(names) > 0 {
-			return g.words(words, names[0]), nullable
+		if len(t.Enum) > 1 && len(names) > 0 {
+			return g.words(t.Enum, names[0]), t.Nullable
 		}
-		return "string", nullable
+		return "string", t.Nullable
 	case "integer":
-		return "int64", nullable
+		return "int64", t.Nullable
 	case "number":
-		return "float64", nullable
+		return "float64", t.Nullable
 	case "boolean":
-		return "bool", nullable
+		return "bool", t.Nullable
 	case "array":
-		items := s.obj("items")
-		if items == nil || len(items.keys) == 0 {
-			return "[]any", nullable
+		if t.Items == nil {
+			return "[]any", t.Nullable
 		}
 		singular := make([]string, len(names))
 		for i, name := range names {
 			singular[i] = strings.TrimSuffix(name, "s")
 		}
-		inner, _ := g.typ(items, singular, dir)
-		return "[]" + inner, nullable
+		inner, _ := g.typ(t.Items, singular, dir)
+		return "[]" + inner, t.Nullable
 	case "object":
-		if s.obj("properties") != nil {
-			return g.structType(s, names, dir), nullable
-		}
-		if extra := s.obj("additionalProperties"); extra != nil && len(extra.keys) > 0 {
-			inner, _ := g.typ(extra, names, dir)
-			return "map[string]" + inner, nullable
-		}
-		return "map[string]any", nullable
+		return g.structType(t, names, dir), t.Nullable
+	case "map":
+		inner, _ := g.typ(t.Values, names, dir)
+		return "map[string]" + inner, t.Nullable
+	case "union":
+		return g.union(t, names, dir)
 	}
 	return "any", true
 }
 
-func (g *generator) ref(ref, dir string) string {
-	name := ref[strings.LastIndexByte(ref, '/')+1:]
-	target := g.schemas.obj(name)
-	if target == nil {
-		panic("unknown $ref " + ref)
-	}
-	if target.has("enum") {
-		g.enum(pascal(name), target)
+func (g *generator) ref(name, dir string) string {
+	target := g.schemas[name]
+	switch {
+	case target == nil:
+		panic("unknown schema " + name)
+	case target.Kind == "string":
+		g.enum(pascal(name), target.Enum, target.Description)
 		return pascal(name)
-	}
-	if target.obj("properties").obj("attributes") != nil {
-		return g.resource(name, target)
+	case target.Resource != nil:
+		return g.resource(target)
 	}
 	return g.structType(target, []string{pascal(name)}, dir)
 }
 
-func (g *generator) anyOf(variants []any, names []string, dir string) (string, bool) {
-	var rest []*obj
-	nullable := false
-	for _, variant := range variants {
-		if v := variant.(*obj); v.str("type") == "null" {
-			nullable = true
-		} else {
-			rest = append(rest, v)
-		}
-	}
-	if len(rest) == 1 {
-		t, null := g.typ(rest[0], names, dir)
-		return t, nullable || null
-	}
-	resources, objects := true, true
-	for _, v := range rest {
-		target := g.schemas.obj(v.str("$ref")[strings.LastIndexByte(v.str("$ref"), '/')+1:])
-		resources = resources && v.has("$ref") && target.obj("properties").obj("attributes") != nil
-		objects = objects && v.obj("properties") != nil
+func (g *generator) union(t *apiType, names []string, dir string) (string, bool) {
+	resources := true
+	for _, option := range t.Options {
+		resources = resources && option.Kind == "ref" && g.schemas[option.Schema].Resource != nil
 	}
 	switch {
 	case resources:
-		for _, v := range rest {
-			name := v.str("$ref")[strings.LastIndexByte(v.str("$ref"), '/')+1:]
-			g.included[g.resource(name, g.schemas.obj(name))] = resourceType(g.schemas.obj(name))
+		for _, option := range t.Options {
+			schema := g.schemas[option.Schema]
+			g.included[g.resource(schema)] = schema.Resource.Type
 		}
-		return "Included", nullable
-	case len(rest) == 2 && rest[0].obj("additionalProperties") != nil && rest[1].str("type") == "array":
-		// PHP writes an empty object as [], so the spec allows both.
-		inner, _ := g.typ(rest[0].obj("additionalProperties"), names, dir)
-		return "Dict[" + inner + "]", nullable
-	case objects:
-		return g.structType(merged(rest), names, dir), nullable
+		return "Included", t.Nullable
+	case len(t.Options) == 2 && t.Options[0].Kind == "map" && t.Options[1].Kind == "array":
+		// PHP writes an empty object as [], so the API allows both.
+		inner, _ := g.typ(t.Options[0].Values, names, dir)
+		return "Dict[" + inner + "]", t.Nullable
 	}
 	return "any", true
 }
 
-// merged folds the object variants of an anyOf into one object: every
-// property of any variant, always sent only when every variant always sends it.
-func merged(variants []*obj) *obj {
-	properties := &obj{m: map[string]any{}}
-	counts := map[string]int{}
-	for _, variant := range variants {
-		for _, key := range variant.obj("properties").keys {
-			if !properties.has(key) {
-				properties.keys = append(properties.keys, key)
-				properties.m[key] = variant.obj("properties").m[key]
-			}
-		}
-		for _, key := range variant.strings("required") {
-			counts[key]++
-		}
-	}
-	var required []any
-	for _, key := range properties.keys {
-		if counts[key] == len(variants) {
-			required = append(required, key)
-		}
-	}
-	return &obj{keys: []string{"type", "properties", "required"}, m: map[string]any{"type": "object", "properties": properties, "required": required}}
-}
-
-func resourceType(resource *obj) string {
-	t := resource.obj("properties").obj("type")
-	if t.has("const") {
-		return t.str("const")
-	}
-	return t.strings("enum")[0]
-}
-
-// words returns the type for a set of words the spec lists inline: the
-// spec's own named set with the same values when there is one, then the
-// name enumNames gives it, then fallback.
+// words returns the type for a set of words the API lists inline: its own
+// named set with the same values when there is one, then the name enumNames
+// gives it, then fallback.
 func (g *generator) words(values []string, fallback string) string {
 	key := strings.Join(values, ",")
-	if component := g.componentEnums[key]; component != "" {
-		g.enum(pascal(component), g.schemas.obj(component))
-		return pascal(component)
+	if schema := g.enums[key]; schema != nil {
+		return g.ref(schema.Name, "")
 	}
 	name := enumNames[key]
 	if name == "" {
 		name = fallback
 	}
-	g.enum(name, &obj{keys: []string{"enum"}, m: map[string]any{"enum": anyList(values)}})
+	g.enum(name, values, "")
 	return name
-}
-
-func anyList(values []string) []any {
-	out := make([]any, len(values))
-	for i, value := range values {
-		out[i] = value
-	}
-	return out
 }
 
 // enum writes a string type with a constant for each value. It stays a
 // string, so a value the API adds later is read as it is and fails nothing.
-func (g *generator) enum(name string, s *obj) {
-	values := s.strings("enum")
+func (g *generator) enum(name string, values []string, description string) {
 	if _, fresh := g.claim([]string{name}, "enum "+strings.Join(values, ",")); !fresh {
 		return
 	}
 	var b strings.Builder
-	doc := comment(s.str("description"), name+" is one of a set of words the API uses.")
+	doc := comment(description, name+" is one of a set of words the API uses.")
 	fmt.Fprintf(&b, "%s//\n// The API can add a value: one this version does not list is read as it is.\ntype %s string\n\n// The values of %s this version knows.\nconst (\n", doc, name, name)
 	for _, value := range values {
 		constant := name + pascal(value)
@@ -437,16 +391,12 @@ func (g *generator) enum(name string, s *obj) {
 	g.types[name] = b.String()
 }
 
-// fields returns the Go fields for an object's properties.
-func (g *generator) fields(owner string, s *obj, dir string) []field {
-	required := map[string]bool{}
-	for _, key := range s.strings("required") {
-		required[key] = true
-	}
+// fields returns the Go fields for an object's fields.
+func (g *generator) fields(owner string, properties []*apiType, dir string) []field {
 	var out []field
-	properties := s.obj("properties")
-	for _, key := range properties.keys {
-		property := properties.obj(key)
+	for _, property := range properties {
+		key := property.Name
+		required := property.Required && !lenientShapes[owner]
 		names := []string{owner + pascal(key)}
 		if short := propertyNames[key]; short != "" {
 			names = []string{short, names[0]}
@@ -458,20 +408,20 @@ func (g *generator) fields(owner string, s *obj, dir string) []field {
 		if override := typeOverrides[owner+"."+key]; override != "" {
 			t = override
 		}
-		f := field{name: pascal(key), wire: key, doc: property.str("description")}
+		f := field{name: pascal(key), wire: key, doc: property.Description}
 		if NumericIDs[key] && t == "int64" {
 			t, f.numericID = "string", true
 		}
 		switch {
 		case dir == inAnswer:
-			f.always = required[key] && !nullable
+			f.always = required && !nullable
 			f.typ = t
 			if !f.always {
 				f.typ = pointer(t)
 			}
-		case required[key] && !nullable:
+		case required && !nullable:
 			f.typ, f.requiredList = t, strings.HasPrefix(t, "[]")
-		case required[key]:
+		case required:
 			f.typ = pointer(t)
 		case nullable:
 			f.typ, f.wire = "Nullable["+t+"]", key+",omitzero"
@@ -568,22 +518,26 @@ func always(fields []field) string {
 	return ", []string{" + strings.Join(ids, ", ") + "}" + b.String()
 }
 
-func (g *generator) structType(s *obj, names []string, dir string) string {
-	keys := append([]string(nil), s.obj("properties").keys...)
+func (g *generator) structType(t *apiType, names []string, dir string) string {
+	keys := make([]string, len(t.Fields))
+	for i, f := range t.Fields {
+		keys[i] = f.Name
+	}
 	sort.Strings(keys)
 	if short := shapeNames[strings.Join(keys, ",")]; short != "" {
 		names = append([]string{short}, names...)
 	}
-	name, fresh := g.claim(names, dir+signature(s.obj("properties"))+signature(s.list("required")))
+	name, fresh := g.claim(names, dir+shape(t.Fields))
 	if !fresh {
 		return name
 	}
+	fields := g.fields(name, t.Fields, dir)
+	description := t.Description
 	if lenientShapes[name] {
-		s = &obj{keys: []string{"properties"}, m: map[string]any{"properties": s.obj("properties")}}
+		description = ""
 	}
-	fields := g.fields(name, s, dir)
 	var b strings.Builder
-	fmt.Fprintf(&b, "%stype %s struct {\n", comment(s.str("description"), name+" is part of the Lakeview API."), name)
+	fmt.Fprintf(&b, "%stype %s struct {\n", comment(description, name+" is part of the Lakeview API."), name)
 	writeFields(&b, fields)
 	b.WriteString("}\n")
 	if list := always(fields); dir == inAnswer && list != ", nil" {
@@ -596,23 +550,22 @@ func (g *generator) structType(s *obj, names []string, dir string) string {
 	return name
 }
 
-func (g *generator) resource(component string, s *obj) string {
-	name := pascal(strings.TrimSuffix(component, "Resource"))
-	if _, fresh := g.claim([]string{name}, "resource "+component); !fresh {
+func (g *generator) resource(s *apiType) string {
+	name := pascal(strings.TrimSuffix(s.Name, "Resource"))
+	if _, fresh := g.claim([]string{name}, "resource "+s.Name); !fresh {
 		return name
 	}
-	attributes := s.obj("properties").obj("attributes")
-	fields := g.fields(name, attributes, inAnswer)
+	fields := g.fields(name, s.field("attributes").Fields, inAnswer)
 	for i := range fields {
 		if fields[i].name == "ID" || fields[i].name == "Relationships" {
 			fields[i].name = "Attribute" + fields[i].name
 		}
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%stype %s struct {\nID string `json:\"-\"`\n", comment(s.str("description"), name+" is a "+strings.TrimSuffix(resourceType(s), "s")+" in the Lakeview API."), name)
+	fmt.Fprintf(&b, "%stype %s struct {\nID string `json:\"-\"`\n", comment(s.Description, name+" is a "+strings.TrimSuffix(s.Resource.Type, "s")+" in the Lakeview API."), name)
 	writeFields(&b, fields)
 	relationships := "nil"
-	if rel := s.obj("properties").obj("relationships"); rel != nil {
+	if rel := s.field("relationships"); rel != nil {
 		t, _ := g.typ(rel, []string{name + "Relationships"}, inAnswer)
 		fmt.Fprintf(&b, "// Relationships names the resources sent along with this one.\nRelationships *%s `json:\"-\"`\n", t)
 		relationships = "&v.Relationships"
@@ -636,8 +589,6 @@ func (g *generator) emitIncluded() {
 	g.types["Included"] = b.String()
 }
 
-var pathParameter = regexp.MustCompile(`\{(\w+)\}`)
-
 // answer describes the successful answer a method returns.
 type answer struct {
 	kind   string // none, one, list, pages, cursor, document, plain
@@ -646,41 +597,34 @@ type answer struct {
 	target string // what the answer is read into
 }
 
-func (g *generator) operation(resource, method, verb, path string, op *obj) {
+func (g *generator) operation(op apiOperation, method string) {
+	resource, verb, path := pascal(op.Resource), op.HTTPMethod, op.Path
 	g.services[resource] = true
 	service := resource + "Service"
 	paramsName := resource + method + "Params"
 
 	var args, argNames []string
 	var checks strings.Builder
-	expression := strconvQuote(pathParameter.ReplaceAllStringFunc(path, func(match string) string {
-		arg := lowerFirst(strings.TrimSuffix(match[1:len(match)-1], "Id")) + "ID"
+	expression := strconv.Quote(path)
+	for _, param := range op.PathParams {
+		arg := lowerFirst(strings.TrimSuffix(param, "Id")) + "ID"
 		args, argNames = append(args, arg+" string"), append(argNames, arg)
 		fmt.Fprintf(&checks, "if err := checkID(%q, %s); err != nil {\nreturn nil, err\n}\n", arg, arg)
-		return "\x00" + arg + "\x00"
-	}))
-	for _, arg := range argNames {
-		expression = strings.ReplaceAll(expression, `\x00`+arg+`\x00`, `" + escape(`+arg+`) + "`)
+		expression = strings.Replace(expression, "{"+param+"}", `" + escape(`+arg+`) + "`, 1)
 	}
 
-	main, preview := g.answers(resource, method, op)
-	paged := main.kind == "pages" || main.kind == "cursor"
+	main := g.answer(resource, method, op.Answer)
 
 	var fields []field
-	for _, raw := range op.list("parameters") {
-		parameter := raw.(*obj)
-		wire := parameter.str("name")
-		if parameter.str("in") != "query" || (paged && (wire == "page" || wire == "cursor")) {
-			continue
-		}
+	for _, parameter := range op.Query {
+		wire := parameter.Name
 		inner := strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(wire, "filter["), "]"), "[")
-		f := field{wire: wire, query: true, doc: parameter.str("description")}
+		f := field{wire: wire, query: true, doc: parameter.Description}
 		if before, _, found := strings.Cut(inner, ".<"); found {
 			f.name, f.typ, f.queryMap, f.wire = pascal(before), "map[string]string", true, wire[:strings.Index(wire, "<")]
 		} else {
 			f.name = pascal(inner)
-			schema := parameter.obj("schema")
-			t, _ := g.typ(schema, []string{paramsName + f.name}, inRequest)
+			t, _ := g.typ(parameter, []string{paramsName + f.name}, inRequest)
 			if NumericIDs[inner] && t == "int64" {
 				t = "string"
 			}
@@ -688,18 +632,18 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 				t = override
 			}
 			f.typ = t
-			if b, _ := parameter.m["required"].(bool); !b {
+			if !parameter.Required {
 				f.typ = pointer(t)
 			}
-			// The spec's words describe the query string; a line says what
+			// The API's words describe the query string; a line says what
 			// that is in Go.
 			note := ""
-			switch only := schema.strings("enum"); {
+			switch {
 			case joinedQueries[wire] != "":
 				f.typ, f.joined, note = "[]"+joinedQueries[wire], true, "In Go this is a list with one entry for each; the commas are added for you."
-			case len(only) == 1 && only[0] == "true":
+			case len(parameter.Enum) == 1 && parameter.Enum[0] == "true":
 				f.typ, f.flag, note = "bool", true, "In Go, set it to true; false leaves it out."
-			case strings.HasPrefix(schema.str("pattern"), "^(null|"):
+			case parameter.NullWord:
 				f.typ, note = "Nullable[string]", "In Go, Value(id) asks for what is inside that Folder and Null[string]() for what is at the top level."
 			}
 			if note != "" {
@@ -708,23 +652,22 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 		}
 		fields = append(fields, f)
 	}
-	if includes[op.str("operationId")] {
+	if includes[op.OperationID] {
 		fields = append(fields, field{name: "Include", typ: "[]string", wire: "include", query: true, joined: true,
 			doc: "Include names the related records to send along, such as \"renditions\".\nRead them from the answer's Included, or through its methods."})
 	}
-	if callerKeys[op.str("operationId")] {
+	if callerKeys[op.OperationID] {
 		fields = append(fields, field{name: "IdempotencyKey", typ: "string", wire: "Idempotency-Key", query: true, callerKey: true,
 			doc: "IdempotencyKey is your own key for this write, for when a retry can come from a\nnew call, such as a queued job that runs twice: Lakeview answers a key it has\nseen in the last 24 hours with the first answer. Empty means a fresh key."})
 	}
 	body := ""
 	var bodyFields []field
-	if content := op.obj("requestBody").obj("content"); content != nil {
-		body = content.keys[0]
-		schema := content.obj(body).obj("schema")
-		if ref := schema.str("$ref"); ref != "" {
-			schema = g.schemas.obj(ref[strings.LastIndexByte(ref, '/')+1:])
+	if schema := op.Body; schema != nil {
+		body = schema.ContentType
+		if schema.Kind == "ref" {
+			schema = g.schemas[schema.Schema]
 		}
-		bodyFields = g.fields(paramsName, schema, inRequest)
+		bodyFields = g.fields(paramsName, schema.Fields, inRequest)
 		fields = append(fields, bodyFields...)
 	}
 	if len(fields) > 0 {
@@ -784,7 +727,7 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 		signature += ", " + strings.Join(args, ", ")
 	}
 	call := "s." + builder + "(" + strings.Join(argNames, ", ") + ")"
-	summary := strings.TrimSuffix(strings.TrimSpace(op.str("summary")), ".")
+	summary := strings.TrimSuffix(strings.TrimSpace(op.Summary), ".")
 	doc := fmt.Sprintf("// %%s sends %s %s%%s", verb, path)
 	if summary != "" {
 		doc += ": " + strings.ReplaceAll(summary, "\n", " ")
@@ -819,73 +762,28 @@ func (g *generator) operation(resource, method, verb, path string, op *obj) {
 		fmt.Fprintf(w, doc, pageName, " for one page")
 		fmt.Fprintf(w, "func (s *%s) %s(%s, %s) (*%s, error) {\nctx = traced(ctx)\nr, err := %s\nif err != nil {\nreturn nil, err\n}\n%s\nvar out %s\nif err := s.c.call(ctx, r, &out); err != nil {\nreturn nil, err\n}\nreturn &out, nil\n}\n\n", service, pageName, signature, step, main.result, call, set, main.result)
 	}
-	if preview {
+	if op.DryRun {
 		open("Preview"+method, " as a dry run that changes nothing and returns what the call would cost", "(*OperationCost, error)", "nil, err")
 		w.WriteString("r.dryRun = true\nvar out costPreview\nif err := s.c.call(ctx, r, &out); err != nil {\nreturn nil, err\n}\nreturn &out.cost, nil\n}\n\n")
 	}
 }
 
-// answers reads an operation's successful answers: the one its method
-// returns, and whether it also answers a dry run with a cost estimate.
-func (g *generator) answers(resource, method string, op *obj) (main answer, preview bool) {
-	main.kind = "none"
-	responses := op.obj("responses")
-	found := false
-	for _, code := range responses.keys {
-		if !strings.HasPrefix(code, "2") {
-			continue
-		}
-		content := responses.obj(code).obj("content")
-		if content == nil {
-			continue
-		}
-		schema := content.obj(content.keys[0]).obj("schema")
-		properties := schema.obj("properties")
-		if !properties.has("data") && properties.obj("meta").obj("properties").has("dry_run") {
-			preview = true
-			continue
-		}
-		if found {
-			continue
-		}
-		found = true
-		main = g.answer(resource, method, schema)
+// answer returns how a method reads the answer api.json gives its operation,
+// and writes the type for an answer that carries more than its data.
+func (g *generator) answer(resource, method string, a *apiType) answer {
+	switch {
+	case a == nil:
+		return answer{kind: "none"}
+	case a.Form == "whole":
+		return answer{kind: "plain", result: g.structType(a, []string{resource + method + "Result"}, inAnswer), target: "&out"}
 	}
-	return main, preview
-}
-
-func (g *generator) answer(resource, method string, schema *obj) answer {
-	if variants := schema.list("anyOf"); variants != nil {
-		// An answer sent in several JSON:API forms, each with its data (an event
-		// created with or without meta), is one document: a key only some forms
-		// carry is optional. Other answers in several forms stay as they are.
-		forms := make([]*obj, 0, len(variants))
-		for _, variant := range variants {
-			form := variant.(*obj)
-			keys := form.obj("properties").keys
-			if slices.Contains(keys, "data") && !slices.ContainsFunc(keys, func(key string) bool {
-				return key != "data" && key != "meta" && key != "included"
-			}) {
-				forms = append(forms, form)
-			}
-		}
-		if len(forms) == len(variants) {
-			schema = merged(forms)
-		}
-	}
-	properties := schema.obj("properties")
-	data := properties.obj("data")
-	if data == nil || schema.has("anyOf") {
-		t, _ := g.typ(schema, []string{resource + method + "Result"}, inAnswer)
-		return answer{kind: "plain", result: t, target: "&out"}
-	}
-	isList := data.str("type") == "array"
-	itemSchema := data
+	isList := a.Form != "one"
+	data := a.field("data")
 	if isList {
-		itemSchema = data.obj("items")
+		data = data.Items
 	}
-	item, _ := g.typ(itemSchema, []string{resource + method + "Item"}, inAnswer)
-	meta, included := properties.obj("meta"), properties.obj("included")
+	item, _ := g.typ(data, []string{resource + method + "Item"}, inAnswer)
+	meta, included := a.field("meta"), a.field("included")
 	if meta == nil && included == nil {
 		if isList {
 			return answer{kind: "list", item: item}
@@ -893,32 +791,27 @@ func (g *generator) answer(resource, method string, schema *obj) answer {
 		return answer{kind: "one", result: item, target: "&document{data: &out}"}
 	}
 
-	a := answer{kind: "document", item: item, target: "&out"}
+	out := answer{kind: "document", item: item, target: "&out"}
 	names := []string{item + "Document", resource + method + "Result"}
 	head, dataTarget := item+"\n", "&d."+item
 	if isList {
 		names = []string{resource + method + "Result"}
 		head, dataTarget = "Data []"+item+"\n", "&d.Data"
-		switch {
-		case meta.obj("properties").has("last_page"):
-			a.kind = "pages"
-		case meta.obj("properties").has("next_cursor"):
-			a.kind = "cursor"
-		}
-		if a.kind != "document" {
+		if a.Form != "list" {
+			out.kind = a.Form
 			names = []string{resource + method + "Page"}
 			if method == "List" {
 				names = []string{resource + "Page"}
 			}
 		}
 	}
-	if ref := meta.str("$ref"); ref != "" && !isList {
-		names = append([]string{pascal(strings.TrimSuffix(ref[strings.LastIndexByte(ref, '/')+1:], "Meta")) + "Document"}, names...)
+	if meta != nil && meta.Kind == "ref" && !isList {
+		names = append([]string{pascal(strings.TrimSuffix(meta.Schema, "Meta")) + "Document"}, names...)
 	}
-	name, fresh := g.claim(names, "document"+signature(schema))
-	a.result = name
+	name, fresh := g.claim(names, "document"+shape(a.Fields))
+	out.result = name
 	if !fresh {
-		return a
+		return out
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "// %s is an answer of the API: its data, with what the API sends beside it.\ntype %s struct {\n%s", name, name, head)
@@ -926,7 +819,7 @@ func (g *generator) answer(resource, method string, schema *obj) answer {
 	if meta != nil {
 		t, _ := g.typ(meta, []string{name + "Meta"}, inAnswer)
 		targets += ", meta: &d.Meta"
-		if slices.Contains(schema.strings("required"), "meta") {
+		if meta.Required {
 			targets += ", metaAlways: true"
 		} else {
 			// Sent with only some answers: nil when this one has none.
@@ -941,7 +834,7 @@ func (g *generator) answer(resource, method string, schema *obj) answer {
 	}
 	fmt.Fprintf(&b, "}\n\n// UnmarshalJSON reads the answer's data, meta and included resources.\nfunc (d *%s) UnmarshalJSON(b []byte) error {\nreturn (&document{%s}).UnmarshalJSON(b)\n}\n", name, targets)
 	g.types[name] = b.String()
-	return a
+	return out
 }
 
 func comment(text, fallback string) string {
@@ -997,8 +890,6 @@ func lowerFirst(s string) string {
 	}
 	return strings.ToLower(s[:1]) + s[1:]
 }
-
-func strconvQuote(s string) string { return fmt.Sprintf("%q", s) }
 
 func sortedKeys[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))
