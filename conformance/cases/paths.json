@@ -52,10 +52,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -65,7 +65,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -168,10 +168,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -181,7 +181,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -284,10 +284,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -297,7 +297,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -400,10 +400,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -413,7 +413,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -516,10 +516,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -529,7 +529,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -632,10 +632,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -645,7 +645,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -748,10 +748,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -761,7 +761,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -864,10 +864,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -877,7 +877,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"
@@ -980,10 +980,10 @@
                   "onboarding",
                   "product-demo"
                 ],
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 },
                 "custom_fields": {
                   "partner": "Acme",
@@ -993,7 +993,7 @@
                     "Bo"
                   ]
                 },
-                "field_schema_id": 12,
+                "field_schema_id": "12",
                 "not_matching_fields": [],
                 "created_at": "2025-01-15T10:00:00Z",
                 "updated_at": "2025-01-15T10:05:00Z"

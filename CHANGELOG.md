@@ -7,6 +7,13 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 ### Changed
 
 - `Capabilities.List` returns a `*CapabilitiesListResult` in place of `[]Capability`: the capabilities are in `Data`, and `Meta` holds what the API sends beside them. `Meta.Plan` says whether the Plan has webinars and the Studio; `Meta.TestAccount` is set for a test account's key, with when the account is deleted and the link that keeps it.
+- Every id is a `string`, as the API now writes it: `TeamID`, the `ID` of `CreatedBy` and a transcript segment's `ID` were `int64`.
+- A map of stages is a plain `map`: `Operation.Progress.Stages`, a processing job's `Stages` and `Video.ProcessingStages` were a `Dict`.
+- A Folder's or Field Schema's id is sent as the text it is. An id that was no whole number used to be refused before anything was sent; the API now answers for it.
+
+### Removed
+
+- `Dict`. The API writes an empty map as `{}`, so nothing reads `[]` as one any more.
 
 ## [0.2.0] - 2026-12-13
 

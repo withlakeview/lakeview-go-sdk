@@ -1658,10 +1658,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -1698,10 +1698,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -1738,10 +1738,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -1854,10 +1854,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -1894,10 +1894,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -1973,10 +1973,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2016,10 +2016,10 @@
                   "class": "ExportFailed",
                   "reason": "storage unavailable"
                 },
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2080,10 +2080,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2120,10 +2120,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2160,10 +2160,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2221,10 +2221,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2261,10 +2261,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2319,10 +2319,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2359,10 +2359,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },
@@ -2442,10 +2442,10 @@
                   "objects": 1
                 },
                 "error": null,
-                "team_id": 42,
+                "team_id": "42",
                 "created_by": {
                   "type": "api_key",
-                  "id": 7
+                  "id": "7"
                 }
               }
             },

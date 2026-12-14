@@ -13,9 +13,8 @@ func present(object map[string]json.RawMessage, field string) bool {
 }
 
 // decodeObject reads a JSON object into out, after checking that every field
-// the API always sends is there. ids names the ids the API writes as numbers:
-// each is read into a string, as every other id is.
-func decodeObject(b []byte, out any, ids []string, always ...string) error {
+// the API always sends is there.
+func decodeObject(b []byte, out any, always ...string) error {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(b, &object); err != nil {
 		return err
@@ -25,23 +24,12 @@ func decodeObject(b []byte, out any, ids []string, always ...string) error {
 			return &MissingFieldError{Field: field}
 		}
 	}
-	quoted := false
-	for _, id := range ids {
-		if raw := bytes.TrimSpace(object[id]); len(raw) > 0 && raw[0] >= '0' && raw[0] <= '9' {
-			object[id] = json.RawMessage(`"` + string(raw) + `"`)
-			quoted = true
-		}
-	}
-	if quoted {
-		// Writing a map of raw values again cannot fail.
-		b, _ = json.Marshal(object)
-	}
 	return json.Unmarshal(b, out)
 }
 
 // decodeResource reads a JSON:API resource: its id into id, its attributes
 // into attributes and, when the resource has them, its relationships.
-func decodeResource(b []byte, id *string, attributes, relationships any, ids []string, always ...string) error {
+func decodeResource(b []byte, id *string, attributes, relationships any, always ...string) error {
 	var resource map[string]json.RawMessage
 	if err := json.Unmarshal(b, &resource); err != nil {
 		return err
@@ -55,7 +43,7 @@ func decodeResource(b []byte, id *string, attributes, relationships any, ids []s
 	if !present(resource, "attributes") {
 		return &MissingFieldError{Field: "attributes"}
 	}
-	if err := decodeObject(resource["attributes"], attributes, ids, always...); err != nil {
+	if err := decodeObject(resource["attributes"], attributes, always...); err != nil {
 		return err
 	}
 	if relationships != nil && present(resource, "relationships") {

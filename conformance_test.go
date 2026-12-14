@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -326,9 +325,7 @@ func makeCall(client *Client, c conformanceCase, in, out string, progress *[]any
 		},
 	}
 	uploadOptions.SourceMetadata, _ = c.Call.Args["source_metadata"].(map[string]any)
-	if folder := number("folder_id"); folder != 0 {
-		uploadOptions.FolderID = strconv.Itoa(folder)
-	}
+	uploadOptions.FolderID = text("folder_id")
 	uploaded := func(result *UploadResult, err error) (any, error) {
 		if err != nil {
 			return nil, err

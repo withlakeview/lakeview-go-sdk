@@ -35,16 +35,3 @@ func (n Nullable[T]) MarshalJSON() ([]byte, error) {
 	}
 	return json.Marshal(n.value)
 }
-
-// Dict is a JSON object with any keys. The API writes an empty one as [],
-// which Dict reads as an empty map.
-type Dict[V any] map[string]V
-
-// UnmarshalJSON reads an object, or an empty array as no entries.
-func (d *Dict[V]) UnmarshalJSON(b []byte) error {
-	if string(b) == "[]" {
-		*d = Dict[V]{}
-		return nil
-	}
-	return json.Unmarshal(b, (*map[string]V)(d))
-}

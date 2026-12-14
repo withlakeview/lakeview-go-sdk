@@ -43,12 +43,6 @@ var includes = map[string]bool{"v1.videos.show": true, "v1.folders.show": true}
 // job that runs twice.
 var callerKeys = map[string]bool{"v1.live-streams.store": true, "v1.screenings.store": true}
 
-// NumericIDs are the ids the API writes as numbers in a body or among a
-// resource's attributes. Go holds every id as a string, as a resource's own
-// ID is, so an id read from one answer goes into the next call unchanged.
-// The root package's tests read this list too.
-var NumericIDs = map[string]bool{"folder_id": true, "parent_id": true, "field_schema_id": true}
-
 // enumNames names a closed set of words that several parts of the spec
 // repeat, by its values. A set that is not here is named after the field
 // that holds it.
@@ -156,7 +150,6 @@ type field struct {
 	requiredList         bool
 	joined               bool // a list sent as one comma-separated query value
 	flag                 bool // a bool sent as the word true, and left out when false
-	numericID            bool // an id the API writes as a number and Go holds as a string
 	callerKey            bool // the caller's own idempotency key
 	query, queryMap      bool
 }
@@ -212,7 +205,7 @@ func Generate(apiJSON []byte) (files map[string][]byte, err error) {
 		types.WriteString(g.types[name] + "\n")
 	}
 	var ops strings.Builder
-	ops.WriteString(header + "import (\n\"context\"\n\"iter\"\n\"net/url\"\n\"strconv\"\n)\n\n")
+	ops.WriteString(header + "import (\n\"context\"\n\"encoding/json\"\n\"iter\"\n\"net/url\"\n\"strconv\"\n)\n\n")
 	ops.WriteString("// services holds one entry point for each part of the API.\ntype services struct {\n")
 	for _, service := range sortedKeys(g.services) {
 		fmt.Fprintf(&ops, "%s *%sService\n", service, service)
@@ -346,10 +339,6 @@ func (g *generator) union(t *apiType, names []string, dir string) (string, bool)
 			g.included[g.resource(schema)] = schema.Resource.Type
 		}
 		return "Included", t.Nullable
-	case len(t.Options) == 2 && t.Options[0].Kind == "map" && t.Options[1].Kind == "array":
-		// PHP writes an empty object as [], so the API allows both.
-		inner, _ := g.typ(t.Options[0].Values, names, dir)
-		return "Dict[" + inner + "]", t.Nullable
 	}
 	return "any", true
 }
@@ -409,9 +398,6 @@ func (g *generator) fields(owner string, properties []*apiType, dir string) []fi
 			t = override
 		}
 		f := field{name: pascal(key), wire: key, doc: property.Description}
-		if NumericIDs[key] && t == "int64" {
-			t, f.numericID = "string", true
-		}
 		switch {
 		case dir == inAnswer:
 			f.always = required && !nullable
@@ -434,7 +420,7 @@ func (g *generator) fields(owner string, properties []*apiType, dir string) []fi
 }
 
 func pointer(t string) string {
-	for _, prefix := range []string{"[]", "map[", "Dict[", "any", "File"} {
+	for _, prefix := range []string{"[]", "map[", "any", "File"} {
 		if strings.HasPrefix(t, prefix) {
 			return t
 		}
@@ -460,62 +446,30 @@ func writeFields(b *strings.Builder, fields []field) {
 // marshaler returns a MarshalJSON for a request struct that cannot be
 // written as it is. encoding/json writes a nil slice as null, which the API
 // refuses where it wants a list; a required list that is nil is sent as an
-// empty one instead. And an id the API wants as a number is a string in Go:
-// a field of the same wire name, one level up, takes its place and writes it
-// as a number.
+// empty one instead.
 func marshaler(name string, fields []field) string {
-	var fix, shadows, values strings.Builder
-	var does []string
+	var fix strings.Builder
 	for _, f := range fields {
 		if f.requiredList && !f.query {
 			fmt.Fprintf(&fix, "if p.%s == nil {\np.%s = %s{}\n}\n", f.name, f.name, f.typ)
 		}
-		if f.numericID && !f.query {
-			wire, convert := strings.Replace(f.typ, "string", "numericID", 1), "numericID(p."+f.name+")"
-			switch {
-			case strings.HasPrefix(f.typ, "*"):
-				convert = "(*numericID)(p." + f.name + ")"
-			case strings.HasPrefix(f.typ, "Nullable["):
-				convert = "numericNullable(p." + f.name + ")"
-			}
-			fmt.Fprintf(&shadows, "%s %s `json:%q`\n", f.name, wire, f.wire)
-			fmt.Fprintf(&values, ", %s", convert)
-		}
 	}
-	if fix.Len() > 0 {
-		does = append(does, "sends a required list that is nil as an empty list")
-	}
-	if shadows.Len() > 0 {
-		does = append(does, "writes an id the API takes as a number as one")
-	}
-	if len(does) == 0 {
+	if fix.Len() == 0 {
 		return ""
 	}
-	written := "plain(p)"
-	if shadows.Len() > 0 {
-		written = fmt.Sprintf("struct {\nplain\n%s}{plain(p)%s}", shadows.String(), values.String())
-	}
-	return fmt.Sprintf("\n// MarshalJSON %s.\nfunc (p %s) MarshalJSON() ([]byte, error) {\ntype plain %s\n%sreturn json.Marshal(%s)\n}\n", strings.Join(does, " and "), name, name, fix.String(), written)
+	return fmt.Sprintf("\n// MarshalJSON sends a required list that is nil as an empty list.\nfunc (p %s) MarshalJSON() ([]byte, error) {\ntype plain %s\n%sreturn json.Marshal(plain(p))\n}\n", name, name, fix.String())
 }
 
 // always returns the arguments that tell decodeObject and decodeResource
-// what to check and fix: the ids the API writes as numbers, then every field
-// it always sends.
+// what to check: every field the API always sends.
 func always(fields []field) string {
-	var ids []string
 	var b strings.Builder
 	for _, f := range fields {
-		if f.numericID {
-			ids = append(ids, fmt.Sprintf("%q", f.wire))
-		}
 		if f.always {
 			fmt.Fprintf(&b, ", %q", f.wire)
 		}
 	}
-	if len(ids) == 0 {
-		return ", nil" + b.String()
-	}
-	return ", []string{" + strings.Join(ids, ", ") + "}" + b.String()
+	return b.String()
 }
 
 func (g *generator) structType(t *apiType, names []string, dir string) string {
@@ -540,7 +494,7 @@ func (g *generator) structType(t *apiType, names []string, dir string) string {
 	fmt.Fprintf(&b, "%stype %s struct {\n", comment(description, name+" is part of the Lakeview API."), name)
 	writeFields(&b, fields)
 	b.WriteString("}\n")
-	if list := always(fields); dir == inAnswer && list != ", nil" {
+	if list := always(fields); dir == inAnswer && list != "" {
 		fmt.Fprintf(&b, "\n// UnmarshalJSON checks that the fields the API always sends are there.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\nreturn decodeObject(b, (*plain)(v)%s)\n}\n", name, name, list)
 	}
 	if dir == inRequest {
@@ -625,9 +579,6 @@ func (g *generator) operation(op apiOperation, method string) {
 		} else {
 			f.name = pascal(inner)
 			t, _ := g.typ(parameter, []string{paramsName + f.name}, inRequest)
-			if NumericIDs[inner] && t == "int64" {
-				t = "string"
-			}
 			if override := queryTypes[wire]; override != "" {
 				t = override
 			}
@@ -704,7 +655,7 @@ func (g *generator) operation(op apiOperation, method string) {
 	switch body {
 	case "":
 	case "application/json":
-		w.WriteString("body, err := encodeJSON(p)\nif err != nil {\nreturn nil, err\n}\nr.body, r.contentType = body, \"application/json\"\n")
+		w.WriteString("body, err := json.Marshal(p)\nif err != nil {\nreturn nil, err\n}\nr.body, r.contentType = body, \"application/json\"\n")
 	case "multipart/form-data":
 		var texts, files strings.Builder
 		for _, f := range bodyFields {

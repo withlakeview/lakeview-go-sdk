@@ -363,7 +363,7 @@ func TestIncludeAsksForRelatedRecordsAndReadsThemTyped(t *testing.T) {
 	if err := json.Unmarshal(last, &video); err != nil {
 		t.Fatal(err)
 	}
-	folderAttributes := `{"team_id":1,"created_by":null,"name":"Clips","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}`
+	folderAttributes := `{"team_id":"1","created_by":null,"name":"Clips","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}`
 	folder := func(id string) string {
 		return `{"id":"` + id + `","type":"folders","attributes":` + folderAttributes + `}`
 	}
@@ -631,17 +631,7 @@ func testClientWithToken(token string, handle roundTrip) *Client {
 }
 
 func TestAnswersReadIntoTypes(t *testing.T) {
-	var d struct {
-		Stages Dict[string] `json:"stages"`
-	}
-	if err := json.Unmarshal([]byte(`{"stages":[]}`), &d); err != nil || d.Stages == nil || len(d.Stages) != 0 {
-		t.Errorf("an empty list must read as an empty Dict: %v %v", d.Stages, err)
-	}
-	if err := json.Unmarshal([]byte(`{"stages":{"transcode":"done"}}`), &d); err != nil || d.Stages["transcode"] != "done" {
-		t.Errorf("an object must read as a Dict: %v %v", d.Stages, err)
-	}
-
-	attributes := `{"team_id":1,"created_by":null,"name":"Clips","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}`
+	attributes := `{"team_id":"1","created_by":null,"name":"Clips","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}`
 	included := `{"data":{"id":"f-1","type":"folders","attributes":%s},"included":[{"id":"x","type":"something-new","attributes":{}},{"id":"f-0","type":"folders","attributes":%s}]}`
 	var folder FolderDocument
 	err := json.Unmarshal(fmt.Appendf(nil, included, attributes, attributes), &folder)
@@ -744,80 +734,6 @@ func (r *requests) client() *Client {
 	})
 }
 
-func TestAnIDReadFromAnAnswerGoesIntoTheNextCallAsItIs(t *testing.T) {
-	var video Video
-	attributes := `{"team_id":1,"created_by":null,"title":"Intro","tags":[],"custom_fields":{},"not_matching_fields":[],"status":"ready","origin":"uploaded",
-		"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z","folder_id":12,"field_schema_id":7}`
-	if err := json.Unmarshal([]byte(`{"id":"vid-1","type":"videos","attributes":`+attributes+`}`), &video); err != nil {
-		t.Fatal(err)
-	}
-	var folder Folder
-	if err := json.Unmarshal([]byte(`{"id":"12","type":"folders","attributes":{"team_id":1,"created_by":null,"name":"Clips","parent_id":3,
-		"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}}`), &folder); err != nil {
-		t.Fatal(err)
-	}
-	if video.FolderID == nil || *video.FolderID != folder.ID || folder.ParentID == nil || *folder.ParentID != "3" || *video.FieldSchemaID != "7" {
-		t.Fatalf("ids the API writes as numbers must read as strings: %v %v %v", video.FolderID, folder.ParentID, video.FieldSchemaID)
-	}
-
-	var r requests
-	client, ctx := r.client(), context.Background()
-
-	// A Video's folder_id names a Folder in a path and in a filter.
-	_, _ = client.Folders.Get(ctx, *video.FolderID, FoldersGetParams{})
-	if r.last.URL.Path != "/api/v1/folders/12" {
-		t.Errorf("the path is %s", r.last.URL.Path)
-	}
-	for range client.Videos.List(ctx, VideosListParams{FolderID: Value(*video.FolderID)}) {
-	}
-	if got := r.last.URL.Query().Get("filter[folder_id]"); got != "12" {
-		t.Errorf("filter[folder_id] is %q", got)
-	}
-	_, _ = client.Search.Query(ctx, SearchQueryParams{Q: "hello", FolderID: video.FolderID})
-	if got := r.last.URL.Query().Get("folder_id"); got != "12" {
-		t.Errorf("the search's folder_id is %q", got)
-	}
-
-	// A Folder's ID goes into a body, where the API wants a number.
-	_, _ = client.Videos.MoveToFolder(ctx, video.ID, VideosMoveToFolderParams{FolderID: &folder.ID})
-	if r.body != `{"folder_id":12}` {
-		t.Errorf("moving into a Folder sent %s", r.body)
-	}
-	_, _ = client.Videos.MoveToFolder(ctx, video.ID, VideosMoveToFolderParams{})
-	if r.body != `{"folder_id":null}` {
-		t.Errorf("moving to the top level sent %s", r.body)
-	}
-	_, _ = client.Folders.Create(ctx, FoldersCreateParams{Name: "Inside", ParentID: Value(folder.ID)})
-	if !sameJSON([]byte(r.body), []byte(`{"name":"Inside","parent_id":12}`)) {
-		t.Errorf("a Folder inside another sent %s", r.body)
-	}
-	_, _ = client.Folders.Create(ctx, FoldersCreateParams{Name: "Top", ParentID: Null[string]()})
-	if !sameJSON([]byte(r.body), []byte(`{"name":"Top","parent_id":null}`)) {
-		t.Errorf("a Folder at the top level sent %s", r.body)
-	}
-	_, _ = client.Folders.Create(ctx, FoldersCreateParams{Name: "Plain"})
-	if r.body != `{"name":"Plain"}` {
-		t.Errorf("a Folder with no parent named sent %s", r.body)
-	}
-	_, _ = client.Videos.Create(ctx, VideosCreateParams{Title: "New", FieldSchemaID: video.FieldSchemaID})
-	if !sameJSON([]byte(r.body), []byte(`{"title":"New","field_schema_id":7}`)) {
-		t.Errorf("a Video with a Field Schema sent %s", r.body)
-	}
-
-	// An id that is no number cannot be one of these, and nothing is sent.
-	before := r.sent
-	for _, id := range []string{"abc", "", "012", "1.5", "-1"} {
-		_, err := client.Videos.MoveToFolder(ctx, video.ID, VideosMoveToFolderParams{FolderID: &id})
-		var invalid *InvalidArgumentError
-		if !errors.As(err, &invalid) {
-			t.Errorf("the Folder id %q: want an invalid argument error itself, got %#v", id, err)
-		}
-	}
-	if r.sent != before {
-		t.Errorf("%d requests were sent with ids that are no numbers", r.sent-before)
-	}
-}
-
 func TestVideoFiltersTakeGoValues(t *testing.T) {
 	var r requests
 	client, ctx := r.client(), context.Background()
@@ -862,7 +778,7 @@ func TestVideoFiltersTakeGoValues(t *testing.T) {
 
 func TestAStatusComparesWithItsConstantAndANewOneIsKept(t *testing.T) {
 	record := func(status string) []byte {
-		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":1,"created_by":{"type":"api_key","id":4},"title":"Intro","tags":[],
+		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
 			"custom_fields":{},"not_matching_fields":[],"status":"` + status + `","origin":"live","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}}`)
 	}
 	var video Video
@@ -1021,30 +937,6 @@ func TestAListAnswerThatIsNoListIsAMissingField(t *testing.T) {
 		if !errors.As(err, &missing) || missing.Field != "data" || missing.Status != 200 || !errors.Is(err, ErrMissingField) {
 			t.Errorf("%s: want a missing field error for data with status 200, got %v", call, err)
 		}
-	}
-}
-
-func TestAFolderIDThatIsNoNumberStopsAnUploadBeforeItStarts(t *testing.T) {
-	var r requests
-	client, ctx := r.client(), context.Background()
-	file := filepath.Join(t.TempDir(), "clip.mp4")
-	if err := os.WriteFile(file, []byte("video"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	options := UploadOptions{FolderID: "fld_12"}
-	_, start := client.Uploads.Start(ctx, file, options)
-	_, resume := client.Uploads.Resume(ctx, "up-1", file, options)
-	for call, err := range map[string]error{"Start": start, "Resume": resume} {
-		var invalid *InvalidArgumentError
-		if !errors.As(err, &invalid) {
-			t.Errorf("Uploads.%s: want an invalid argument error, got %v", call, err)
-		}
-	}
-	if r.sent != 0 {
-		t.Fatalf("%d requests were sent for an upload that could never be finalized", r.sent)
-	}
-	if _, err := client.Uploads.Start(ctx, file, UploadOptions{FolderID: "12"}); !errors.Is(err, ErrServerError) || r.sent != 1 {
-		t.Errorf("a Folder's id must let the upload start: %v after %d requests", err, r.sent)
 	}
 }
 
