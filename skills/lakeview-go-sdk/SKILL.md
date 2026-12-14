@@ -297,4 +297,4 @@ For a quick start without a real token, use a test account (above).
 
 - API reference: https://withlakeview.com/docs/api
 - All docs: https://withlakeview.com/docs
-- `client.Capabilities.List(ctx)` reports what the current token's team can do.
+- `client.Capabilities.List(ctx)` reports what the current token's team can do in `Data`, and whether its Plan has webinars and the Studio in `Meta.Plan`.

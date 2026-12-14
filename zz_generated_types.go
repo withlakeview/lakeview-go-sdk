@@ -249,6 +249,53 @@ const (
 	BroadcastSourceEncoder BroadcastSource = "encoder"
 )
 
+// CapabilitiesListResult is an answer of the API: its data, with what the API sends beside it.
+type CapabilitiesListResult struct {
+	Data []Capability
+	Meta CapabilitiesListResultMeta
+}
+
+// UnmarshalJSON reads the answer's data, meta and included resources.
+func (d *CapabilitiesListResult) UnmarshalJSON(b []byte) error {
+	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+}
+
+// CapabilitiesListResultMeta is part of the Lakeview API.
+type CapabilitiesListResultMeta struct {
+	Plan        CapabilitiesListResultMetaPlan         `json:"plan"`
+	TestAccount *CapabilitiesListResultMetaTestAccount `json:"test_account"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *CapabilitiesListResultMeta) UnmarshalJSON(b []byte) error {
+	type plain CapabilitiesListResultMeta
+	return decodeObject(b, (*plain)(v), nil, "plan")
+}
+
+// CapabilitiesListResultMetaPlan is part of the Lakeview API.
+type CapabilitiesListResultMetaPlan struct {
+	Webinars bool `json:"webinars"`
+	Studio   bool `json:"studio"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *CapabilitiesListResultMetaPlan) UnmarshalJSON(b []byte) error {
+	type plain CapabilitiesListResultMetaPlan
+	return decodeObject(b, (*plain)(v), nil, "webinars", "studio")
+}
+
+// CapabilitiesListResultMetaTestAccount is part of the Lakeview API.
+type CapabilitiesListResultMetaTestAccount struct {
+	ExpiresAt string  `json:"expires_at"`
+	ClaimURL  *string `json:"claim_url"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *CapabilitiesListResultMetaTestAccount) UnmarshalJSON(b []byte) error {
+	type plain CapabilitiesListResultMetaTestAccount
+	return decodeObject(b, (*plain)(v), nil, "expires_at")
+}
+
 // Capability is a capabilitie in the Lakeview API.
 type Capability struct {
 	ID string `json:"-"`
