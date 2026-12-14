@@ -511,7 +511,7 @@ func (g *generator) resource(s *apiType) string {
 	}
 	fields := g.fields(name, s.field("attributes").Fields, inAnswer)
 	for i := range fields {
-		if fields[i].name == "ID" || fields[i].name == "Relationships" {
+		if fields[i].name == "ID" || fields[i].name == "Relationships" || fields[i].name == "Meta" {
 			fields[i].name = "Attribute" + fields[i].name
 		}
 	}
@@ -524,7 +524,18 @@ func (g *generator) resource(s *apiType) string {
 		fmt.Fprintf(&b, "// Relationships names the resources sent along with this one.\nRelationships *%s `json:\"-\"`\n", t)
 		relationships = "&v.Relationships"
 	}
-	fmt.Fprintf(&b, "}\n\n// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\nreturn decodeResource(b, &v.ID, (*plain)(v), %s%s)\n}\n", name, name, relationships, always(fields))
+	// The meta the resource carries itself, beside its attributes.
+	meta := ""
+	if own := s.field("meta"); own != nil {
+		t, _ := g.typ(own, []string{name + "Meta"}, inAnswer)
+		absent := "nil when the answer has none"
+		if own.Required {
+			absent = "the API always sends it"
+		}
+		fmt.Fprintf(&b, "// Meta is what the API says about this resource beside its attributes; %s.\nMeta *%s `json:\"-\"`\n", absent, t)
+		meta = fmt.Sprintf("if err := decodeResourceMeta(b, &v.Meta, %t); err != nil {\nreturn err\n}\n", own.Required)
+	}
+	fmt.Fprintf(&b, "}\n\n// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\n%sreturn decodeResource(b, &v.ID, (*plain)(v), %s%s)\n}\n", name, name, meta, relationships, always(fields))
 	g.types[name] = b.String()
 	return name
 }

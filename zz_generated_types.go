@@ -856,11 +856,16 @@ type Folder struct {
 	UpdatedAt string `json:"updated_at"`
 	// Relationships names the resources sent along with this one.
 	Relationships *FolderRelationships `json:"-"`
+	// Meta is what the API says about this resource beside its attributes; nil when the answer has none.
+	Meta *FolderMeta `json:"-"`
 }
 
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *Folder) UnmarshalJSON(b []byte) error {
 	type plain Folder
+	if err := decodeResourceMeta(b, &v.Meta, false); err != nil {
+		return err
+	}
 	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "team_id", "name", "created_at", "updated_at")
 }
 
@@ -874,6 +879,18 @@ type FolderDocument struct {
 // UnmarshalJSON reads the answer's data, meta and included resources.
 func (d *FolderDocument) UnmarshalJSON(b []byte) error {
 	return (&document{data: &d.Folder, included: &d.Included}).UnmarshalJSON(b)
+}
+
+// Sent in the Folder list and the Folder read. A Folder returned by a write or by `include` has no `meta`.
+type FolderMeta struct {
+	// How many Videos are directly in this Folder. Videos in Folders inside it are not counted.
+	VideosCount int64 `json:"videos_count"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *FolderMeta) UnmarshalJSON(b []byte) error {
+	type plain FolderMeta
+	return decodeObject(b, (*plain)(v), "videos_count")
 }
 
 // FolderRelationships is part of the Lakeview API.
@@ -3722,11 +3739,16 @@ type Video struct {
 	UpdatedAt string `json:"updated_at"`
 	// Relationships names the resources sent along with this one.
 	Relationships *VideoRelationships `json:"-"`
+	// Meta is what the API says about this resource beside its attributes; the API always sends it.
+	Meta *VideoMeta `json:"-"`
 }
 
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *Video) UnmarshalJSON(b []byte) error {
 	type plain Video
+	if err := decodeResourceMeta(b, &v.Meta, true); err != nil {
+		return err
+	}
 	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "team_id", "title", "tags", "custom_fields", "not_matching_fields", "status", "origin", "created_at", "updated_at")
 }
 
@@ -3740,6 +3762,18 @@ type VideoDocument struct {
 // UnmarshalJSON reads the answer's data, meta and included resources.
 func (d *VideoDocument) UnmarshalJSON(b []byte) error {
 	return (&document{data: &d.Video, included: &d.Included}).UnmarshalJSON(b)
+}
+
+// What you can do with this Video now.
+type VideoMeta struct {
+	// The actions you can run on this Video in its current state, each named by the `id` of a capability from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
+	AvailableActions []string `json:"available_actions"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *VideoMeta) UnmarshalJSON(b []byte) error {
+	type plain VideoMeta
+	return decodeObject(b, (*plain)(v), "available_actions")
 }
 
 // The MIME types a video upload may declare. The browser checks a file against the same list before it starts an upload.
