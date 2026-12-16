@@ -16,7 +16,7 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 - Behaviour is defined by `conformance/README.md` and its cases; `TestConformance` runs every case. A case you think is wrong is reported to the hub, not skipped or bent.
 - Names come from `names.json`, spelled the Go way (`APITokens`, `HLSLinks`, `CreateFromURL`): `gen.Initialisms` holds the short forms, and a test checks every exported name. A new spec operation needs its row in the hub first; the generator fails without it.
 - The API token and the query string of a presigned URL never reach an error, a log or printed output. A storage request carries no token. No request follows a redirect, to the API or to storage, whichever HTTP client the caller gave.
-- A field `api.json` marks `secret` is hidden when the struct that holds it is printed with `fmt` (any verb): the generator writes a `Format` method from the mark, never from a field's name. `encoding/json` still writes the real value.
+- A field `api.json` marks `secret` is hidden when the struct that holds it is printed with `fmt` (any verb): the generator writes `Format` and `LogValue` methods from the mark, never from a field's name. `encoding/json` still writes the real value.
 - A query parameter `api.json` marks `comma_list` is a `[]string`, sent as one comma-joined value and left out when empty.
 - The SDK sends no trace id; `Error.TraceID` is the answer's `X-Trace-Id`.
 - An id is a `string` everywhere, as the API writes it; a closed set of words in the spec is a string type with constants. Tests in `spec_test.go` fail on an id the spec writes as a number and on a set of words that is not covered.

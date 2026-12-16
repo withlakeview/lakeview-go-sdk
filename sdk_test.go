@@ -631,10 +631,14 @@ func TestPrintingAValueHidesItsCredentials(t *testing.T) {
 	capability := Capability{TestAccount: &CapabilityTestAccount{ClaimURL: Ptr("https://example.test/claim/secret-claim")}}
 
 	var log bytes.Buffer
-	logger := slog.New(slog.NewTextHandler(&log, nil))
+	logger, jsonLogger := slog.New(slog.NewTextHandler(&log, nil)), slog.New(slog.NewJSONHandler(&log, nil))
 	var outputs []string
 	for _, value := range []any{account, &account, []TestAccount{account}, event.Ingest, *event.Ingest, playback, &playback, sent, &sent, *capability.TestAccount} {
 		logger.Info("value", "value", value)
+		// A JSON handler asks only the value it is given, not what is inside a list.
+		if _, list := value.([]TestAccount); !list {
+			jsonLogger.Info("value", "value", value)
+		}
 		outputs = append(outputs, fmt.Sprintf("%v %+v %#v %s %q", value, value, value, value, value), fmt.Sprint(value), fmt.Sprintln(value))
 	}
 	for _, output := range append(outputs, log.String()) {
