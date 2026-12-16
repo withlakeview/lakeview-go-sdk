@@ -2,40 +2,69 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## [0.3.0] - 2026-12-16
 
-The SDK is cut to its core. Everything but connecting, sending with retries, the one error type, paging, the multipart upload and the webhook signature check is generated from the spec, and every generated method is one request of the API.
+The SDK is cut to its core and follows version 0.7.0 of the API description. Everything but connecting, sending with retries, the one error type, paging, the multipart upload and the webhook signature check is generated from the API description, and every generated method is one request of the API. Most programs written for 0.2.0 need changes; each line below says what to change.
 
 ### Changed
 
-- BREAKING: every error is a `*Error`. `APIError`, `TransportError`, `StorageError`, `MissingFieldError`, `ListPagingError` and `InvalidArgumentError` are gone; their fields are on `Error`, and `errors.Is` with a `Kind` works as before. `APIErrorEntry` is `ErrorEntry`.
-- BREAKING: methods are named after their one request. `Uploads.Create` is `Uploads.CreateSession`, `Exports.Start` is `Exports.Create`, a list's page method is `ListPage` (was `Page`), and an Audio Track upload is `AudioTracks.CreateUpload` and `AudioTracks.FinalizeUpload`.
+Errors
+
+- BREAKING: every error is a `*Error`. `APIError`, `TransportError`, `StorageError`, `MissingFieldError`, `ListPagingError` and `InvalidArgumentError` are gone; their fields are on `Error` (`Field` for a missing field, `Err` for the cause). Change `errors.As` targets to `*lakeview.Error`; `errors.Is` with a `Kind` such as `ErrResourceNotFound` works as before. `APIErrorEntry` is `ErrorEntry`.
+
+Ids and maps
+
+- BREAKING: every id is a `string`, as the API now writes it. `TeamID` on every resource, the `ID` of a `created_by` and a transcript segment's `ID` (also in `VideosCorrectTranscriptParamsSegment`) were `int64`. A Folder's or Field Schema's id is sent as text.
+- BREAKING: a map of stages is a plain `map`. `Operation.Progress.Stages`, `ProcessingJob.Stages` and `Video.ProcessingStages` were a `Dict`; read them as maps. `Dict` is gone.
+
+What a call returns
+
+- BREAKING: an answer with nothing beside its record is the record itself. `Exports.Create` and `Exports.Get` return `*ExportOperation`, the `Imports` calls `*ImportOperation`, `LiveEvents.Create` `*LiveEvent`, `Uploads.CreateSession`, `Uploads.ResumeSession` and `AudioTracks.CreateUpload` `*UploadSession`, `Videos.ReplaceSource` `*OperationDocument`, and `Videos.RequestCaptionTranslations` `[]CaptionTranslation`. Their `...Document` and `...Result` types are gone.
+- BREAKING: what was in an answer's `Meta` is on the record. `Operation.PollAfterSeconds`, `Operation.Partial`, `Operation.Cost` and `Operation.PreservedCaptionCount` replace `OperationDocument.Meta` and `ReplaceSourceOperationMeta`; `ExportOperation.PollAfterSeconds` and `ExportOperation.Manifest`, and `ImportOperation.PollAfterSeconds`, replace the meta of an export and an import. The cost that came with `Videos.RequestCaptionTranslations` is no longer sent; ask for it first with `Videos.PreviewRequestCaptionTranslations`.
+- BREAKING: `Folders.Get` returns a `*FolderDocument` (was `*FoldersGetResult`). The counts are in the Folder's own `Meta`: `Folder.Meta.VideosCount` and `Folder.Meta.SubfoldersCount`.
+- BREAKING: a Live Event's `Ingest` is a field of the event (was `Meta.Ingest` of the answer), set only on the answer that creates an `encoder` event.
 - BREAKING: an Upload Session's plan is in its attributes: `UploadSession.PresignedURLs` and `UploadSession.CompletedParts`. `UploadSessionDocument` and `UploadPlan` are gone.
-- BREAKING: a preview returns a `*CostEstimate`, the model the spec names for a dry run, in place of `*OperationCost`.
-- BREAKING: a query parameter is sent as the spec writes it. A filter that takes several values (`Tags`, `Origin`, `CustomFieldsMissing`, `Tiers`) is one comma-separated string, and `VideosListParams.Status` is a string.
-- BREAKING: `Include` is a `[]string` of relationship names on every operation whose answer can carry related records, and the records are read from the answer's `Included`. The `Include...` constants and the accessors (`Subfolders()`, `Videos()`, `IncludedFolder()`, `Renditions()` and the like) are gone.
-- BREAKING: `UploadOptions.ContentType` is a `VideoMimeType` and `UploadOptions.SourceMetadata` is an `UploadsFinalizeParamsSourceMetadata`.
-- BREAKING: `Capabilities.List` returns a `*Capability`: `Actions`, `Plan` (whether the Plan has webinars and the Studio) and `TestAccount` (set for a test account's key).
-- BREAKING: a Live Event's `Ingest` is a field of the event, set only on the answer that creates an `encoder` event.
-- BREAKING: an inline shape or set of words is named after the type and field that hold it, such as `VideoCreatedByType`. The shared names (`CreatedBy`, `CreatedByType` and the like) are gone.
-- Every id is a `string`, as the API now writes it: `TeamID`, the `ID` of `CreatedBy` and a transcript segment's `ID` were `int64`.
-- A map of stages is a plain `map`: `Operation.Progress.Stages`, a processing job's `Stages` and `Video.ProcessingStages` were a `Dict`.
-- A Folder's or Field Schema's id is sent as the text it is.
+- BREAKING: a preview (`PreviewReprocess`, `PreviewRetranscribe` and the like) returns a `*CostEstimate` in place of `*OperationCost`. The fields have the same names.
+- BREAKING: `Capabilities.List` returns one `*Capability` (was `[]Capability`): `Actions` holds what was the list, `Plan` says whether the Plan has webinars and the Studio, and `TestAccount` is set for a test account's key. The types of an action are named `CapabilityAction...` (`CapabilityAbility` is `CapabilityActionAbility`, and so on).
+- BREAKING: `Search.Query` returns a `*Search`: `Moments` (was `Data`), `IndexStatus` (a `SearchIndexStatus`) and `Overage` (a `bool`). `Count` and `RequestID` are gone; use `len(Moments)`.
+- BREAKING: an export manifest's objects are `ExportManifestObject` (was `ExportObject`), and their `Kind` has its own type with constants.
+- BREAKING: `OperationResult.Partial`, `Stages`, `Renditions` and `Assets` are plain values, no longer pointers.
+
+Lists
+
+- BREAKING: the method for one page of a list is `ListPage` (was `Page`) on `Videos`, `Folders`, `LiveEvents`, `LiveStreams` and `Screenings`, and the page types are `VideosListPage`, `FoldersListPage` and so on. A page's meta is `PagesMeta` (was `PageMeta`, and `VideosPageMeta` for Videos). `ReadyTotal` is gone from the Videos list; the API no longer sends it.
+- BREAKING: `VideosListParams.Status` is a `*string` (was `*VideoStatus`): write `lakeview.Ptr("ready")`.
+- A filter that takes several values (`Tags`, `Origin`, `CustomFieldsMissing`, `Tiers`) is still a list. It is now sent as one comma-separated value, which is what the API reads, and an empty list is left out.
+
+Related records
+
+- BREAKING: `Include` is a list of relationship names: `[]VideoInclude` on the Video calls, `[]FolderInclude` on `Folders.Get`, `[]UploadInclude` on `Uploads.Finalize`, and a `[]string` where the API knows one name only. The old `Include...` constants are gone; use `VideoIncludeFolder`, `FolderIncludeSubfolders` and the like.
+- BREAKING: the included records are read from the answer's `Included`, a list in which each entry has the field for its kind set (`Folder`, `Video`, `Rendition`, ...). The accessors `Subfolders()`, `Videos()`, `IncludedFolder()`, `Renditions()`, `Assets()`, `AudioTracks()` and `LatestProcessingJob()` are gone.
+- BREAKING: every call whose answer can carry related records takes a params struct for `Include`, so these gained an argument: `Operations.Get` and `Operations.Cancel` (`OperationsGetParams`, `OperationsCancelParams`), `Videos.Archive`, `Videos.Reprocess`, `Videos.RetryFailed`, `Videos.TranscribeAnyway` and their previews. Pass the empty struct, such as `lakeview.OperationsGetParams{}`, to keep what you had.
+
+Names of types
+
+- BREAKING: who made a record is a `*Maker` with a `MakerType` (was `CreatedBy` and `CreatedByType`).
+- BREAKING: a webhook subscription is a `WebhookSubscription`, with constants such as `WebhookSubscriptionVideoCreated`: `WebhookEndpointsCreateParams.Subscriptions` and `WebhookEndpointsUpdateParams.Subscriptions` were a `[]string`.
+- BREAKING: a set of words the API lists for one field is named after the type and field that hold it. `LinkStatus` is `WatchLinkStatus`, `HLSLinkStatus`, `FolderShareLinkStatus`, `CreatedWatchLinkStatus` or `CreatedFolderShareLinkStatus`; `OverageBudgetState` is `TeamOverageBudgetState` or `TeamUsageBudgetState`; an export's and import's status is `ExportOperationStatus` and `ImportOperationStatus` (was `OperationStatus`); a Live Stream credential has `LiveStreamCredentialStatus` and `LiveStreamCredentialFeederKind`; `ExportsCreateParams.Tiers` is a `[]ExportsCreateParamsTier`. The words themselves are unchanged.
+- BREAKING: `VideosRetranscribeParams.Language` is a `Nullable[VideosRetranscribeParamsLanguage]` (was `Nullable[string]`): write `lakeview.Value(lakeview.VideosRetranscribeParamsLanguage("it"))` or use a constant.
+- BREAKING: `UploadOptions.ContentType` is a `VideoMimeType` (was `string`) and `UploadOptions.SourceMetadata` is an `UploadsFinalizeParamsSourceMetadata` (was a `map[string]any`).
 
 ### Added
 
+- A struct that holds a credential prints it as `[hidden]` with every `fmt` verb: a `TestAccount`'s token, claim link and MCP command, a stream key, a webhook signing secret, the addresses of a `Playback` and a `LivePlayback`, a watch, share, HLS, join or guest link. The field itself still holds the real value, and `encoding/json` writes it. The API description marks these fields; the SDK keeps no list of names.
 - `Video.Meta.AvailableActions`: the actions the Video can take now, each named by the `ID` of a capability.
-- `Folder.Meta.VideosCount`: the Videos directly in a Folder.
+- `Folder.Meta.VideosCount`: the Videos directly in a Folder, also on a listed Folder.
+- `Include` on the calls that create, update, move or list Videos and Folders, and on `Uploads.Finalize`.
 
 ### Removed
 
-- BREAKING: `Operations.Wait`, `WithMaxPolls`, `DefaultMaxPolls` and the operation errors. Read the Operation again with `Operations.Get` until its status is final.
-- BREAKING: `Exports.Video`, `Exports.Library`, `ExportOptions` and the export errors. `Exports.ManifestForVideo` and `Exports.Get` give the URLs; download them yourself.
+- BREAKING: `Operations.Wait`, `WaitOption`, `WithMaxPolls`, `DefaultMaxPolls` and the errors `ErrOperationFailed`, `ErrOperationTimedOut` and `ErrUnexpectedOperationStatus`. Read the Operation again with `Operations.Get` until its `Status` is final, waiting `PollAfterSeconds` between reads.
+- BREAKING: `Exports.Video`, `Exports.Library`, `ExportOptions`, `ExportProgress`, `ExportResult` and the errors `ErrExportManifestMissing`, `ErrExportObjectMissing` and `ErrUnsafeExportKey`. `Exports.ManifestForVideo` and `Exports.Get` give the URLs; download them yourself, and check each object's `Key` before you use it as a file path.
 - BREAKING: `WithTraceID`, `TraceIDHeader` and the trace id the SDK sent. `Error.TraceID` is the id of the answer.
-- BREAKING: `WebhookHandler`, `WebhookEvents` and the `Event...` constants. `VerifyWebhookSignature` stays.
-- BREAKING: `Uploads.Preview` (use `Uploads.PreviewCreateSession`), `Folders.TopLevel` and `Folders.Inside` (use `Folders.List` with `ParentID`), and every other second name for one request.
-- BREAKING: `IdempotencyKey` on `LiveStreamsReserveParams` and `ScreeningsCreateParams`. Each write still carries a fresh key, shared by its tries.
-- `Dict`. The API writes an empty map as `{}`, so nothing reads `[]` as one any more.
+- BREAKING: `WebhookHandler`, `WebhookEvents` and the `Event...` constants. Call `VerifyWebhookSignature` in your own handler; the event names are the `WebhookSubscription...` constants.
+- BREAKING: the second names for one request. `Uploads.Preview` (use `Uploads.PreviewCreateSession`), `Folders.TopLevel` and `Folders.Inside` (use `Folders.List` with `ParentID`), `Screenings.RevokeHLSLink` (use `Videos.RevokeWatchLink` with the HLS Link's id: an HLS Link is revoked the same way as a Watch Link).
+- BREAKING: `IdempotencyKey` on `LiveStreamsReserveParams` and `ScreeningsCreateParams`. Every write still carries a fresh key, shared by its tries.
 
 ## [0.2.0] - 2026-12-13
 

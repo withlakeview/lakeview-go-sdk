@@ -28,8 +28,9 @@ Rules that hold everywhere:
 - In an answer, a field the API may leave out or send as null is a pointer, slice or map, and nil then.
 - In a params struct, a required field is a plain value; an optional field is a pointer, slice or map, left out while nil (`lakeview.Ptr(v)` makes the pointer). A field that can also be cleared is a `lakeview.Nullable[T]`: zero value leaves it out, `lakeview.Value(v)` sends a value, `lakeview.Null[T]()` sends null.
 - A closed set of values in an answer has its own string type with constants, such as `lakeview.VideoStatusReady`. A value the API adds later is read as it is.
-- A query parameter is sent as the spec writes it: a filter that takes several values is one comma-separated string, such as `Tags: lakeview.Ptr("demo,launch")`.
-- `Include []string` on a params struct names the related records to send along; they arrive in the answer's `Included`, each entry with one typed field set (`Folder`, `Video`, `Rendition`, ...).
+- A filter that takes several values is a list, such as `Tags: []string{"demo", "launch"}` or `Origin: []lakeview.VideoOrigin{lakeview.VideoOriginLive}`. It is sent as one comma-separated value, and an empty list is left out.
+- `Include` on a params struct names the related records to send along, such as `Include: []lakeview.VideoInclude{lakeview.VideoIncludeFolder}` (a `[]string` where the API knows one name only); they arrive in the answer's `Included`, each entry with one typed field set (`Folder`, `Video`, `Rendition`, ...).
+- A struct that holds a credential (`TestAccount.Token`, a stream key, a signing secret, a playback address) prints it as `[hidden]` with `fmt`; the field holds the real value.
 - Every failure is a `*lakeview.Error`. Bad input to the SDK itself has the kind `ErrInvalidArgument` and fails before anything is sent.
 
 ## No token yet: test accounts
@@ -239,7 +240,7 @@ http.HandleFunc("/webhooks/lakeview", func(w http.ResponseWriter, r *http.Reques
 - Pass the body exactly as received, before any JSON decoding.
 - While rotating a secret, pass both the old and new one. An empty secret never matches.
 - The signature covers only the body, so a delivery sent twice passes twice: ignore an event you already handled.
-- Manage endpoints with `WebhookEndpoints.Create(ctx, lakeview.WebhookEndpointsCreateParams{URL: url, Subscriptions: ...})` (event names such as `video.created`, with constants named `WebhookEndpointsCreateParamsSubscription...`), `List`, `Get`, `Update`, `Delete`, `RotateSecret` (the answer's `SigningSecret` is the new secret), `DeliveryAttempts`, `DeadLetters`, `ReplayDeadLetter`.
+- Manage endpoints with `WebhookEndpoints.Create(ctx, lakeview.WebhookEndpointsCreateParams{URL: url, Subscriptions: ...})` (event names such as `video.created`, with constants named `WebhookSubscription...`), `List`, `Get`, `Update`, `Delete`, `RotateSecret` (the answer's `SigningSecret` is the new secret), `DeliveryAttempts`, `DeadLetters`, `ReplayDeadLetter`.
 
 ## Quick reference
 

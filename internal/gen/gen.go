@@ -32,7 +32,8 @@ var Initialisms = map[string]string{
 // parameter, a request body or an answer. The hub's README describes the file.
 type apiType struct {
 	Name, Kind, Description, Format, Schema string
-	Required, Nullable                      bool
+	Required, Nullable, Secret              bool
+	CommaList                               bool `json:"comma_list"`
 	Enum                                    []string
 	Items, Values                           *apiType
 	Fields, Options                         []*apiType
@@ -78,6 +79,7 @@ type field struct {
 	always               bool
 	requiredList         bool
 	joined               bool // a list sent as one comma-separated query value
+	secret               bool // a credential, hidden when the struct is printed
 	flag                 bool // a bool sent as the word true, and left out when false
 	query, queryMap      bool
 }
@@ -117,12 +119,12 @@ func Generate(apiJSON []byte) (files map[string][]byte, err error) {
 	g.emitIncluded()
 
 	var types strings.Builder
-	types.WriteString(header + "import \"encoding/json\"\n\n")
+	types.WriteString(header + "import (\n\"encoding/json\"\n\"fmt\"\n)\n\n")
 	for _, name := range sortedKeys(g.types) {
 		types.WriteString(g.types[name] + "\n")
 	}
 	var ops strings.Builder
-	ops.WriteString(header + "import (\n\"context\"\n\"encoding/json\"\n\"iter\"\n\"net/url\"\n\"strconv\"\n\"strings\"\n)\n\n")
+	ops.WriteString(header + "import (\n\"context\"\n\"encoding/json\"\n\"iter\"\n\"net/url\"\n\"strconv\"\n)\n\n")
 	ops.WriteString("// services holds one entry point for each part of the API.\ntype services struct {\n")
 	for _, service := range sortedKeys(g.services) {
 		fmt.Fprintf(&ops, "%s *%sService\n", service, service)
@@ -276,19 +278,27 @@ func nameable(values []string) bool {
 
 // words returns the type for a set of words the API lists inline: its own
 // named set with the same values when there is one, otherwise a type named
-// after the field that holds it.
-func (g *generator) words(values []string, name string) string {
+// after the field that holds it: the first of the names that is free or
+// already holds the same words.
+func (g *generator) words(values []string, names ...string) string {
 	if schema := g.enums[strings.Join(values, ",")]; schema != nil {
 		return g.ref(schema.Name, "")
 	}
-	g.enum(name, values, "")
-	return name
+	for _, name := range names {
+		if held, taken := g.sigs[name]; !taken || held == enumSignature(values) {
+			g.enum(name, values, "")
+			return name
+		}
+	}
+	panic(fmt.Sprintf("no free name among %v", names))
 }
+
+func enumSignature(values []string) string { return "enum " + strings.Join(values, ",") }
 
 // enum writes a string type with a constant for each value. It stays a
 // string, so a value the API adds later is read as it is and fails nothing.
 func (g *generator) enum(name string, values []string, description string) {
-	if _, fresh := g.claim([]string{name}, "enum "+strings.Join(values, ",")); !fresh {
+	if _, fresh := g.claim([]string{name}, enumSignature(values)); !fresh {
 		return
 	}
 	var b strings.Builder
@@ -315,7 +325,7 @@ func (g *generator) fields(owner string, properties []*apiType, dir string) []fi
 		key := property.Name
 		required := property.Required
 		t, nullable := g.typ(property, []string{owner + pascal(key)}, dir)
-		f := field{name: pascal(key), wire: key, doc: property.Description}
+		f := field{name: pascal(key), wire: key, doc: property.Description, secret: property.Secret}
 		switch {
 		case dir == inAnswer:
 			f.always = required && !nullable
@@ -390,6 +400,29 @@ func always(fields []field) string {
 	return b.String()
 }
 
+// hiding returns a Format method for a struct that holds credentials, so
+// printing or logging the struct does not show them. The method is on the
+// value, which covers a pointer to it too.
+func hiding(name string, fields []field) string {
+	var names []string
+	var hide strings.Builder
+	for _, f := range fields {
+		if !f.secret {
+			continue
+		}
+		helper, known := map[string]string{"string": "hidden", "*string": "hiddenPointer"}[f.typ]
+		if !known {
+			panic("the secret field " + name + "." + f.name + " is a " + f.typ)
+		}
+		names = append(names, f.name)
+		fmt.Fprintf(&hide, "p.%s = %s(p.%s)\n", f.name, helper, f.name)
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("\n// Format prints the value with %s hidden, whatever the verb, so a credential\n// does not end up in a log. Read the field itself to get it.\nfunc (v %s) Format(f fmt.State, verb rune) {\ntype plain %s\np := plain(v)\n%sprintHidden(f, verb, p)\n}\n", strings.Join(names, ", "), name, name, hide.String())
+}
+
 func (g *generator) structType(t *apiType, names []string, dir string) string {
 	name, fresh := g.claim(names, dir+shape(t.Fields))
 	if !fresh {
@@ -406,6 +439,7 @@ func (g *generator) structType(t *apiType, names []string, dir string) string {
 	if dir == inRequest {
 		b.WriteString(marshaler(name, fields))
 	}
+	b.WriteString(hiding(name, fields))
 	g.types[name] = b.String()
 	return name
 }
@@ -446,6 +480,7 @@ func (g *generator) resource(s *apiType) string {
 		meta = fmt.Sprintf("if err := decodeResourceMeta(b, &v.Meta, %t); err != nil {\nreturn err\n}\n", own.Required)
 	}
 	fmt.Fprintf(&b, "}\n\n// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\n%sreturn decodeResource(b, &v.ID, (*plain)(v), %s%s)\n}\n", name, name, meta, relationships, always(fields))
+	b.WriteString(hiding(name, fields))
 	g.types[name] = b.String()
 	return name
 }
@@ -497,6 +532,16 @@ func (g *generator) operation(op apiOperation, method string) {
 		f := field{wire: wire, query: true, doc: parameter.Description}
 		if before, _, found := strings.Cut(inner, ".<"); found {
 			f.name, f.typ, f.queryMap, f.wire = pascal(before), "map[string]string", true, wire[:strings.Index(wire, "<")]
+		} else if parameter.CommaList {
+			// The words are named after the resource, so its calls that take
+			// the same words share one type, also with a field of that name.
+			f.name, f.joined = pascal(inner), true
+			word := "string"
+			if items := parameter.Items; len(items.Enum) > 1 && nameable(items.Enum) {
+				word = g.words(items.Enum, strings.TrimSuffix(strings.TrimSuffix(resource, "s")+f.name, "s"), strings.TrimSuffix(paramsName+f.name, "s"))
+			}
+			f.typ = "[]" + word
+			f.doc = strings.TrimSpace(f.doc + "\nIn Go, a list; it is sent as one value with commas between the words, and an empty list is left out.")
 		} else {
 			f.name = pascal(inner)
 			t, _ := g.typ(parameter, []string{paramsName + f.name}, inRequest)
@@ -519,12 +564,6 @@ func (g *generator) operation(op apiOperation, method string) {
 		}
 		fields = append(fields, f)
 	}
-	// An answer that can carry included records takes the names of the
-	// relationships to include.
-	if op.Answer != nil && op.Answer.field("included") != nil {
-		fields = append(fields, field{name: "Include", typ: "[]string", wire: "include", query: true, joined: true,
-			doc: "Include names the relationships whose records are sent along, in the answer's Included."})
-	}
 	body := ""
 	var bodyFields []field
 	if schema := op.Body; schema != nil {
@@ -544,6 +583,7 @@ func (g *generator) operation(op apiOperation, method string) {
 		if body == "application/json" {
 			b.WriteString(marshaler(paramsName, bodyFields))
 		}
+		b.WriteString(hiding(paramsName, fields))
 		g.claim([]string{paramsName}, "params")
 		g.types[paramsName] = b.String()
 	}
@@ -557,7 +597,7 @@ func (g *generator) operation(op apiOperation, method string) {
 		case f.queryMap:
 			fmt.Fprintf(w, "for key, value := range p.%s {\nr.query.Set(%q+key+\"]\", value)\n}\n", f.name, f.wire)
 		case f.joined:
-			fmt.Fprintf(w, "if len(p.%s) > 0 {\nr.query.Set(%q, strings.Join(p.%s, \",\"))\n}\n", f.name, f.wire, f.name)
+			fmt.Fprintf(w, "if len(p.%s) > 0 {\nr.query.Set(%q, joinWords(p.%s))\n}\n", f.name, f.wire, f.name)
 		case f.flag:
 			fmt.Fprintf(w, "if p.%s {\nr.query.Set(%q, \"true\")\n}\n", f.name, f.wire)
 		case f.query:

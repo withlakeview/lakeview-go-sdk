@@ -8,7 +8,6 @@ import (
 	"iter"
 	"net/url"
 	"strconv"
-	"strings"
 )
 
 // services holds one entry point for each part of the API.
@@ -412,7 +411,9 @@ func (s *ExportsService) manifestForVideoRequest(videoID string, p ExportsManife
 		return nil, err
 	}
 	r := &request{method: "GET", path: "/videos/" + escape(videoID) + "/export", query: url.Values{}}
-	setQuery(r.query, "tiers", p.Tiers)
+	if len(p.Tiers) > 0 {
+		r.query.Set("tiers", joinWords(p.Tiers))
+	}
 	return r, nil
 }
 
@@ -485,7 +486,7 @@ func (s *FoldersService) listRequest(p FoldersListParams) (*request, error) {
 	r := &request{method: "GET", path: "/folders", query: url.Values{}}
 	setQuery(r.query, "filter[parent_id]", p.ParentID)
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -522,7 +523,7 @@ func (s *FoldersService) moveRequest(folderID string, p FoldersMoveParams) (*req
 	}
 	r := &request{method: "PATCH", path: "/folders/" + escape(folderID) + "/parent", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -598,7 +599,7 @@ func (s *FoldersService) getRequest(folderID string, p FoldersGetParams) (*reque
 	}
 	r := &request{method: "GET", path: "/folders/" + escape(folderID) + "", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -619,7 +620,7 @@ func (s *FoldersService) Get(ctx context.Context, folderID string, p FoldersGetP
 func (s *FoldersService) createRequest(p FoldersCreateParams) (*request, error) {
 	r := &request{method: "POST", path: "/folders", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -648,7 +649,7 @@ func (s *FoldersService) updateRequest(folderID string, p FoldersUpdateParams) (
 	}
 	r := &request{method: "PATCH", path: "/folders/" + escape(folderID) + "", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -1421,7 +1422,7 @@ func (s *OperationsService) cancelRequest(operationID string, p OperationsCancel
 	}
 	r := &request{method: "POST", path: "/operations/" + escape(operationID) + "/cancel", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -1445,7 +1446,7 @@ func (s *OperationsService) getRequest(operationID string, p OperationsGetParams
 	}
 	r := &request{method: "GET", path: "/operations/" + escape(operationID) + "", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -2041,7 +2042,7 @@ func (s *UploadsService) finalizeRequest(uploadSessionID string, p UploadsFinali
 	}
 	r := &request{method: "POST", path: "/uploads/" + escape(uploadSessionID) + "/finalize", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -2210,7 +2211,7 @@ func (s *VideosService) archiveRequest(videoID string, p VideosArchiveParams) (*
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/archive", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -2317,7 +2318,7 @@ func (s *VideosService) moveToFolderRequest(videoID string, p VideosMoveToFolder
 	}
 	r := &request{method: "PUT", path: "/videos/" + escape(videoID) + "/folder", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -2346,19 +2347,25 @@ func (s *VideosService) listRequest(p VideosListParams) (*request, error) {
 	if p.IncludeSubfolders {
 		r.query.Set("filter[include_subfolders]", "true")
 	}
-	setQuery(r.query, "filter[tags]", p.Tags)
-	setQuery(r.query, "filter[custom_fields_missing]", p.CustomFieldsMissing)
+	if len(p.Tags) > 0 {
+		r.query.Set("filter[tags]", joinWords(p.Tags))
+	}
+	if len(p.CustomFieldsMissing) > 0 {
+		r.query.Set("filter[custom_fields_missing]", joinWords(p.CustomFieldsMissing))
+	}
 	if p.NotMatchingFields {
 		r.query.Set("filter[not_matching_fields]", "true")
 	}
 	setQuery(r.query, "filter[search]", p.Search)
 	setQuery(r.query, "filter[status]", p.Status)
-	setQuery(r.query, "filter[origin]", p.Origin)
+	if len(p.Origin) > 0 {
+		r.query.Set("filter[origin]", joinWords(p.Origin))
+	}
 	for key, value := range p.CustomFields {
 		r.query.Set("filter[custom_fields."+key+"]", value)
 	}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -2497,7 +2504,7 @@ func (s *VideosService) replaceSourceRequest(videoID string, p VideosReplaceSour
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/replace-source", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -2526,7 +2533,7 @@ func (s *VideosService) reprocessRequest(videoID string, p VideosReprocessParams
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/reprocess", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -2564,7 +2571,7 @@ func (s *VideosService) retranscribeRequest(videoID string, p VideosRetranscribe
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/retranscribe", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -2607,7 +2614,7 @@ func (s *VideosService) retryFailedRequest(videoID string, p VideosRetryFailedPa
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/retry-failed", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -2645,7 +2652,7 @@ func (s *VideosService) getRequest(videoID string, p VideosGetParams) (*request,
 	}
 	r := &request{method: "GET", path: "/videos/" + escape(videoID) + "", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -2666,7 +2673,7 @@ func (s *VideosService) Get(ctx context.Context, videoID string, p VideosGetPara
 func (s *VideosService) createRequest(p VideosCreateParams) (*request, error) {
 	r := &request{method: "POST", path: "/videos", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
@@ -2695,7 +2702,7 @@ func (s *VideosService) transcribeAnywayRequest(videoID string, p VideosTranscri
 	}
 	r := &request{method: "POST", path: "/videos/" + escape(videoID) + "/transcribe-anyway", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	return r, nil
 }
@@ -2802,7 +2809,7 @@ func (s *VideosService) updateRequest(videoID string, p VideosUpdateParams) (*re
 	}
 	r := &request{method: "PUT", path: "/videos/" + escape(videoID) + "", query: url.Values{}}
 	if len(p.Include) > 0 {
-		r.query.Set("include", strings.Join(p.Include, ","))
+		r.query.Set("include", joinWords(p.Include))
 	}
 	body, err := json.Marshal(p)
 	if err != nil {

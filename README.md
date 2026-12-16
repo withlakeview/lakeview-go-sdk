@@ -214,7 +214,7 @@ fmt.Println(operation.Status)
 `Exports.ManifestForVideo` lists a video's files, each with a URL you can download for a short time. The SDK does not download them.
 
 ```go
-manifest, err := client.Exports.ManifestForVideo(ctx, videoID, lakeview.ExportsManifestForVideoParams{Tiers: lakeview.Ptr("renditions")})
+manifest, err := client.Exports.ManifestForVideo(ctx, videoID, lakeview.ExportsManifestForVideoParams{Tiers: []lakeview.ExportTier{lakeview.ExportTierRenditions}})
 if err != nil {
 	return err
 }
@@ -278,6 +278,10 @@ if err != nil {
 	return err
 }
 ```
+
+### Credentials in output
+
+A struct that holds a credential (a token, a stream key, a signing secret, an address that works without a login) prints it as `[hidden]` with every `fmt` verb, so logging a `TestAccount` or a `Playback` does not leak it. The field itself holds the real value: `account.Token` is the token. `encoding/json` writes the real value too.
 
 ### Client options
 
