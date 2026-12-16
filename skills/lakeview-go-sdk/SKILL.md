@@ -30,7 +30,7 @@ Rules that hold everywhere:
 - A closed set of values in an answer has its own string type with constants, such as `lakeview.VideoStatusReady`. A value the API adds later is read as it is.
 - A filter that takes several values is a list, such as `Tags: []string{"demo", "launch"}` or `Origin: []lakeview.VideoOrigin{lakeview.VideoOriginLive}`. It is sent as one comma-separated value, and an empty list is left out.
 - `Include` on a params struct names the related records to send along, such as `Include: []lakeview.VideoInclude{lakeview.VideoIncludeFolder}` (a `[]string` where the API knows one name only); they arrive in the answer's `Included`, each entry with one typed field set (`Folder`, `Video`, `Rendition`, ...).
-- A struct that holds a credential (`TestAccount.Token`, a stream key, a signing secret, a playback address) prints it as `[hidden]` with `fmt`; the field holds the real value.
+- A struct that holds a credential (`TestAccount.Token`, a stream key, a signing secret, a playback address) prints `[hidden]` in its place with `fmt`; the field holds the real value, and `encoding/json` writes it.
 - Every failure is a `*lakeview.Error`. Bad input to the SDK itself has the kind `ErrInvalidArgument` and fails before anything is sent.
 
 ## No token yet: test accounts

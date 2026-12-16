@@ -5,7 +5,6 @@ package lakeview
 import (
 	"encoding/json"
 	"fmt"
-	"log/slog"
 )
 
 // APIToken is a api-token in the Lakeview API.
@@ -68,12 +67,6 @@ func (v AddedLiveEventRegistration) Format(f fmt.State, verb rune) {
 	p := plain(v)
 	p.JoinURL = hidden(p.JoinURL)
 	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v AddedLiveEventRegistration) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // Asset is a asset in the Lakeview API.
@@ -413,21 +406,6 @@ func (v *CapabilityTestAccount) UnmarshalJSON(b []byte) error {
 	return decodeObject(b, (*plain)(v), "expires_at")
 }
 
-// Format prints the value with ClaimURL hidden, whatever the verb, so a credential
-// does not end up in a log. Read the field itself to get it.
-func (v CapabilityTestAccount) Format(f fmt.State, verb rune) {
-	type plain CapabilityTestAccount
-	p := plain(v)
-	p.ClaimURL = hiddenPointer(p.ClaimURL)
-	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v CapabilityTestAccount) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
-}
-
 // CaptionTranslation is a caption-translation in the Lakeview API.
 type CaptionTranslation struct {
 	ID string `json:"-"`
@@ -576,12 +554,6 @@ func (v CreatedFolderShareLink) Format(f fmt.State, verb rune) {
 	printHidden(f, verb, p)
 }
 
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v CreatedFolderShareLink) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
-}
-
 // CreatedFolderShareLinkStatus is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -636,12 +608,6 @@ func (v CreatedWatchLink) Format(f fmt.State, verb rune) {
 	p := plain(v)
 	p.URL = hidden(p.URL)
 	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v CreatedWatchLink) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // CreatedWatchLinkStatus is one of a set of words the API uses.
@@ -1429,12 +1395,6 @@ func (v HLSLink) Format(f fmt.State, verb rune) {
 	printHidden(f, verb, p)
 }
 
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v HLSLink) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
-}
-
 // HLSLinkStatus is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -1652,12 +1612,6 @@ func (v LiveEventIngest) Format(f fmt.State, verb rune) {
 	p := plain(v)
 	p.StreamKey = hidden(p.StreamKey)
 	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v LiveEventIngest) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // LiveEventRegistration is a registration in the Lakeview API.
@@ -1901,12 +1855,6 @@ func (v LiveHostPreviewGrant) Format(f fmt.State, verb rune) {
 	printHidden(f, verb, p)
 }
 
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v LiveHostPreviewGrant) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
-}
-
 // LivePlayback is a live-playback in the Lakeview API.
 type LivePlayback struct {
 	ID string `json:"-"`
@@ -1948,22 +1896,6 @@ type LivePlayback struct {
 func (v *LivePlayback) UnmarshalJSON(b []byte) error {
 	type plain LivePlayback
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "playable", "full", "overflow")
-}
-
-// Format prints the value with MasterURL, WhepURL hidden, whatever the verb, so a credential
-// does not end up in a log. Read the field itself to get it.
-func (v LivePlayback) Format(f fmt.State, verb rune) {
-	type plain LivePlayback
-	p := plain(v)
-	p.MasterURL = hiddenPointer(p.MasterURL)
-	p.WhepURL = hiddenPointer(p.WhepURL)
-	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v LivePlayback) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // Where to listen for the live transcript of a meeting stream: the public
@@ -2341,12 +2273,6 @@ func (v LiveStreamCredentialIngest) Format(f fmt.State, verb rune) {
 	printHidden(f, verb, p)
 }
 
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v LiveStreamCredentialIngest) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
-}
-
 // LiveStreamCredentialStatus is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -2439,12 +2365,6 @@ func (v LiveStreamsAddRestreamDestinationParams) Format(f fmt.State, verb rune) 
 	printHidden(f, verb, p)
 }
 
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v LiveStreamsAddRestreamDestinationParams) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
-}
-
 // LiveStreamsChangeRestreamDestinationParams holds what LiveStreams.ChangeRestreamDestination sends besides the ids in its path.
 type LiveStreamsChangeRestreamDestinationParams struct {
 	// A name for the destination, shown to the host. At most 255 characters.
@@ -2453,21 +2373,6 @@ type LiveStreamsChangeRestreamDestinationParams struct {
 	URL *string `json:"url,omitzero"`
 	// A new stream key, replacing the old one. It is stored encrypted and never shown.
 	StreamKey *string `json:"stream_key,omitzero"`
-}
-
-// Format prints the value with StreamKey hidden, whatever the verb, so a credential
-// does not end up in a log. Read the field itself to get it.
-func (v LiveStreamsChangeRestreamDestinationParams) Format(f fmt.State, verb rune) {
-	type plain LiveStreamsChangeRestreamDestinationParams
-	p := plain(v)
-	p.StreamKey = hiddenPointer(p.StreamKey)
-	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v LiveStreamsChangeRestreamDestinationParams) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // LiveStreamsLinkRecordingParams holds what LiveStreams.LinkRecording sends besides the ids in its path.
@@ -2958,23 +2863,13 @@ func (v *Playback) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "playable", "captions", "audio_tracks", "token")
 }
 
-// Format prints the value with PlaylistURL, StoryboardURL, ChaptersURL, ChaptersJSONURL, Token hidden, whatever the verb, so a credential
+// Format prints the value with Token hidden, whatever the verb, so a credential
 // does not end up in a log. Read the field itself to get it.
 func (v Playback) Format(f fmt.State, verb rune) {
 	type plain Playback
 	p := plain(v)
-	p.PlaylistURL = hiddenPointer(p.PlaylistURL)
-	p.StoryboardURL = hiddenPointer(p.StoryboardURL)
-	p.ChaptersURL = hiddenPointer(p.ChaptersURL)
-	p.ChaptersJSONURL = hiddenPointer(p.ChaptersJSONURL)
 	p.Token = hidden(p.Token)
 	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v Playback) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // PlaybackAudioTrack is part of the Lakeview API.
@@ -3020,12 +2915,6 @@ func (v PlaybackCaption) Format(f fmt.State, verb rune) {
 	p := plain(v)
 	p.URL = hidden(p.URL)
 	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v PlaybackCaption) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // ProcessingJob is a processing-job in the Lakeview API.
@@ -3551,12 +3440,6 @@ func (v StudioGuestLink) Format(f fmt.State, verb rune) {
 	printHidden(f, verb, p)
 }
 
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v StudioGuestLink) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
-}
-
 // Tag is a tag in the Lakeview API.
 type Tag struct {
 	ID string `json:"-"`
@@ -3836,12 +3719,6 @@ func (v TestAccount) Format(f fmt.State, verb rune) {
 	p.ClaimURL = hidden(p.ClaimURL)
 	p.ClaudeMCPAdd = hidden(p.ClaudeMCPAdd)
 	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v TestAccount) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // Transcript is a transcript in the Lakeview API.
@@ -5229,21 +5106,6 @@ type WebhookEndpoint struct {
 func (v *WebhookEndpoint) UnmarshalJSON(b []byte) error {
 	type plain WebhookEndpoint
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "url", "subscriptions", "status", "is_default", "created_at", "updated_at")
-}
-
-// Format prints the value with SigningSecret hidden, whatever the verb, so a credential
-// does not end up in a log. Read the field itself to get it.
-func (v WebhookEndpoint) Format(f fmt.State, verb rune) {
-	type plain WebhookEndpoint
-	p := plain(v)
-	p.SigningSecret = hiddenPointer(p.SigningSecret)
-	printHidden(f, verb, p)
-}
-
-// LogValue is what log/slog records: the printed value, so a handler that
-// writes JSON does not show the credential either.
-func (v WebhookEndpoint) LogValue() slog.Value {
-	return slog.StringValue(fmt.Sprintf("%+v", v))
 }
 
 // Whether a webhook endpoint receives deliveries. An `active` endpoint receives every event its subscriptions match. A `disabled` endpoint receives nothing until you enable it again, but keeps its URL, secret and subscriptions, so you can pause an endpoint without deleting it. Lakeview also disables an endpoint itself when many deliveries in a row have failed every retry.

@@ -281,9 +281,9 @@ if err != nil {
 
 ### Credentials in output
 
-A struct that holds a credential (a token, a stream key, a signing secret, a link that lets its holder in) prints it as `[hidden]` with every `fmt` verb, and `log/slog` records it the same way, so logging a `TestAccount` or a `Playback` does not leak it. The field itself holds the real value: `account.Token` is the token.
+A struct that holds a credential (a token, a stream key, a signing secret, a link that lets its holder in) never prints it with `fmt`, whatever the verb: `[hidden]` stands in its place. So `log.Printf("%+v", account)` and the text handler of `log/slog` do not leak a `TestAccount`'s token. The field itself holds the real value: `account.Token` is the token.
 
-Two things still write the real value: `encoding/json`, also when a JSON log handler writes a list or a struct of yours that holds one of these, and `fmt` when the struct sits in an unexported field of your own struct. Log the fields you need, not the whole value, in those cases.
+Two things still write the real value: `encoding/json`, and so the JSON handler of `log/slog`; and `fmt` when the struct sits in an unexported field of your own struct. Log the fields you need there, not the whole value.
 
 ### Client options
 

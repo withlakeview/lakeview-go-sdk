@@ -14,13 +14,6 @@ func hidden(secret string) string {
 	return hiddenText
 }
 
-func hiddenPointer(secret *string) *string {
-	if secret == nil {
-		return nil
-	}
-	return Ptr(hidden(*secret))
-}
-
 // printHidden prints v, a copy whose credentials are already replaced, with
 // the verb and flags the caller gave.
 func printHidden(f fmt.State, verb rune, v any) {

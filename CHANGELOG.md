@@ -52,7 +52,7 @@ Names of types
 
 ### Added
 
-- A struct that holds a credential prints it as `[hidden]` with every `fmt` verb and in `log/slog`: a `TestAccount`'s token, claim link and MCP command, a stream key, a webhook signing secret, the addresses of a `Playback` and a `LivePlayback`, a watch, share, HLS, join or guest link. The field itself still holds the real value, and `encoding/json` writes it. The API description marks these fields; the SDK keeps no list of names.
+- A struct that holds a credential never prints it with `fmt`, whatever the verb; `[hidden]` stands in its place: a `TestAccount`'s token, claim link and MCP command, a stream key, a webhook signing secret, the addresses of a `Playback` and a `LivePlayback`, a watch, share, HLS, join or guest link. The field itself still holds the real value, and `encoding/json` writes it, also in a JSON log. The API description marks these fields; the SDK keeps no list of names.
 - `Video.Meta.AvailableActions`: the actions the Video can take now, each named by the `ID` of a capability.
 - `Folder.Meta.VideosCount`: the Videos directly in a Folder, also on a listed Folder.
 - `Include` on the calls that create, update, move or list Videos and Folders, and on `Uploads.Finalize`.

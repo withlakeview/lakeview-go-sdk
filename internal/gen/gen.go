@@ -119,7 +119,7 @@ func Generate(apiJSON []byte) (files map[string][]byte, err error) {
 	g.emitIncluded()
 
 	var types strings.Builder
-	types.WriteString(header + "import (\n\"encoding/json\"\n\"fmt\"\n\"log/slog\"\n)\n\n")
+	types.WriteString(header + "import (\n\"encoding/json\"\n\"fmt\"\n)\n\n")
 	for _, name := range sortedKeys(g.types) {
 		types.WriteString(g.types[name] + "\n")
 	}
@@ -400,9 +400,10 @@ func always(fields []field) string {
 	return b.String()
 }
 
-// hiding returns the Format and LogValue methods for a struct that holds
-// credentials, so printing or logging the struct does not show them. The
-// methods are on the value, which covers a pointer to it too.
+// hiding returns a Format method for a struct that holds credentials, so
+// printing the struct does not show them. The method is on the value, which
+// covers a pointer to it too. A credential behind a pointer needs nothing:
+// fmt prints a pointer inside a struct as its address, never as its text.
 func hiding(name string, fields []field) string {
 	var names []string
 	var hide strings.Builder
@@ -410,17 +411,19 @@ func hiding(name string, fields []field) string {
 		if !f.secret {
 			continue
 		}
-		helper, known := map[string]string{"string": "hidden", "*string": "hiddenPointer"}[f.typ]
-		if !known {
+		switch f.typ {
+		case "string":
+			names = append(names, f.name)
+			fmt.Fprintf(&hide, "p.%s = hidden(p.%s)\n", f.name, f.name)
+		case "*string":
+		default:
 			panic("the secret field " + name + "." + f.name + " is a " + f.typ)
 		}
-		names = append(names, f.name)
-		fmt.Fprintf(&hide, "p.%s = %s(p.%s)\n", f.name, helper, f.name)
 	}
 	if len(names) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("\n// Format prints the value with %s hidden, whatever the verb, so a credential\n// does not end up in a log. Read the field itself to get it.\nfunc (v %s) Format(f fmt.State, verb rune) {\ntype plain %s\np := plain(v)\n%sprintHidden(f, verb, p)\n}\n\n// LogValue is what log/slog records: the printed value, so a handler that\n// writes JSON does not show the credential either.\nfunc (v %s) LogValue() slog.Value {\nreturn slog.StringValue(fmt.Sprintf(\"%%+v\", v))\n}\n", strings.Join(names, ", "), name, name, hide.String(), name)
+	return fmt.Sprintf("\n// Format prints the value with %s hidden, whatever the verb, so a credential\n// does not end up in a log. Read the field itself to get it.\nfunc (v %s) Format(f fmt.State, verb rune) {\ntype plain %s\np := plain(v)\n%sprintHidden(f, verb, p)\n}\n", strings.Join(names, ", "), name, name, hide.String())
 }
 
 func (g *generator) structType(t *apiType, names []string, dir string) string {
