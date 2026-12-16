@@ -182,7 +182,7 @@ func TestIncludeAsksForRelatedRecordsAndReadsThemTyped(t *testing.T) {
 	})
 	ctx := context.Background()
 
-	got, err := client.Folders.Get(ctx, "f-1", FoldersGetParams{Include: []string{"subfolders", "videos"}})
+	got, err := client.Folders.Get(ctx, "f-1", FoldersGetParams{Include: []FolderInclude{FolderIncludeSubfolders, FolderIncludeVideos}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +193,7 @@ func TestIncludeAsksForRelatedRecordsAndReadsThemTyped(t *testing.T) {
 		t.Errorf("the included records were read as %+v", in)
 	}
 
-	one, err := client.Videos.Get(ctx, "vid-1", VideosGetParams{Include: []string{"folder"}})
+	one, err := client.Videos.Get(ctx, "vid-1", VideosGetParams{Include: []VideoInclude{VideoIncludeFolder}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -438,8 +438,8 @@ func TestVideoFiltersTakeGoValues(t *testing.T) {
 	client, ctx := r.client(), context.Background()
 
 	for range client.Videos.List(ctx, VideosListParams{
-		FolderID: Null[string](), IncludeSubfolders: true, NotMatchingFields: true, Tags: Ptr("demo,launch"),
-		CustomFieldsMissing: Ptr("partner,region"), Origin: Ptr("uploaded,imported"),
+		FolderID: Null[string](), IncludeSubfolders: true, NotMatchingFields: true, Tags: []string{"demo", "launch"},
+		CustomFieldsMissing: []string{"partner", "region"}, Origin: []VideoOrigin{VideoOriginUploaded, VideoOriginImported},
 	}) {
 	}
 	want := map[string]string{"filter[folder_id]": "null", "filter[include_subfolders]": "true", "filter[not_matching_fields]": "true",
@@ -452,13 +452,13 @@ func TestVideoFiltersTakeGoValues(t *testing.T) {
 		t.Errorf("the query is %v, want %v", got, want)
 	}
 
-	for range client.Videos.List(ctx, VideosListParams{}) {
+	for range client.Videos.List(ctx, VideosListParams{Tags: []string{}}) {
 	}
 	if query := r.last.URL.RawQuery; query != "page=1" {
 		t.Errorf("filters left at their zero value must be left out: %q", query)
 	}
 
-	_, _ = client.Exports.ManifestForVideo(ctx, "vid-1", ExportsManifestForVideoParams{Tiers: Ptr("renditions,assets")})
+	_, _ = client.Exports.ManifestForVideo(ctx, "vid-1", ExportsManifestForVideoParams{Tiers: []ExportTier{ExportTierRenditions, ExportTierAssets}})
 	if tiers := r.last.URL.Query().Get("tiers"); tiers != "renditions,assets" {
 		t.Errorf("tiers is %q", tiers)
 	}
@@ -479,7 +479,7 @@ func TestAStatusComparesWithItsConstantAndANewOneIsKept(t *testing.T) {
 	if err := json.Unmarshal(record("ready"), &video); err != nil {
 		t.Fatal(err)
 	}
-	if video.Status != VideoStatusReady || video.Origin != VideoOriginLive || video.CreatedBy.Type != VideoCreatedByTypeAPIKey {
+	if video.Status != VideoStatusReady || video.Origin != VideoOriginLive || video.CreatedBy.Type != MakerTypeAPIKey {
 		t.Errorf("status %q, origin %q and maker %q must equal their constants", video.Status, video.Origin, video.CreatedBy.Type)
 	}
 	if err := json.Unmarshal(record("held_for_review"), &video); err != nil || video.Status != "held_for_review" {
@@ -616,5 +616,43 @@ func TestAResourceReadsItsOwnMeta(t *testing.T) {
 	}
 	if written.Meta != nil {
 		t.Errorf("a Folder without a meta was read with %+v", written.Meta)
+	}
+}
+
+// A struct that is printed or logged must not show a credential, whichever
+// way the field is held: in a resource, in a part of one, in a list or in
+// what a call sends.
+func TestPrintingAValueHidesItsCredentials(t *testing.T) {
+	account := TestAccount{ID: "acc-1", Token: "lv_secret-token", ExpiresAt: "2026-01-01T00:00:00Z", ClaimURL: "https://example.test/claim/secret-claim",
+		MCPURL: "https://example.test/mcp", ClaudeMCPAdd: "claude mcp add lakeview --header 'Authorization: Bearer lv_secret-token'"}
+	event := LiveEvent{Ingest: &LiveEventIngest{ServerURL: "rtmp://example.test/live", StreamKey: "secret-key"}}
+	playback := Playback{Captions: []PlaybackCaption{{Language: "en", URL: "https://example.test/en.vtt?token=secret-caption"}}}
+	sent := LiveStreamsChangeRestreamDestinationParams{Label: Ptr("Main"), StreamKey: Ptr("secret-key")}
+	capability := Capability{TestAccount: &CapabilityTestAccount{ClaimURL: Ptr("https://example.test/claim/secret-claim")}}
+
+	var log bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&log, nil))
+	var outputs []string
+	for _, value := range []any{account, &account, []TestAccount{account}, event, &event, event.Ingest, *event.Ingest, playback, &playback, sent, &sent, capability, *capability.TestAccount, (*TestAccount)(nil)} {
+		logger.Info("value", "value", value)
+		outputs = append(outputs, fmt.Sprintf("%v %+v %#v %s %q", value, value, value, value, value), fmt.Sprint(value), fmt.Sprintln(value))
+	}
+	for _, output := range append(outputs, log.String()) {
+		if strings.Contains(output, "secret") {
+			t.Errorf("a credential is in the output: %s", output)
+		}
+	}
+	// The rest of the value is still printed, and the field still holds the credential.
+	if shown := fmt.Sprintf("%+v", account); !strings.Contains(shown, "Token:"+hiddenText) || !strings.Contains(shown, "MCPURL:https://example.test/mcp") {
+		t.Errorf("the account prints as %s", shown)
+	}
+	if shown := fmt.Sprintf("%+v", TestAccount{}); strings.Contains(shown, hiddenText) {
+		t.Errorf("an empty credential prints as hidden: %s", shown)
+	}
+	if account.Token != "lv_secret-token" || *sent.StreamKey != "secret-key" {
+		t.Error("printing changed the value")
+	}
+	if written, err := json.Marshal(sent); err != nil || !strings.Contains(string(written), `"stream_key":"secret-key"`) {
+		t.Errorf("the request body is %s (%v), want the real stream key", written, err)
 	}
 }

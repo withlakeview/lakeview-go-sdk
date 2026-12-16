@@ -2,7 +2,10 @@
 
 package lakeview
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 // APIToken is a api-token in the Lakeview API.
 type APIToken struct {
@@ -55,6 +58,15 @@ type AddedLiveEventRegistration struct {
 func (v *AddedLiveEventRegistration) UnmarshalJSON(b []byte) error {
 	type plain AddedLiveEventRegistration
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "live_event_id", "registered_at", "attended", "minutes_watched", "join_url")
+}
+
+// Format prints the value with JoinURL hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v AddedLiveEventRegistration) Format(f fmt.State, verb rune) {
+	type plain AddedLiveEventRegistration
+	p := plain(v)
+	p.JoinURL = hidden(p.JoinURL)
+	printHidden(f, verb, p)
 }
 
 // Asset is a asset in the Lakeview API.
@@ -236,7 +248,7 @@ type AudioTracksUpdateParams struct {
 	Language Nullable[string] `json:"language,omitzero"`
 }
 
-// What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Organization's Lakeview team played at the published time.
+// What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Team played at the published time.
 //
 // The API can add a value: one this version does not list is read as it is.
 type BroadcastSource string
@@ -508,7 +520,7 @@ type CreatedFolderShareLink struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *CreatedFolderShareLinkCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The name you gave the Folder Share Link, to tell your links apart, or null if none was
 	// given.
 	Label *string `json:"label"`
@@ -533,31 +545,14 @@ func (v *CreatedFolderShareLink) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "status", "created_at", "url")
 }
 
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type CreatedFolderShareLinkCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type CreatedFolderShareLinkCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
+// Format prints the value with URL hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v CreatedFolderShareLink) Format(f fmt.State, verb rune) {
+	type plain CreatedFolderShareLink
+	p := plain(v)
+	p.URL = hidden(p.URL)
+	printHidden(f, verb, p)
 }
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CreatedFolderShareLinkCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain CreatedFolderShareLinkCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// CreatedFolderShareLinkCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type CreatedFolderShareLinkCreatedByType string
-
-// The values of CreatedFolderShareLinkCreatedByType this version knows.
-const (
-	CreatedFolderShareLinkCreatedByTypeUser   CreatedFolderShareLinkCreatedByType = "user"
-	CreatedFolderShareLinkCreatedByTypeAPIKey CreatedFolderShareLinkCreatedByType = "api_key"
-)
 
 // CreatedFolderShareLinkStatus is one of a set of words the API uses.
 //
@@ -578,7 +573,7 @@ type CreatedWatchLink struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *CreatedWatchLinkCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The name you gave the Watch Link, to tell your links apart, or null if none was
 	// given.
 	Label *string `json:"label"`
@@ -606,31 +601,14 @@ func (v *CreatedWatchLink) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "status", "created_at", "url")
 }
 
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type CreatedWatchLinkCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type CreatedWatchLinkCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
+// Format prints the value with URL hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v CreatedWatchLink) Format(f fmt.State, verb rune) {
+	type plain CreatedWatchLink
+	p := plain(v)
+	p.URL = hidden(p.URL)
+	printHidden(f, verb, p)
 }
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CreatedWatchLinkCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain CreatedWatchLinkCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// CreatedWatchLinkCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type CreatedWatchLinkCreatedByType string
-
-// The values of CreatedWatchLinkCreatedByType this version knows.
-const (
-	CreatedWatchLinkCreatedByTypeUser   CreatedWatchLinkCreatedByType = "user"
-	CreatedWatchLinkCreatedByTypeAPIKey CreatedWatchLinkCreatedByType = "api_key"
-)
 
 // CreatedWatchLinkStatus is one of a set of words the API uses.
 //
@@ -850,7 +828,7 @@ type ExportOperation struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *ExportOperationCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The kind of Operation. Always `export`.
 	Type string `json:"type"`
 	// Where the export is: `queued`, `running`, `succeeded` or `failed`.
@@ -874,32 +852,6 @@ func (v *ExportOperation) UnmarshalJSON(b []byte) error {
 	type plain ExportOperation
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "type", "status", "rollup")
 }
-
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type ExportOperationCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type ExportOperationCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportOperationCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain ExportOperationCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// ExportOperationCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type ExportOperationCreatedByType string
-
-// The values of ExportOperationCreatedByType this version knows.
-const (
-	ExportOperationCreatedByTypeUser   ExportOperationCreatedByType = "user"
-	ExportOperationCreatedByTypeAPIKey ExportOperationCreatedByType = "api_key"
-)
 
 // Why the export failed, in the same shape as an Operation's `error`. Null unless it
 // has failed.
@@ -1065,6 +1017,17 @@ const (
 	ExportOperationStatusCancelled ExportOperationStatus = "cancelled"
 )
 
+// ExportTier is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type ExportTier string
+
+// The values of ExportTier this version knows.
+const (
+	ExportTierRenditions ExportTier = "renditions"
+	ExportTierAssets     ExportTier = "assets"
+)
+
 // ExportsCreateParams holds what Exports.Create sends besides the ids in its path.
 type ExportsCreateParams struct {
 	// What to add to the export besides the Sources, which are always included along with
@@ -1086,7 +1049,8 @@ const (
 
 // ExportsManifestForVideoParams holds what Exports.ManifestForVideo sends besides the ids in its path.
 type ExportsManifestForVideoParams struct {
-	Tiers *string `json:"-"`
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Tiers []ExportTier `json:"-"`
 }
 
 // FieldSchema is a field-schema in the Lakeview API.
@@ -1135,7 +1099,7 @@ type Folder struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *FolderCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The Folder's name, shown in the library.
 	Name string `json:"name"`
 	// The Folder this one is inside, or null at the top level of the library.
@@ -1159,32 +1123,6 @@ func (v *Folder) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "team_id", "name", "created_at", "updated_at")
 }
 
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type FolderCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type FolderCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FolderCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain FolderCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// FolderCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type FolderCreatedByType string
-
-// The values of FolderCreatedByType this version knows.
-const (
-	FolderCreatedByTypeUser   FolderCreatedByType = "user"
-	FolderCreatedByTypeAPIKey FolderCreatedByType = "api_key"
-)
-
 // FolderDocument is an answer of the API: its data, with what the API sends beside it.
 type FolderDocument struct {
 	Folder
@@ -1196,6 +1134,18 @@ type FolderDocument struct {
 func (d *FolderDocument) UnmarshalJSON(b []byte) error {
 	return (&document{data: &d.Folder, included: &d.Included}).UnmarshalJSON(b)
 }
+
+// FolderInclude is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type FolderInclude string
+
+// The values of FolderInclude this version knows.
+const (
+	FolderIncludeParent     FolderInclude = "parent"
+	FolderIncludeSubfolders FolderInclude = "subfolders"
+	FolderIncludeVideos     FolderInclude = "videos"
+)
 
 // Sent in the Folder list and the Folder read. A Folder returned by a write or by `include` has no `meta`.
 type FolderMeta struct {
@@ -1290,7 +1240,7 @@ type FolderShareLink struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *FolderShareLinkCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The name you gave the Folder Share Link, to tell your links apart, or null if none was
 	// given.
 	Label *string `json:"label"`
@@ -1311,32 +1261,6 @@ func (v *FolderShareLink) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "status", "created_at")
 }
 
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type FolderShareLinkCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type FolderShareLinkCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FolderShareLinkCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain FolderShareLinkCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// FolderShareLinkCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type FolderShareLinkCreatedByType string
-
-// The values of FolderShareLinkCreatedByType this version knows.
-const (
-	FolderShareLinkCreatedByTypeUser   FolderShareLinkCreatedByType = "user"
-	FolderShareLinkCreatedByTypeAPIKey FolderShareLinkCreatedByType = "api_key"
-)
-
 // FolderShareLinkStatus is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -1351,7 +1275,8 @@ const (
 
 // FoldersCreateParams holds what Folders.Create sends besides the ids in its path.
 type FoldersCreateParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 	// The Folder's name, at most 255 characters. It is stored in slug form: lowercase ASCII,
 	// punctuation removed, and spaces and underscores turned into hyphens, so `Product demos`
@@ -1376,8 +1301,9 @@ type FoldersCreateShareLinkParams struct {
 
 // FoldersGetParams holds what Folders.Get sends besides the ids in its path.
 type FoldersGetParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []FolderInclude `json:"-"`
 }
 
 // FoldersListPage is an answer of the API: its data, with what the API sends beside it.
@@ -1397,13 +1323,15 @@ func (d *FoldersListPage) UnmarshalJSON(b []byte) error {
 type FoldersListParams struct {
 	// In Go, Value(text) sends the text and Null[string]() sends the word null.
 	ParentID Nullable[string] `json:"-"`
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 }
 
 // FoldersMoveParams holds what Folders.Move sends besides the ids in its path.
 type FoldersMoveParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 	// The Folder to move this one into, which must be one of your Folders. Send null to move
 	// it to the top level of the library. The field is required, even when it is null.
@@ -1412,7 +1340,8 @@ type FoldersMoveParams struct {
 
 // FoldersUpdateParams holds what Folders.Update sends besides the ids in its path.
 type FoldersUpdateParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 	// The Folder's new name, at most 255 characters. It is stored in slug form, like a new
 	// Folder's name (`Customer stories` becomes `customer-stories`), and must not match another
@@ -1427,7 +1356,7 @@ type HLSLink struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *HLSLinkCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The Screening the link plays.
 	ScreeningID string `json:"screening_id"`
 	// The name you gave the link, or null if none was given.
@@ -1457,31 +1386,14 @@ func (v *HLSLink) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "screening_id", "url", "status", "plays", "created_at")
 }
 
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type HLSLinkCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type HLSLinkCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
+// Format prints the value with URL hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v HLSLink) Format(f fmt.State, verb rune) {
+	type plain HLSLink
+	p := plain(v)
+	p.URL = hidden(p.URL)
+	printHidden(f, verb, p)
 }
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *HLSLinkCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain HLSLinkCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// HLSLinkCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type HLSLinkCreatedByType string
-
-// The values of HLSLinkCreatedByType this version knows.
-const (
-	HLSLinkCreatedByTypeUser   HLSLinkCreatedByType = "user"
-	HLSLinkCreatedByTypeAPIKey HLSLinkCreatedByType = "api_key"
-)
 
 // HLSLinkStatus is one of a set of words the API uses.
 //
@@ -1502,7 +1414,7 @@ type ImportOperation struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *ImportOperationCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The kind of Operation. Always `import`.
 	Type string `json:"type"`
 	// Where the import is: `queued`, `running`, `succeeded` or `failed`.
@@ -1531,32 +1443,6 @@ func (v *ImportOperation) UnmarshalJSON(b []byte) error {
 	type plain ImportOperation
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "type", "status", "rollup", "video_ids", "failures")
 }
-
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type ImportOperationCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type ImportOperationCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ImportOperationCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain ImportOperationCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// ImportOperationCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type ImportOperationCreatedByType string
-
-// The values of ImportOperationCreatedByType this version knows.
-const (
-	ImportOperationCreatedByTypeUser   ImportOperationCreatedByType = "user"
-	ImportOperationCreatedByTypeAPIKey ImportOperationCreatedByType = "api_key"
-)
 
 // ImportOperationFailure is part of the Lakeview API.
 type ImportOperationFailure struct {
@@ -1717,6 +1603,15 @@ type LiveEventIngest struct {
 func (v *LiveEventIngest) UnmarshalJSON(b []byte) error {
 	type plain LiveEventIngest
 	return decodeObject(b, (*plain)(v), "server_url", "stream_key")
+}
+
+// Format prints the value with StreamKey hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v LiveEventIngest) Format(f fmt.State, verb rune) {
+	type plain LiveEventIngest
+	p := plain(v)
+	p.StreamKey = hidden(p.StreamKey)
+	printHidden(f, verb, p)
 }
 
 // LiveEventRegistration is a registration in the Lakeview API.
@@ -1951,6 +1846,15 @@ func (v *LiveHostPreviewGrant) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "grant", "exp", "pass_url")
 }
 
+// Format prints the value with Grant hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v LiveHostPreviewGrant) Format(f fmt.State, verb rune) {
+	type plain LiveHostPreviewGrant
+	p := plain(v)
+	p.Grant = hidden(p.Grant)
+	printHidden(f, verb, p)
+}
+
 // LivePlayback is a live-playback in the Lakeview API.
 type LivePlayback struct {
 	ID string `json:"-"`
@@ -2065,7 +1969,7 @@ type LiveStream struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *LiveStreamCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The stream's name, shown on its watch page.
 	Title string `json:"title"`
 	// The stream's custom field values, by field key. An empty object when it has none. The
@@ -2194,32 +2098,6 @@ func (v *LiveStreamBridge) UnmarshalJSON(b []byte) error {
 	return decodeObject(b, (*plain)(v), "status", "status_label", "platform", "in_english")
 }
 
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type LiveStreamCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type LiveStreamCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveStreamCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain LiveStreamCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// LiveStreamCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type LiveStreamCreatedByType string
-
-// The values of LiveStreamCreatedByType this version knows.
-const (
-	LiveStreamCreatedByTypeUser   LiveStreamCreatedByType = "user"
-	LiveStreamCreatedByTypeAPIKey LiveStreamCreatedByType = "api_key"
-)
-
 // LiveStreamCredential is a live-stream in the Lakeview API.
 type LiveStreamCredential struct {
 	ID string `json:"-"`
@@ -2227,7 +2105,7 @@ type LiveStreamCredential struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *LiveStreamCredentialCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The stream's name, shown on its watch page.
 	Title string `json:"title"`
 	// The stream's custom field values, by field key. An empty object when it has none. The
@@ -2359,32 +2237,6 @@ func (v *LiveStreamCredentialBridge) UnmarshalJSON(b []byte) error {
 	return decodeObject(b, (*plain)(v), "status", "status_label", "platform", "in_english")
 }
 
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type LiveStreamCredentialCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type LiveStreamCredentialCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveStreamCredentialCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain LiveStreamCredentialCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// LiveStreamCredentialCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type LiveStreamCredentialCreatedByType string
-
-// The values of LiveStreamCredentialCreatedByType this version knows.
-const (
-	LiveStreamCredentialCreatedByTypeUser   LiveStreamCredentialCreatedByType = "user"
-	LiveStreamCredentialCreatedByTypeAPIKey LiveStreamCredentialCreatedByType = "api_key"
-)
-
 // LiveStreamCredentialFeederKind is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -2410,6 +2262,15 @@ type LiveStreamCredentialIngest struct {
 func (v *LiveStreamCredentialIngest) UnmarshalJSON(b []byte) error {
 	type plain LiveStreamCredentialIngest
 	return decodeObject(b, (*plain)(v), "server_url", "stream_key")
+}
+
+// Format prints the value with StreamKey hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v LiveStreamCredentialIngest) Format(f fmt.State, verb rune) {
+	type plain LiveStreamCredentialIngest
+	p := plain(v)
+	p.StreamKey = hidden(p.StreamKey)
+	printHidden(f, verb, p)
 }
 
 // LiveStreamCredentialStatus is one of a set of words the API uses.
@@ -2493,6 +2354,15 @@ type LiveStreamsAddRestreamDestinationParams struct {
 	URL string `json:"url"`
 	// The platform's stream key. It is stored encrypted and never shown again.
 	StreamKey string `json:"stream_key"`
+}
+
+// Format prints the value with StreamKey hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v LiveStreamsAddRestreamDestinationParams) Format(f fmt.State, verb rune) {
+	type plain LiveStreamsAddRestreamDestinationParams
+	p := plain(v)
+	p.StreamKey = hidden(p.StreamKey)
+	printHidden(f, verb, p)
 }
 
 // LiveStreamsChangeRestreamDestinationParams holds what LiveStreams.ChangeRestreamDestination sends besides the ids in its path.
@@ -2646,6 +2516,31 @@ type LiveStreamsUpdateScheduledStartParams struct {
 	// recording your plan keeps. A stream that runs past it carries on.
 	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
 }
+
+// Who made a record: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID.
+type Maker struct {
+	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+	Type MakerType `json:"type"`
+	// The ID of that person or API Token.
+	ID string `json:"id"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *Maker) UnmarshalJSON(b []byte) error {
+	type plain Maker
+	return decodeObject(b, (*plain)(v), "type", "id")
+}
+
+// MakerType is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type MakerType string
+
+// The values of MakerType this version knows.
+const (
+	MakerTypeUser   MakerType = "user"
+	MakerTypeAPIKey MakerType = "api_key"
+)
 
 // What the bot captures from the meeting: `speaker` shows whoever is talking, and `gallery` shows everyone in a grid. You choose it when you create the stream. It can't change during the stream, because that would interrupt the feed.
 //
@@ -2892,13 +2787,15 @@ const (
 
 // OperationsCancelParams holds what Operations.Cancel sends besides the ids in its path.
 type OperationsCancelParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 }
 
 // OperationsGetParams holds what Operations.Get sends besides the ids in its path.
 type OperationsGetParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 }
 
@@ -2966,6 +2863,15 @@ func (v *Playback) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "playable", "captions", "audio_tracks", "token")
 }
 
+// Format prints the value with Token hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v Playback) Format(f fmt.State, verb rune) {
+	type plain Playback
+	p := plain(v)
+	p.Token = hidden(p.Token)
+	printHidden(f, verb, p)
+}
+
 // PlaybackAudioTrack is part of the Lakeview API.
 type PlaybackAudioTrack struct {
 	// The Audio Track's id.
@@ -3000,6 +2906,15 @@ type PlaybackCaption struct {
 func (v *PlaybackCaption) UnmarshalJSON(b []byte) error {
 	type plain PlaybackCaption
 	return decodeObject(b, (*plain)(v), "language", "label", "url")
+}
+
+// Format prints the value with URL hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v PlaybackCaption) Format(f fmt.State, verb rune) {
+	type plain PlaybackCaption
+	p := plain(v)
+	p.URL = hidden(p.URL)
+	printHidden(f, verb, p)
 }
 
 // ProcessingJob is a processing-job in the Lakeview API.
@@ -3061,7 +2976,7 @@ type PublicLink struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *PublicLinkCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The link anyone can watch the Video with, on the viewing address. It stays the same
 	// until the public link is turned off.
 	URL string `json:"url"`
@@ -3076,32 +2991,6 @@ func (v *PublicLink) UnmarshalJSON(b []byte) error {
 	type plain PublicLink
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "url", "created_at")
 }
-
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type PublicLinkCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type PublicLinkCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *PublicLinkCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain PublicLinkCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// PublicLinkCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type PublicLinkCreatedByType string
-
-// The values of PublicLinkCreatedByType this version knows.
-const (
-	PublicLinkCreatedByTypeUser   PublicLinkCreatedByType = "user"
-	PublicLinkCreatedByTypeAPIKey PublicLinkCreatedByType = "api_key"
-)
 
 // Rendition is a rendition in the Lakeview API.
 type Rendition struct {
@@ -3542,6 +3431,15 @@ func (v *StudioGuestLink) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "url")
 }
 
+// Format prints the value with URL hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v StudioGuestLink) Format(f fmt.State, verb rune) {
+	type plain StudioGuestLink
+	p := plain(v)
+	p.URL = hidden(p.URL)
+	printHidden(f, verb, p)
+}
+
 // Tag is a tag in the Lakeview API.
 type Tag struct {
 	ID string `json:"-"`
@@ -3549,7 +3447,7 @@ type Tag struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *TagCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The tag in its cleaned form: lowercase, with words joined by hyphens. Pass it to
 	// `filter[tags]` on the video list.
 	Name string `json:"name"`
@@ -3560,32 +3458,6 @@ func (v *Tag) UnmarshalJSON(b []byte) error {
 	type plain Tag
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "name")
 }
-
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type TagCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type TagCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *TagCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain TagCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// TagCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type TagCreatedByType string
-
-// The values of TagCreatedByType this version knows.
-const (
-	TagCreatedByTypeUser   TagCreatedByType = "user"
-	TagCreatedByTypeAPIKey TagCreatedByType = "api_key"
-)
 
 // TeamAddEmbedOriginParams holds what Team.AddEmbedOrigin sends besides the ids in its path.
 type TeamAddEmbedOriginParams struct {
@@ -3838,6 +3710,17 @@ func (v *TestAccount) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "token", "expires_at", "claim_url", "mcp_url", "claude_mcp_add")
 }
 
+// Format prints the value with Token, ClaimURL, ClaudeMCPAdd hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v TestAccount) Format(f fmt.State, verb rune) {
+	type plain TestAccount
+	p := plain(v)
+	p.Token = hidden(p.Token)
+	p.ClaimURL = hidden(p.ClaimURL)
+	p.ClaudeMCPAdd = hidden(p.ClaudeMCPAdd)
+	printHidden(f, verb, p)
+}
+
 // Transcript is a transcript in the Lakeview API.
 type Transcript struct {
 	ID string `json:"-"`
@@ -3920,6 +3803,20 @@ func (v *TranscriptSegment) UnmarshalJSON(b []byte) error {
 	return decodeObject(b, (*plain)(v), "id", "start", "end", "text")
 }
 
+// UploadInclude is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type UploadInclude string
+
+// The values of UploadInclude this version knows.
+const (
+	UploadIncludeRenditions          UploadInclude = "renditions"
+	UploadIncludeAssets              UploadInclude = "assets"
+	UploadIncludeAudioTracks         UploadInclude = "audio_tracks"
+	UploadIncludeLatestProcessingJob UploadInclude = "latest_processing_job"
+	UploadIncludeFolder              UploadInclude = "folder"
+)
+
 // UploadSession is a upload-session in the Lakeview API.
 type UploadSession struct {
 	ID string `json:"-"`
@@ -3927,7 +3824,7 @@ type UploadSession struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *UploadSessionCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The name of the file being uploaded, as you gave it.
 	FileName string `json:"file_name"`
 	// The media type of the file being uploaded.
@@ -3982,32 +3879,6 @@ func (v *UploadSessionCompletedPart) UnmarshalJSON(b []byte) error {
 	type plain UploadSessionCompletedPart
 	return decodeObject(b, (*plain)(v), "part_number", "etag")
 }
-
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type UploadSessionCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type UploadSessionCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *UploadSessionCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain UploadSessionCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// UploadSessionCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type UploadSessionCreatedByType string
-
-// The values of UploadSessionCreatedByType this version knows.
-const (
-	UploadSessionCreatedByTypeUser   UploadSessionCreatedByType = "user"
-	UploadSessionCreatedByTypeAPIKey UploadSessionCreatedByType = "api_key"
-)
 
 // UploadSessionPresignedURL is part of the Lakeview API.
 type UploadSessionPresignedURL struct {
@@ -4075,8 +3946,9 @@ type UploadsCreateSessionParams struct {
 
 // UploadsFinalizeParams holds what Uploads.Finalize sends besides the ids in its path.
 type UploadsFinalizeParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []UploadInclude `json:"-"`
 	// Every part you uploaded, at least one: its `part_number`, counting from 1, and the
 	// `etag` the storage returned when the part was uploaded.
 	Parts []UploadsFinalizeParamsPart `json:"parts"`
@@ -4203,7 +4075,7 @@ type Video struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *VideoCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The Video's title.
 	Title string `json:"title"`
 	// A longer description of the Video, or null if none was given.
@@ -4289,32 +4161,6 @@ func (v *Video) UnmarshalJSON(b []byte) error {
 	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "team_id", "title", "tags", "custom_fields", "not_matching_fields", "status", "origin", "created_at", "updated_at")
 }
 
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type VideoCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type VideoCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain VideoCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// VideoCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type VideoCreatedByType string
-
-// The values of VideoCreatedByType this version knows.
-const (
-	VideoCreatedByTypeUser   VideoCreatedByType = "user"
-	VideoCreatedByTypeAPIKey VideoCreatedByType = "api_key"
-)
-
 // VideoDocument is an answer of the API: its data, with what the API sends beside it.
 type VideoDocument struct {
 	Video
@@ -4326,6 +4172,20 @@ type VideoDocument struct {
 func (d *VideoDocument) UnmarshalJSON(b []byte) error {
 	return (&document{data: &d.Video, included: &d.Included}).UnmarshalJSON(b)
 }
+
+// VideoInclude is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type VideoInclude string
+
+// The values of VideoInclude this version knows.
+const (
+	VideoIncludeRenditions          VideoInclude = "renditions"
+	VideoIncludeAssets              VideoInclude = "assets"
+	VideoIncludeAudioTracks         VideoInclude = "audio_tracks"
+	VideoIncludeLatestProcessingJob VideoInclude = "latest_processing_job"
+	VideoIncludeFolder              VideoInclude = "folder"
+)
 
 // What you can do with this Video now.
 type VideoMeta struct {
@@ -4592,8 +4452,9 @@ func (v *VideoTotalsWhole) UnmarshalJSON(b []byte) error {
 
 // VideosArchiveParams holds what Videos.Archive sends besides the ids in its path.
 type VideosArchiveParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []VideoInclude `json:"-"`
 }
 
 // VideosCorrectTranscriptParams holds what Videos.CorrectTranscript sends besides the ids in its path.
@@ -4622,8 +4483,9 @@ type VideosCorrectTranscriptParamsSegment struct {
 
 // VideosCreateParams holds what Videos.Create sends besides the ids in its path.
 type VideosCreateParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []VideoInclude `json:"-"`
 	// The Video's title, at most 255 characters.
 	Title string `json:"title"`
 	// A longer description of the Video in Markdown, at most 5000 characters, or null for
@@ -4675,8 +4537,9 @@ type VideosExportTranscriptParams struct {
 
 // VideosGetParams holds what Videos.Get sends besides the ids in its path.
 type VideosGetParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []VideoInclude `json:"-"`
 }
 
 // VideosListPage is an answer of the API: its data, with what the API sends beside it.
@@ -4703,10 +4566,12 @@ type VideosListParams struct {
 	// Comma-separated tags. Lists only the Videos that have every one of them. Each tag
 	// is cleaned the same way as when it is saved, so `Product Demo` finds `product-demo`.
 	// Up to 20 tags, each at most 50 characters.
-	Tags *string `json:"-"`
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Tags []string `json:"-"`
 	// Comma-separated custom field keys. Lists only the Videos that have no value set
 	// for any of them.
-	CustomFieldsMissing *string `json:"-"`
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	CustomFieldsMissing []string `json:"-"`
 	// Pass `true` to list only the Videos with custom fields that do not match their
 	// field schema, the ones named in a Video's `not_matching_fields`.
 	// In Go, set it to true; false leaves it out.
@@ -4720,17 +4585,20 @@ type VideosListParams struct {
 	// Comma-separated ways a Video arrived: `uploaded`, `imported` or `live`. Lists only
 	// the Videos that arrived one of these ways, so `uploaded,imported` lists every
 	// Video that is not a live recording.
-	Origin *string `json:"-"`
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Origin []VideoOrigin `json:"-"`
 	// Put a custom field key in place of `<key>`. Lists only the Videos whose field equals the value, or has it among its values for a field that takes several. Send it for several keys, or as `filter[custom_fields.<key>][]` more than once for one key, and a Video must match them all.
 	CustomFields map[string]string `json:"-"`
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []VideoInclude `json:"-"`
 }
 
 // VideosMoveToFolderParams holds what Videos.MoveToFolder sends besides the ids in its path.
 type VideosMoveToFolderParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []VideoInclude `json:"-"`
 	// The Folder to file the Video in, which must be one of your Folders. Send null to move
 	// it to the top level of the library. The field is required, even when it is null.
 	FolderID *string `json:"folder_id"`
@@ -4778,7 +4646,8 @@ type VideosReplaceChaptersParamsChapter struct {
 
 // VideosReplaceSourceParams holds what Videos.ReplaceSource sends besides the ids in its path.
 type VideosReplaceSourceParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 	// The Upload Session that holds the new file, which must be one of yours. Upload every
 	// part to it, then send it here instead of finalizing it.
@@ -4901,7 +4770,8 @@ type VideosReplaceSourceParamsSourceMetadataProbeMetadataVideoColor struct {
 
 // VideosReprocessParams holds what Videos.Reprocess sends besides the ids in its path.
 type VideosReprocessParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 }
 
@@ -4933,8 +4803,9 @@ func (p VideosRequestCaptionTranslationsParams) MarshalJSON() ([]byte, error) {
 
 // VideosRetranscribeParams holds what Videos.Retranscribe sends besides the ids in its path.
 type VideosRetranscribeParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []VideoInclude `json:"-"`
 	// The spoken language, as a tag such as `sq`. Leave it out to let the provider detect it.
 	Language Nullable[VideosRetranscribeParamsLanguage] `json:"language,omitzero"`
 }
@@ -5007,20 +4878,23 @@ const (
 
 // VideosRetryFailedParams holds what Videos.RetryFailed sends besides the ids in its path.
 type VideosRetryFailedParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
 	Include []string `json:"-"`
 }
 
 // VideosTranscribeAnywayParams holds what Videos.TranscribeAnyway sends besides the ids in its path.
 type VideosTranscribeAnywayParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []VideoInclude `json:"-"`
 }
 
 // VideosUpdateParams holds what Videos.Update sends besides the ids in its path.
 type VideosUpdateParams struct {
-	// Include names the relationships whose records are sent along, in the answer's Included.
-	Include []string `json:"-"`
+	// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+	// In Go, a list; it is sent as one value with commas between the words, and an empty list is left out.
+	Include []VideoInclude `json:"-"`
 	// The Video's title, at most 255 characters.
 	Title string `json:"title"`
 	// A longer description of the Video in Markdown, at most 5000 characters. Send null to
@@ -5079,7 +4953,7 @@ type WatchLink struct {
 	TeamID string `json:"team_id"`
 	// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
 	// with its ID. Null once that person or token has been deleted.
-	CreatedBy *WatchLinkCreatedBy `json:"created_by"`
+	CreatedBy *Maker `json:"created_by"`
 	// The name you gave the Watch Link, to tell your links apart, or null if none was
 	// given.
 	Label *string `json:"label"`
@@ -5102,32 +4976,6 @@ func (v *WatchLink) UnmarshalJSON(b []byte) error {
 	type plain WatchLink
 	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "status", "created_at")
 }
-
-// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-// with its ID. Null once that person or token has been deleted.
-type WatchLinkCreatedBy struct {
-	// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-	Type WatchLinkCreatedByType `json:"type"`
-	// The ID of that person or API Token.
-	ID string `json:"id"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *WatchLinkCreatedBy) UnmarshalJSON(b []byte) error {
-	type plain WatchLinkCreatedBy
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
-// WatchLinkCreatedByType is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type WatchLinkCreatedByType string
-
-// The values of WatchLinkCreatedByType this version knows.
-const (
-	WatchLinkCreatedByTypeUser   WatchLinkCreatedByType = "user"
-	WatchLinkCreatedByTypeAPIKey WatchLinkCreatedByType = "api_key"
-)
 
 // The client sends one of these presets and the server works out `expires_at`. A client can't send its own date, so a Grant never lasts longer than an offered option. A `Never` link lasts until it is revoked.
 //
@@ -5280,7 +5128,7 @@ type WebhookEndpointsCreateParams struct {
 	// `processing.completed`, a family wildcard such as `livestream.*`, or `*` for every
 	// lifecycle event. `*` leaves out `operation.succeeded` and `operation.failed`: add
 	// `operation.*` or name the one you want.
-	Subscriptions []WebhookEndpointsCreateParamsSubscription `json:"subscriptions"`
+	Subscriptions []WebhookSubscription `json:"subscriptions"`
 	// `active` to send events here, `disabled` to stop. Defaults to `active`.
 	Status *WebhookEndpointStatus `json:"status,omitzero"`
 }
@@ -5289,65 +5137,10 @@ type WebhookEndpointsCreateParams struct {
 func (p WebhookEndpointsCreateParams) MarshalJSON() ([]byte, error) {
 	type plain WebhookEndpointsCreateParams
 	if p.Subscriptions == nil {
-		p.Subscriptions = []WebhookEndpointsCreateParamsSubscription{}
+		p.Subscriptions = []WebhookSubscription{}
 	}
 	return json.Marshal(plain(p))
 }
-
-// WebhookEndpointsCreateParamsSubscription is one of a set of words the API uses.
-//
-// The API can add a value: one this version does not list is read as it is.
-type WebhookEndpointsCreateParamsSubscription string
-
-// The values of WebhookEndpointsCreateParamsSubscription this version knows.
-const (
-	WebhookEndpointsCreateParamsSubscriptionVideo                           WebhookEndpointsCreateParamsSubscription = "video.*"
-	WebhookEndpointsCreateParamsSubscriptionUpload                          WebhookEndpointsCreateParamsSubscription = "upload.*"
-	WebhookEndpointsCreateParamsSubscriptionProcessing                      WebhookEndpointsCreateParamsSubscription = "processing.*"
-	WebhookEndpointsCreateParamsSubscriptionLivestream                      WebhookEndpointsCreateParamsSubscription = "livestream.*"
-	WebhookEndpointsCreateParamsSubscriptionScreening                       WebhookEndpointsCreateParamsSubscription = "screening.*"
-	WebhookEndpointsCreateParamsSubscriptionLiveEvent                       WebhookEndpointsCreateParamsSubscription = "live_event.*"
-	WebhookEndpointsCreateParamsSubscriptionRegistration                    WebhookEndpointsCreateParamsSubscription = "registration.*"
-	WebhookEndpointsCreateParamsSubscriptionVideoCreated                    WebhookEndpointsCreateParamsSubscription = "video.created"
-	WebhookEndpointsCreateParamsSubscriptionVideoUpdated                    WebhookEndpointsCreateParamsSubscription = "video.updated"
-	WebhookEndpointsCreateParamsSubscriptionVideoDeleted                    WebhookEndpointsCreateParamsSubscription = "video.deleted"
-	WebhookEndpointsCreateParamsSubscriptionVideoArchived                   WebhookEndpointsCreateParamsSubscription = "video.archived"
-	WebhookEndpointsCreateParamsSubscriptionVideoSourceReplaced             WebhookEndpointsCreateParamsSubscription = "video.source.replaced"
-	WebhookEndpointsCreateParamsSubscriptionUploadCompleted                 WebhookEndpointsCreateParamsSubscription = "upload.completed"
-	WebhookEndpointsCreateParamsSubscriptionUploadFailed                    WebhookEndpointsCreateParamsSubscription = "upload.failed"
-	WebhookEndpointsCreateParamsSubscriptionProcessingCompleted             WebhookEndpointsCreateParamsSubscription = "processing.completed"
-	WebhookEndpointsCreateParamsSubscriptionProcessingPartial               WebhookEndpointsCreateParamsSubscription = "processing.partial"
-	WebhookEndpointsCreateParamsSubscriptionProcessingFailed                WebhookEndpointsCreateParamsSubscription = "processing.failed"
-	WebhookEndpointsCreateParamsSubscriptionProcessingStageCompleted        WebhookEndpointsCreateParamsSubscription = "processing.stage.completed"
-	WebhookEndpointsCreateParamsSubscriptionProcessingStageFailed           WebhookEndpointsCreateParamsSubscription = "processing.stage.failed"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamCreated               WebhookEndpointsCreateParamsSubscription = "livestream.created"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamFeedConnected         WebhookEndpointsCreateParamsSubscription = "livestream.feed_connected"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamWentLive              WebhookEndpointsCreateParamsSubscription = "livestream.went_live"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamFeedDisconnected      WebhookEndpointsCreateParamsSubscription = "livestream.feed_disconnected"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamFeedReconnected       WebhookEndpointsCreateParamsSubscription = "livestream.feed_reconnected"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamEnded                 WebhookEndpointsCreateParamsSubscription = "livestream.ended"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamCancelled             WebhookEndpointsCreateParamsSubscription = "livestream.cancelled"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamArchived              WebhookEndpointsCreateParamsSubscription = "livestream.archived"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamArchiveFailed         WebhookEndpointsCreateParamsSubscription = "livestream.archive_failed"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamBridgeInCall          WebhookEndpointsCreateParamsSubscription = "livestream.bridge.in_call"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamBridgeAdmissionDenied WebhookEndpointsCreateParamsSubscription = "livestream.bridge.admission_denied"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamBridgeRemovedFromCall WebhookEndpointsCreateParamsSubscription = "livestream.bridge.removed_from_call"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamBridgeNoMedia         WebhookEndpointsCreateParamsSubscription = "livestream.bridge.no_media"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamSchedulingFailed      WebhookEndpointsCreateParamsSubscription = "livestream.scheduling_failed"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamRestreamFailed        WebhookEndpointsCreateParamsSubscription = "livestream.restream_failed"
-	WebhookEndpointsCreateParamsSubscriptionLivestreamRestreamRecovered     WebhookEndpointsCreateParamsSubscription = "livestream.restream_recovered"
-	WebhookEndpointsCreateParamsSubscriptionScreeningStarted                WebhookEndpointsCreateParamsSubscription = "screening.started"
-	WebhookEndpointsCreateParamsSubscriptionScreeningEnded                  WebhookEndpointsCreateParamsSubscription = "screening.ended"
-	WebhookEndpointsCreateParamsSubscriptionLiveEventScheduled              WebhookEndpointsCreateParamsSubscription = "live_event.scheduled"
-	WebhookEndpointsCreateParamsSubscriptionLiveEventStarted                WebhookEndpointsCreateParamsSubscription = "live_event.started"
-	WebhookEndpointsCreateParamsSubscriptionLiveEventEnded                  WebhookEndpointsCreateParamsSubscription = "live_event.ended"
-	WebhookEndpointsCreateParamsSubscriptionLiveEventCancelled              WebhookEndpointsCreateParamsSubscription = "live_event.cancelled"
-	WebhookEndpointsCreateParamsSubscriptionLiveEventReplayReady            WebhookEndpointsCreateParamsSubscription = "live_event.replay_ready"
-	WebhookEndpointsCreateParamsSubscriptionRegistrationCreated             WebhookEndpointsCreateParamsSubscription = "registration.created"
-	WebhookEndpointsCreateParamsSubscriptionOperation                       WebhookEndpointsCreateParamsSubscription = "operation.*"
-	WebhookEndpointsCreateParamsSubscriptionOperationSucceeded              WebhookEndpointsCreateParamsSubscription = "operation.succeeded"
-	WebhookEndpointsCreateParamsSubscriptionOperationFailed                 WebhookEndpointsCreateParamsSubscription = "operation.failed"
-)
 
 // WebhookEndpointsDeadLettersPage is an answer of the API: its data, with what the API sends beside it.
 type WebhookEndpointsDeadLettersPage struct {
@@ -5380,7 +5173,7 @@ type WebhookEndpointsUpdateParams struct {
 	// `processing.completed`, a family wildcard such as `livestream.*`, or `*` for every
 	// lifecycle event. `*` leaves out `operation.succeeded` and `operation.failed`: add
 	// `operation.*` or name the one you want.
-	Subscriptions []WebhookEndpointsUpdateParamsSubscription `json:"subscriptions"`
+	Subscriptions []WebhookSubscription `json:"subscriptions"`
 	// `active` to send events here, `disabled` to stop. Defaults to `active`.
 	Status *WebhookEndpointStatus `json:"status,omitzero"`
 }
@@ -5389,62 +5182,62 @@ type WebhookEndpointsUpdateParams struct {
 func (p WebhookEndpointsUpdateParams) MarshalJSON() ([]byte, error) {
 	type plain WebhookEndpointsUpdateParams
 	if p.Subscriptions == nil {
-		p.Subscriptions = []WebhookEndpointsUpdateParamsSubscription{}
+		p.Subscriptions = []WebhookSubscription{}
 	}
 	return json.Marshal(plain(p))
 }
 
-// WebhookEndpointsUpdateParamsSubscription is one of a set of words the API uses.
+// What a webhook endpoint subscribes to: one event by name, a family wildcard such as `livestream.*`, or `*` for every lifecycle event.
 //
 // The API can add a value: one this version does not list is read as it is.
-type WebhookEndpointsUpdateParamsSubscription string
+type WebhookSubscription string
 
-// The values of WebhookEndpointsUpdateParamsSubscription this version knows.
+// The values of WebhookSubscription this version knows.
 const (
-	WebhookEndpointsUpdateParamsSubscriptionVideo                           WebhookEndpointsUpdateParamsSubscription = "video.*"
-	WebhookEndpointsUpdateParamsSubscriptionUpload                          WebhookEndpointsUpdateParamsSubscription = "upload.*"
-	WebhookEndpointsUpdateParamsSubscriptionProcessing                      WebhookEndpointsUpdateParamsSubscription = "processing.*"
-	WebhookEndpointsUpdateParamsSubscriptionLivestream                      WebhookEndpointsUpdateParamsSubscription = "livestream.*"
-	WebhookEndpointsUpdateParamsSubscriptionScreening                       WebhookEndpointsUpdateParamsSubscription = "screening.*"
-	WebhookEndpointsUpdateParamsSubscriptionLiveEvent                       WebhookEndpointsUpdateParamsSubscription = "live_event.*"
-	WebhookEndpointsUpdateParamsSubscriptionRegistration                    WebhookEndpointsUpdateParamsSubscription = "registration.*"
-	WebhookEndpointsUpdateParamsSubscriptionVideoCreated                    WebhookEndpointsUpdateParamsSubscription = "video.created"
-	WebhookEndpointsUpdateParamsSubscriptionVideoUpdated                    WebhookEndpointsUpdateParamsSubscription = "video.updated"
-	WebhookEndpointsUpdateParamsSubscriptionVideoDeleted                    WebhookEndpointsUpdateParamsSubscription = "video.deleted"
-	WebhookEndpointsUpdateParamsSubscriptionVideoArchived                   WebhookEndpointsUpdateParamsSubscription = "video.archived"
-	WebhookEndpointsUpdateParamsSubscriptionVideoSourceReplaced             WebhookEndpointsUpdateParamsSubscription = "video.source.replaced"
-	WebhookEndpointsUpdateParamsSubscriptionUploadCompleted                 WebhookEndpointsUpdateParamsSubscription = "upload.completed"
-	WebhookEndpointsUpdateParamsSubscriptionUploadFailed                    WebhookEndpointsUpdateParamsSubscription = "upload.failed"
-	WebhookEndpointsUpdateParamsSubscriptionProcessingCompleted             WebhookEndpointsUpdateParamsSubscription = "processing.completed"
-	WebhookEndpointsUpdateParamsSubscriptionProcessingPartial               WebhookEndpointsUpdateParamsSubscription = "processing.partial"
-	WebhookEndpointsUpdateParamsSubscriptionProcessingFailed                WebhookEndpointsUpdateParamsSubscription = "processing.failed"
-	WebhookEndpointsUpdateParamsSubscriptionProcessingStageCompleted        WebhookEndpointsUpdateParamsSubscription = "processing.stage.completed"
-	WebhookEndpointsUpdateParamsSubscriptionProcessingStageFailed           WebhookEndpointsUpdateParamsSubscription = "processing.stage.failed"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamCreated               WebhookEndpointsUpdateParamsSubscription = "livestream.created"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamFeedConnected         WebhookEndpointsUpdateParamsSubscription = "livestream.feed_connected"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamWentLive              WebhookEndpointsUpdateParamsSubscription = "livestream.went_live"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamFeedDisconnected      WebhookEndpointsUpdateParamsSubscription = "livestream.feed_disconnected"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamFeedReconnected       WebhookEndpointsUpdateParamsSubscription = "livestream.feed_reconnected"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamEnded                 WebhookEndpointsUpdateParamsSubscription = "livestream.ended"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamCancelled             WebhookEndpointsUpdateParamsSubscription = "livestream.cancelled"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamArchived              WebhookEndpointsUpdateParamsSubscription = "livestream.archived"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamArchiveFailed         WebhookEndpointsUpdateParamsSubscription = "livestream.archive_failed"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamBridgeInCall          WebhookEndpointsUpdateParamsSubscription = "livestream.bridge.in_call"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamBridgeAdmissionDenied WebhookEndpointsUpdateParamsSubscription = "livestream.bridge.admission_denied"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamBridgeRemovedFromCall WebhookEndpointsUpdateParamsSubscription = "livestream.bridge.removed_from_call"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamBridgeNoMedia         WebhookEndpointsUpdateParamsSubscription = "livestream.bridge.no_media"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamSchedulingFailed      WebhookEndpointsUpdateParamsSubscription = "livestream.scheduling_failed"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamRestreamFailed        WebhookEndpointsUpdateParamsSubscription = "livestream.restream_failed"
-	WebhookEndpointsUpdateParamsSubscriptionLivestreamRestreamRecovered     WebhookEndpointsUpdateParamsSubscription = "livestream.restream_recovered"
-	WebhookEndpointsUpdateParamsSubscriptionScreeningStarted                WebhookEndpointsUpdateParamsSubscription = "screening.started"
-	WebhookEndpointsUpdateParamsSubscriptionScreeningEnded                  WebhookEndpointsUpdateParamsSubscription = "screening.ended"
-	WebhookEndpointsUpdateParamsSubscriptionLiveEventScheduled              WebhookEndpointsUpdateParamsSubscription = "live_event.scheduled"
-	WebhookEndpointsUpdateParamsSubscriptionLiveEventStarted                WebhookEndpointsUpdateParamsSubscription = "live_event.started"
-	WebhookEndpointsUpdateParamsSubscriptionLiveEventEnded                  WebhookEndpointsUpdateParamsSubscription = "live_event.ended"
-	WebhookEndpointsUpdateParamsSubscriptionLiveEventCancelled              WebhookEndpointsUpdateParamsSubscription = "live_event.cancelled"
-	WebhookEndpointsUpdateParamsSubscriptionLiveEventReplayReady            WebhookEndpointsUpdateParamsSubscription = "live_event.replay_ready"
-	WebhookEndpointsUpdateParamsSubscriptionRegistrationCreated             WebhookEndpointsUpdateParamsSubscription = "registration.created"
-	WebhookEndpointsUpdateParamsSubscriptionOperation                       WebhookEndpointsUpdateParamsSubscription = "operation.*"
-	WebhookEndpointsUpdateParamsSubscriptionOperationSucceeded              WebhookEndpointsUpdateParamsSubscription = "operation.succeeded"
-	WebhookEndpointsUpdateParamsSubscriptionOperationFailed                 WebhookEndpointsUpdateParamsSubscription = "operation.failed"
+	WebhookSubscriptionVideo                           WebhookSubscription = "video.*"
+	WebhookSubscriptionUpload                          WebhookSubscription = "upload.*"
+	WebhookSubscriptionProcessing                      WebhookSubscription = "processing.*"
+	WebhookSubscriptionLivestream                      WebhookSubscription = "livestream.*"
+	WebhookSubscriptionScreening                       WebhookSubscription = "screening.*"
+	WebhookSubscriptionLiveEvent                       WebhookSubscription = "live_event.*"
+	WebhookSubscriptionRegistration                    WebhookSubscription = "registration.*"
+	WebhookSubscriptionVideoCreated                    WebhookSubscription = "video.created"
+	WebhookSubscriptionVideoUpdated                    WebhookSubscription = "video.updated"
+	WebhookSubscriptionVideoDeleted                    WebhookSubscription = "video.deleted"
+	WebhookSubscriptionVideoArchived                   WebhookSubscription = "video.archived"
+	WebhookSubscriptionVideoSourceReplaced             WebhookSubscription = "video.source.replaced"
+	WebhookSubscriptionUploadCompleted                 WebhookSubscription = "upload.completed"
+	WebhookSubscriptionUploadFailed                    WebhookSubscription = "upload.failed"
+	WebhookSubscriptionProcessingCompleted             WebhookSubscription = "processing.completed"
+	WebhookSubscriptionProcessingPartial               WebhookSubscription = "processing.partial"
+	WebhookSubscriptionProcessingFailed                WebhookSubscription = "processing.failed"
+	WebhookSubscriptionProcessingStageCompleted        WebhookSubscription = "processing.stage.completed"
+	WebhookSubscriptionProcessingStageFailed           WebhookSubscription = "processing.stage.failed"
+	WebhookSubscriptionLivestreamCreated               WebhookSubscription = "livestream.created"
+	WebhookSubscriptionLivestreamFeedConnected         WebhookSubscription = "livestream.feed_connected"
+	WebhookSubscriptionLivestreamWentLive              WebhookSubscription = "livestream.went_live"
+	WebhookSubscriptionLivestreamFeedDisconnected      WebhookSubscription = "livestream.feed_disconnected"
+	WebhookSubscriptionLivestreamFeedReconnected       WebhookSubscription = "livestream.feed_reconnected"
+	WebhookSubscriptionLivestreamEnded                 WebhookSubscription = "livestream.ended"
+	WebhookSubscriptionLivestreamCancelled             WebhookSubscription = "livestream.cancelled"
+	WebhookSubscriptionLivestreamArchived              WebhookSubscription = "livestream.archived"
+	WebhookSubscriptionLivestreamArchiveFailed         WebhookSubscription = "livestream.archive_failed"
+	WebhookSubscriptionLivestreamBridgeInCall          WebhookSubscription = "livestream.bridge.in_call"
+	WebhookSubscriptionLivestreamBridgeAdmissionDenied WebhookSubscription = "livestream.bridge.admission_denied"
+	WebhookSubscriptionLivestreamBridgeRemovedFromCall WebhookSubscription = "livestream.bridge.removed_from_call"
+	WebhookSubscriptionLivestreamBridgeNoMedia         WebhookSubscription = "livestream.bridge.no_media"
+	WebhookSubscriptionLivestreamSchedulingFailed      WebhookSubscription = "livestream.scheduling_failed"
+	WebhookSubscriptionLivestreamRestreamFailed        WebhookSubscription = "livestream.restream_failed"
+	WebhookSubscriptionLivestreamRestreamRecovered     WebhookSubscription = "livestream.restream_recovered"
+	WebhookSubscriptionScreeningStarted                WebhookSubscription = "screening.started"
+	WebhookSubscriptionScreeningEnded                  WebhookSubscription = "screening.ended"
+	WebhookSubscriptionLiveEventScheduled              WebhookSubscription = "live_event.scheduled"
+	WebhookSubscriptionLiveEventStarted                WebhookSubscription = "live_event.started"
+	WebhookSubscriptionLiveEventEnded                  WebhookSubscription = "live_event.ended"
+	WebhookSubscriptionLiveEventCancelled              WebhookSubscription = "live_event.cancelled"
+	WebhookSubscriptionLiveEventReplayReady            WebhookSubscription = "live_event.replay_ready"
+	WebhookSubscriptionRegistrationCreated             WebhookSubscription = "registration.created"
+	WebhookSubscriptionOperation                       WebhookSubscription = "operation.*"
+	WebhookSubscriptionOperationSucceeded              WebhookSubscription = "operation.succeeded"
+	WebhookSubscriptionOperationFailed                 WebhookSubscription = "operation.failed"
 )

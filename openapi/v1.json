@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Lakeview",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "description": "The Lakeview API is a JSON:API service. Every response uses the `application/vnd.api+json`\ncontent type and the standard resource object shape (`type`, `id`, `attributes`,\n`relationships`), with top-level `links` and `meta` where relevant. Errors share one shape,\ndocumented under each operation.\n\nUsing Claude, ChatGPT or a coding agent? [Connect it to the MCP server](/docs/mcp).\n\n## Authentication\n\nEvery call carries an API token in the `Authorization: Bearer <token>` header. A team\nowner or admin creates tokens in the dashboard under Settings, API tokens. API tokens\ncannot create other tokens through the API.\n\nA token gets its abilities from a preset (`read-only`, `full` or `mcp`) or from a list of\n`resource:verb` abilities. The token value is returned once when it is created. Store it\nthen, because it can't be read again. A call that needs an ability the token lacks returns a\n403 `missing_ability` error.\n\n## Verifying webhook signatures\n\nEvery webhook request Lakeview sends carries a `Signature` header. Its value is the\nHMAC-SHA256 of the raw request body, keyed with the endpoint's signing secret, written as\nlowercase hex. Each webhook endpoint has its own secret. It is returned once, in\n`data.attributes.signing_secret`, when you create the endpoint or rotate its secret with\n`POST /v1/webhook-endpoints/{webhookEndpoint}/secret`.\n\nTo check a request, compute the HMAC over the body exactly as received, before parsing the\nJSON, and compare it with the header using a constant-time comparison. Reject the request\nif they differ. In PHP:\n\n```php\n$expected = hash_hmac('sha256', $rawBody, $signingSecret);\n\nif (! hash_equals($expected, (string) $request->header('Signature'))) {\n    abort(401);\n}\n```\n\nRotating a secret replaces the old one at once, with no overlap, so update your receiver\nwhen you rotate.\n\n## Sparse fieldsets and includes\n\nEvery resource response supports two JSON:API query conventions, so you can ask for exactly\nthe data you need in a single request. They apply uniformly to every endpoint that returns a\nresource, so they are described here once rather than repeated on each operation.\n\n### Sparse fieldsets\n\n`fields[<type>]` limits the attributes returned for a given resource type to a comma separated\nlist. For example, `fields[videos]=title,status` returns only `title` and `status` on `videos`\nresources. The resource schemas mark as required every attribute a resource carries when\nyou send no `fields`; `fields[<type>]` leaves out the other attributes of that type only.\n\n### Compound includes\n\n`include` returns related resources in the same document. A comma separated list includes\nseveral relationships, for example `include=renditions,assets` on a video or\n`include=subject` on an operation. Each endpoint accepts only its own resource's\nrelationships, not nested paths such as `folder.videos`, and answers any other include\nwith a 422 `validation_failed` error on `include`."
     },
     "servers": [
@@ -345,6 +345,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -622,6 +625,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -925,6 +931,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -1087,6 +1096,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -1224,6 +1236,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -1492,6 +1507,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -1703,6 +1721,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -1867,6 +1888,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -2028,6 +2052,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -2312,6 +2339,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -2724,9 +2754,18 @@
                     {
                         "name": "tiers",
                         "in": "query",
+                        "style": "form",
                         "schema": {
-                            "type": "string"
-                        }
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets"
+                                ]
+                            }
+                        },
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -2873,6 +2912,9 @@
                     "Exports"
                 ],
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
                     {
                         "$ref": "#/components/parameters/TraceId"
                     }
@@ -3448,6 +3490,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -3612,6 +3657,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -3757,6 +3805,25 @@
                             "type": "integer",
                             "minimum": 1
                         }
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "parent"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "parent"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -4033,6 +4100,28 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "parent"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "parent"
+                        ],
+                        "explode": false
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -4270,6 +4359,27 @@
                         }
                     },
                     {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "parent",
+                                    "subfolders",
+                                    "videos"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "parent"
+                        ],
+                        "explode": false
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -4430,6 +4540,28 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "parent"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "parent"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -4619,6 +4751,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -4756,6 +4891,28 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "parent"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "parent"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -4937,6 +5094,9 @@
                     "Imports"
                 ],
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
                     {
                         "$ref": "#/components/parameters/TraceId"
                     }
@@ -5253,6 +5413,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -5661,6 +5824,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -6027,6 +6193,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -6442,6 +6611,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -6771,6 +6943,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -6946,6 +7121,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -7126,6 +7304,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -7294,6 +7475,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -7458,6 +7642,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -8315,6 +8502,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -8654,6 +8844,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -8863,6 +9056,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -9032,6 +9228,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -9199,6 +9398,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -9558,6 +9760,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -9726,6 +9931,25 @@
                         }
                     },
                     {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "subject"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "subject"
+                        ],
+                        "explode": false
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -9868,6 +10092,28 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "subject"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "subject"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -10167,6 +10413,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -10317,6 +10566,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -10894,6 +11146,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -11082,6 +11337,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -11267,6 +11525,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -11419,6 +11680,32 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -11667,6 +11954,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -11961,6 +12251,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -12536,6 +12829,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -12852,6 +13148,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -13163,6 +13462,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -13323,6 +13625,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -13843,6 +14148,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -14003,6 +14311,9 @@
                             "type": "string",
                             "maxLength": 255
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -14277,6 +14588,9 @@
                     "Teams"
                 ],
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
                     {
                         "$ref": "#/components/parameters/TraceId"
                     }
@@ -14599,6 +14913,32 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -15127,6 +15467,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -15289,6 +15632,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -15893,6 +16239,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -16118,6 +16467,32 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -16305,6 +16680,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -16883,20 +17261,39 @@
                         "name": "filter[tags]",
                         "in": "query",
                         "description": "Comma-separated tags. Lists only the Videos that have every one of them. Each tag\nis cleaned the same way as when it is saved, so `Product Demo` finds `product-demo`.\nUp to 20 tags, each at most 50 characters.",
+                        "style": "form",
                         "schema": {
-                            "type": "string"
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "maxLength": 50
+                            },
+                            "minItems": 1
                         },
-                        "example": "onboarding,product-demo"
+                        "example": [
+                            "onboarding",
+                            "product-demo"
+                        ],
+                        "explode": false
                     },
                     {
                         "name": "filter[custom_fields_missing]",
                         "in": "query",
                         "description": "Comma-separated custom field keys. Lists only the Videos that have no value set\nfor any of them.",
+                        "style": "form",
                         "schema": {
-                            "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]*(,[a-z][a-z0-9_]*)*$"
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                            },
+                            "minItems": 1
                         },
-                        "example": "partner,score"
+                        "example": [
+                            "partner",
+                            "score"
+                        ],
+                        "explode": false
                     },
                     {
                         "name": "filter[not_matching_fields]",
@@ -16939,10 +17336,24 @@
                         "name": "filter[origin]",
                         "in": "query",
                         "description": "Comma-separated ways a Video arrived: `uploaded`, `imported` or `live`. Lists only\nthe Videos that arrived one of these ways, so `uploaded,imported` lists every\nVideo that is not a live recording.",
+                        "style": "form",
                         "schema": {
-                            "type": "string"
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "uploaded",
+                                    "imported",
+                                    "live"
+                                ]
+                            },
+                            "minItems": 1
                         },
-                        "example": "uploaded,imported"
+                        "example": [
+                            "uploaded",
+                            "imported"
+                        ],
+                        "explode": false
                     },
                     {
                         "name": "page",
@@ -16961,6 +17372,29 @@
                             "type": "string"
                         },
                         "example": "Acme"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -17237,6 +17671,32 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -17426,6 +17886,29 @@
                         }
                     },
                     {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -17588,6 +18071,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -17723,6 +18209,32 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -18066,6 +18578,32 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -18243,6 +18781,32 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "renditions",
+                                    "assets",
+                                    "audio_tracks",
+                                    "latest_processing_job",
+                                    "folder"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "renditions"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -18432,6 +18996,28 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "subject"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "subject"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -18670,6 +19256,28 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "subject"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "subject"
+                        ],
+                        "explode": false
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -18851,6 +19459,28 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "subject"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "subject"
+                        ],
+                        "explode": false
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -19460,6 +20090,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -19622,6 +20255,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -20011,6 +20647,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -20540,6 +21179,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -20839,6 +21481,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -21000,6 +21645,9 @@
                         }
                     },
                     {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
@@ -21136,6 +21784,9 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
                     },
                     {
                         "$ref": "#/components/parameters/TraceId"
@@ -21357,6 +22008,7 @@
                     },
                     "stream_key": {
                         "type": "string",
+                        "format": "password",
                         "description": "The platform's stream key. It is stored encrypted and never shown again.",
                         "examples": [
                             "abcd-efgh-ijkl-mnop"
@@ -21455,6 +22107,7 @@
                             },
                             "join_url": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "The person's own link into the event's room. It lets them in as this person, so send\nit to them alone. It is shown only in this response: keep it if you send your own\nemails.",
                                 "examples": [
                                     "https://live.example.com/live/join/4f8c2d0e9b7a6c5d4e3f2a1b0c9d8e7f"
@@ -21880,7 +22533,7 @@
             },
             "BroadcastSource": {
                 "type": "string",
-                "description": "What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Organization's Lakeview team played at the published time.\n",
+                "description": "What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Team played at the published time.\n",
                 "enum": [
                     "meeting",
                     "video",
@@ -22136,6 +22789,7 @@
                                             "string",
                                             "null"
                                         ],
+                                        "format": "password",
                                         "description": "The link a person opens to keep the account. Null when the account has no such link.",
                                         "examples": [
                                             "https://withlakeview.com/claim/8f3k2m9x"
@@ -22244,6 +22898,7 @@
                     },
                     "stream_key": {
                         "type": "string",
+                        "format": "password",
                         "description": "A new stream key, replacing the old one. It is stored encrypted and never shown.",
                         "examples": [
                             "qrst-uvwx-yz12-3456"
@@ -22996,10 +23651,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -23007,29 +23658,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "label": {
@@ -23083,6 +23718,7 @@
                             },
                             "url": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "The link to send to viewers, on the viewing address. It is shown only in this\nresponse, so copy it now: it carries the secret that opens the link, which Lakeview\ndoes not keep.",
                                 "examples": [
                                     "https://play.withlakeview.com/shared/9fKx2mQ7pLr4Tz8vNc3bYh6Wd1sGa5Je0uXo7Rk2Vq4MnB8t"
@@ -23129,10 +23765,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -23140,29 +23772,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "label": {
@@ -23226,6 +23842,7 @@
                             },
                             "url": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "The link to send to viewers, on the viewing address. It is shown only in this\nresponse, so copy it now: it carries the secret that opens the link, which Lakeview\ndoes not keep.",
                                 "examples": [
                                     "https://play.withlakeview.com/watch/9fKx2mQ7pLr4Tz8vNc3bYh6Wd1sGa5Je0uXo7Rk2Vq4MnB8t"
@@ -23833,10 +24450,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -23844,29 +24457,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "type": {
@@ -24853,10 +25450,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -24864,29 +25457,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "name": {
@@ -25076,10 +25653,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -25087,29 +25660,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "label": {
@@ -25201,10 +25758,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -25212,29 +25765,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "screening_id": {
@@ -25256,6 +25793,7 @@
                             },
                             "url": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "The address to give an outside player (a lounge screen, a TV app, VLC). It plays the\nwhole list once, from its first Video; the player loops it if it is set to.",
                                 "examples": [
                                     "https://play.withlakeview.com/hls/9fKx2mQ7pLr4Tz8vNc3bYh6Wd1sGa5Je0uXo7Rk2Vq4MnB8t/master.m3u8"
@@ -25361,10 +25899,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -25372,29 +25906,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "type": {
@@ -25803,6 +26321,7 @@
                                     },
                                     "stream_key": {
                                         "type": "string",
+                                        "format": "password",
                                         "description": "The secret key your encoder sends with the feed. Anyone with the key can\nbroadcast to the event.",
                                         "examples": [
                                             "sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
@@ -25852,6 +26371,7 @@
                         "properties": {
                             "grant": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "A Playback Token for the stream with `preview: true`. POST it as `{\"token\": \"<grant>\"}` to `pass_url` from a browser page on one of the stream's allowed sites. It works once only.",
                                 "examples": [
                                     "eyJhbGciOiJFZERTQSIsImtpZCI6IjAxSlhGUzQ4QTFCMkMzRDRFNUY2RzdIOE4yIiwidHlwIjoiSldUIn0.eyJsaWQiOiIwMWpoOHI3czl0MHYxdzJ4M3k0ejVhNmI3YyIsInByZXZpZXciOnRydWV9.4f2a9c"
@@ -25925,6 +26445,7 @@
                                     "string",
                                     "null"
                                 ],
+                                "format": "password",
                                 "description": "The short-lived HLS playback URL. For a `normal` stream it is set while the\nstream is live and for a short time after it ends, so players can finish the last\nsegments. For a `realtime` stream it is a low-latency HLS URL, set only while the\nstream is live. When a `realtime` stream is at its limit of people watching, it is\nthe stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url`\nnull. Ask again at the next renewal: a viewer gets low latency once a place frees.",
                                 "examples": [
                                     "https://play.withlakeview.com/eyJhbGciOiJFZERTQSJ9.eyJsaWQiOiIwMWpoOHI3czl0MHYxdzJ4M3k0ejVhNmI3YyJ9.4f2a9c/hls/master.m3u8"
@@ -25935,6 +26456,7 @@
                                     "string",
                                     "null"
                                 ],
+                                "format": "password",
                                 "description": "The WebRTC (WHEP) playback URL for a live `realtime` stream. Play this first and\nfall back to `master_url`. Null for a `realtime` viewer past the limit, who plays\nthe normal-latency HLS in `master_url`. Always null for a `normal` stream.",
                                 "examples": [
                                     "https://relay.withlakeview.com:8443/relay/01jh8r7s9t0v1w2x3y4z5a6b7c/whep?token=4f2a9c&expires=1768473600"
@@ -26150,10 +26672,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -26161,29 +26679,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "title": {
@@ -26517,6 +27019,7 @@
                                     },
                                     "stream_key": {
                                         "type": "string",
+                                        "format": "password",
                                         "description": "The secret key your encoder sends with the feed, so Lakeview knows which stream\nit is for. Anyone with the key can broadcast to the stream.",
                                         "examples": [
                                             "sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
@@ -26608,10 +27111,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -26619,29 +27118,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "title": {
@@ -26995,6 +27478,35 @@
                     "attributes"
                 ],
                 "title": "LiveStreamResource"
+            },
+            "Maker": {
+                "type": "object",
+                "description": "Who made a record: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID.",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
+                        "enum": [
+                            "user",
+                            "api_key"
+                        ],
+                        "examples": [
+                            "api_key"
+                        ]
+                    },
+                    "id": {
+                        "type": "string",
+                        "description": "The ID of that person or API Token.",
+                        "examples": [
+                            "7"
+                        ]
+                    }
+                },
+                "required": [
+                    "type",
+                    "id"
+                ],
+                "title": "Maker"
             },
             "MeetingBridgeLayout": {
                 "type": "string",
@@ -27538,6 +28050,7 @@
                                     "string",
                                     "null"
                                 ],
+                                "format": "password",
                                 "description": "The HLS playlist to give your player. Null while the Video can't play.",
                                 "examples": [
                                     "https://play.withlakeview.com/eyJhbGciOi.../published/v1/master.m3u8"
@@ -27548,6 +28061,7 @@
                                     "string",
                                     "null"
                                 ],
+                                "format": "password",
                                 "description": "A WebVTT file of preview thumbnails for the seek bar, or null if the Video has none.",
                                 "examples": [
                                     "https://play.withlakeview.com/eyJhbGciOi.../published/v1/storyboard.vtt"
@@ -27558,6 +28072,7 @@
                                     "string",
                                     "null"
                                 ],
+                                "format": "password",
                                 "description": "The Video's chapters as WebVTT, or null if it has none.",
                                 "examples": [
                                     "https://play.withlakeview.com/eyJhbGciOi.../published/v1/chapters.vtt"
@@ -27568,6 +28083,7 @@
                                     "string",
                                     "null"
                                 ],
+                                "format": "password",
                                 "description": "The same chapters as JSON, or null if the Video has none.",
                                 "examples": [
                                     "https://play.withlakeview.com/eyJhbGciOi.../published/v1/chapters.json"
@@ -27604,6 +28120,7 @@
                                         },
                                         "url": {
                                             "type": "string",
+                                            "format": "password",
                                             "description": "The WebVTT file. It carries the same Playback Token as the other URLs, so it expires with them.",
                                             "examples": [
                                                 "https://play.withlakeview.com/eyJhbGciOi.../published/v1/captions/en.vtt"
@@ -27687,6 +28204,7 @@
                             },
                             "token": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "The Playback Token in all of the URLs above. It expires after 20 minutes by default, so ask\nfor playback again to get fresh URLs.",
                                 "examples": [
                                     "eyJhbGciOi..."
@@ -27803,10 +28321,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -27814,29 +28328,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "url": {
@@ -29262,6 +29760,7 @@
                         "properties": {
                             "url": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "The address to send the guest. It opens in a browser with no account and lets the guest join backstage.",
                                 "examples": [
                                     "https://app.withlakeview.com/live/studio-guest/01jh8r7s9t0v1w2x3y4z5a6b7c?signature=4f2a9c"
@@ -29310,10 +29809,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -29321,29 +29816,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "name": {
@@ -29785,6 +30264,7 @@
                         "properties": {
                             "token": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "The API token for the test account. Send it as `Authorization: Bearer <token>`.\nIt is shown once and stops working when the account expires.",
                                 "examples": [
                                     "12|lv_4f9Qk2Wm7Hc1Zt8Rb6Ny3Pa0Xe5Ld"
@@ -29796,6 +30276,7 @@
                             },
                             "claim_url": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "Give this link to the person you work for. Opening it before `expires_at` and\nsigning up or in keeps the account as a Team on the Free plan, Videos and token\nincluded."
                             },
                             "mcp_url": {
@@ -29804,6 +30285,7 @@
                             },
                             "claude_mcp_add": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "A ready command that adds the MCP server to Claude Code with this token."
                             }
                         },
@@ -30206,10 +30688,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -30217,29 +30695,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "file_name": {
@@ -30574,10 +31036,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -30585,29 +31043,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "title": {
@@ -31306,10 +31748,6 @@
                                 ]
                             },
                             "created_by": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
                                 "description": "Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),\nwith its ID. Null once that person or token has been deleted.",
                                 "examples": [
                                     {
@@ -31317,29 +31755,13 @@
                                         "id": "7"
                                     }
                                 ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "description": "What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.",
-                                        "enum": [
-                                            "user",
-                                            "api_key"
-                                        ],
-                                        "examples": [
-                                            "api_key"
-                                        ]
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Maker"
                                     },
-                                    "id": {
-                                        "type": "string",
-                                        "description": "The ID of that person or API Token.",
-                                        "examples": [
-                                            "7"
-                                        ]
+                                    {
+                                        "type": "null"
                                     }
-                                },
-                                "required": [
-                                    "type",
-                                    "id"
                                 ]
                             },
                             "label": {
@@ -31687,56 +32109,7 @@
                             ]
                         ],
                         "items": {
-                            "type": "string",
-                            "enum": [
-                                "*",
-                                "video.*",
-                                "upload.*",
-                                "processing.*",
-                                "livestream.*",
-                                "screening.*",
-                                "live_event.*",
-                                "registration.*",
-                                "video.created",
-                                "video.updated",
-                                "video.deleted",
-                                "video.archived",
-                                "video.source.replaced",
-                                "upload.completed",
-                                "upload.failed",
-                                "processing.completed",
-                                "processing.partial",
-                                "processing.failed",
-                                "processing.stage.completed",
-                                "processing.stage.failed",
-                                "livestream.created",
-                                "livestream.feed_connected",
-                                "livestream.went_live",
-                                "livestream.feed_disconnected",
-                                "livestream.feed_reconnected",
-                                "livestream.ended",
-                                "livestream.cancelled",
-                                "livestream.archived",
-                                "livestream.archive_failed",
-                                "livestream.bridge.in_call",
-                                "livestream.bridge.admission_denied",
-                                "livestream.bridge.removed_from_call",
-                                "livestream.bridge.no_media",
-                                "livestream.scheduling_failed",
-                                "livestream.restream_failed",
-                                "livestream.restream_recovered",
-                                "screening.started",
-                                "screening.ended",
-                                "live_event.scheduled",
-                                "live_event.started",
-                                "live_event.ended",
-                                "live_event.cancelled",
-                                "live_event.replay_ready",
-                                "registration.created",
-                                "operation.*",
-                                "operation.succeeded",
-                                "operation.failed"
-                            ]
+                            "$ref": "#/components/schemas/WebhookSubscription"
                         },
                         "minItems": 1
                     },
@@ -31821,6 +32194,7 @@
                             },
                             "signing_secret": {
                                 "type": "string",
+                                "format": "password",
                                 "description": "The secret Lakeview signs each delivery with, so you can check a request really came\nfrom Lakeview. It is returned only when the endpoint is created and when its secret\nis rotated, so store it then.",
                                 "examples": [
                                     "7Hq2mXv9LpR4tZ8bNc3kWd6sJf1gYa5eUo0iVr2Q"
@@ -31852,6 +32226,103 @@
                     "disabled"
                 ],
                 "title": "WebhookEndpointStatus"
+            },
+            "WebhookEvent": {
+                "type": "string",
+                "description": "The name of an event Lakeview sends to a webhook endpoint.",
+                "enum": [
+                    "video.created",
+                    "video.updated",
+                    "video.deleted",
+                    "video.archived",
+                    "video.source.replaced",
+                    "upload.completed",
+                    "upload.failed",
+                    "processing.completed",
+                    "processing.partial",
+                    "processing.failed",
+                    "processing.stage.completed",
+                    "processing.stage.failed",
+                    "livestream.created",
+                    "livestream.feed_connected",
+                    "livestream.went_live",
+                    "livestream.feed_disconnected",
+                    "livestream.feed_reconnected",
+                    "livestream.ended",
+                    "livestream.cancelled",
+                    "livestream.archived",
+                    "livestream.archive_failed",
+                    "livestream.bridge.in_call",
+                    "livestream.bridge.admission_denied",
+                    "livestream.bridge.removed_from_call",
+                    "livestream.bridge.no_media",
+                    "livestream.scheduling_failed",
+                    "livestream.restream_failed",
+                    "livestream.restream_recovered",
+                    "screening.started",
+                    "screening.ended",
+                    "live_event.scheduled",
+                    "live_event.started",
+                    "live_event.ended",
+                    "live_event.cancelled",
+                    "live_event.replay_ready",
+                    "registration.created"
+                ],
+                "title": "WebhookEvent"
+            },
+            "WebhookSubscription": {
+                "type": "string",
+                "description": "What a webhook endpoint subscribes to: one event by name, a family wildcard such as `livestream.*`, or `*` for every lifecycle event.",
+                "enum": [
+                    "*",
+                    "video.*",
+                    "upload.*",
+                    "processing.*",
+                    "livestream.*",
+                    "screening.*",
+                    "live_event.*",
+                    "registration.*",
+                    "video.created",
+                    "video.updated",
+                    "video.deleted",
+                    "video.archived",
+                    "video.source.replaced",
+                    "upload.completed",
+                    "upload.failed",
+                    "processing.completed",
+                    "processing.partial",
+                    "processing.failed",
+                    "processing.stage.completed",
+                    "processing.stage.failed",
+                    "livestream.created",
+                    "livestream.feed_connected",
+                    "livestream.went_live",
+                    "livestream.feed_disconnected",
+                    "livestream.feed_reconnected",
+                    "livestream.ended",
+                    "livestream.cancelled",
+                    "livestream.archived",
+                    "livestream.archive_failed",
+                    "livestream.bridge.in_call",
+                    "livestream.bridge.admission_denied",
+                    "livestream.bridge.removed_from_call",
+                    "livestream.bridge.no_media",
+                    "livestream.scheduling_failed",
+                    "livestream.restream_failed",
+                    "livestream.restream_recovered",
+                    "screening.started",
+                    "screening.ended",
+                    "live_event.scheduled",
+                    "live_event.started",
+                    "live_event.ended",
+                    "live_event.cancelled",
+                    "live_event.replay_ready",
+                    "registration.created",
+                    "operation.*",
+                    "operation.succeeded",
+                    "operation.failed"
+                ],
+                "title": "WebhookSubscription"
             }
         },
         "responses": {
@@ -31944,6 +32415,16 @@
             }
         },
         "parameters": {
+            "IdempotencyKey": {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "description": "A key of your own choosing that makes the call safe to retry: at most 255 printable ASCII characters, new for each new request. A retry with the same key and the same request gets the first answer again instead of doing the work twice. The same key with a different request is a 422 `idempotency_key_reused` error. A dry run stores nothing under the key.",
+                "schema": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "example": "7c1f3c0e-5d0b-4c64-9b1a-2f8f1d1e6a55"
+            },
             "TraceId": {
                 "name": "X-Trace-Id",
                 "in": "header",
@@ -32072,46 +32553,8 @@
                                 ],
                                 "properties": {
                                     "event": {
-                                        "type": "string",
-                                        "description": "The event name. The list holds every event Lakeview sends. An endpoint receives only the events it subscribes to.",
-                                        "enum": [
-                                            "video.created",
-                                            "video.updated",
-                                            "video.deleted",
-                                            "video.archived",
-                                            "video.source.replaced",
-                                            "upload.completed",
-                                            "upload.failed",
-                                            "processing.completed",
-                                            "processing.partial",
-                                            "processing.failed",
-                                            "processing.stage.completed",
-                                            "processing.stage.failed",
-                                            "livestream.created",
-                                            "livestream.feed_connected",
-                                            "livestream.went_live",
-                                            "livestream.feed_disconnected",
-                                            "livestream.feed_reconnected",
-                                            "livestream.ended",
-                                            "livestream.cancelled",
-                                            "livestream.archived",
-                                            "livestream.archive_failed",
-                                            "livestream.bridge.in_call",
-                                            "livestream.bridge.admission_denied",
-                                            "livestream.bridge.removed_from_call",
-                                            "livestream.bridge.no_media",
-                                            "livestream.scheduling_failed",
-                                            "livestream.restream_failed",
-                                            "livestream.restream_recovered",
-                                            "screening.started",
-                                            "screening.ended",
-                                            "live_event.scheduled",
-                                            "live_event.started",
-                                            "live_event.ended",
-                                            "live_event.cancelled",
-                                            "live_event.replay_ready",
-                                            "registration.created"
-                                        ]
+                                        "$ref": "#/components/schemas/WebhookEvent",
+                                        "description": "The event name. An endpoint receives only the events it subscribes to."
                                     },
                                     "api_version": {
                                         "type": "string",
@@ -32186,46 +32629,8 @@
                                 ],
                                 "properties": {
                                     "event": {
-                                        "type": "string",
-                                        "description": "The event name. The list holds every event Lakeview sends. An endpoint receives only the events it subscribes to.",
-                                        "enum": [
-                                            "video.created",
-                                            "video.updated",
-                                            "video.deleted",
-                                            "video.archived",
-                                            "video.source.replaced",
-                                            "upload.completed",
-                                            "upload.failed",
-                                            "processing.completed",
-                                            "processing.partial",
-                                            "processing.failed",
-                                            "processing.stage.completed",
-                                            "processing.stage.failed",
-                                            "livestream.created",
-                                            "livestream.feed_connected",
-                                            "livestream.went_live",
-                                            "livestream.feed_disconnected",
-                                            "livestream.feed_reconnected",
-                                            "livestream.ended",
-                                            "livestream.cancelled",
-                                            "livestream.archived",
-                                            "livestream.archive_failed",
-                                            "livestream.bridge.in_call",
-                                            "livestream.bridge.admission_denied",
-                                            "livestream.bridge.removed_from_call",
-                                            "livestream.bridge.no_media",
-                                            "livestream.scheduling_failed",
-                                            "livestream.restream_failed",
-                                            "livestream.restream_recovered",
-                                            "screening.started",
-                                            "screening.ended",
-                                            "live_event.scheduled",
-                                            "live_event.started",
-                                            "live_event.ended",
-                                            "live_event.cancelled",
-                                            "live_event.replay_ready",
-                                            "registration.created"
-                                        ]
+                                        "$ref": "#/components/schemas/WebhookEvent",
+                                        "description": "The event name. An endpoint receives only the events it subscribes to."
                                     },
                                     "api_version": {
                                         "type": "string",
@@ -32300,46 +32705,8 @@
                                 ],
                                 "properties": {
                                     "event": {
-                                        "type": "string",
-                                        "description": "The event name. The list holds every event Lakeview sends. An endpoint receives only the events it subscribes to.",
-                                        "enum": [
-                                            "video.created",
-                                            "video.updated",
-                                            "video.deleted",
-                                            "video.archived",
-                                            "video.source.replaced",
-                                            "upload.completed",
-                                            "upload.failed",
-                                            "processing.completed",
-                                            "processing.partial",
-                                            "processing.failed",
-                                            "processing.stage.completed",
-                                            "processing.stage.failed",
-                                            "livestream.created",
-                                            "livestream.feed_connected",
-                                            "livestream.went_live",
-                                            "livestream.feed_disconnected",
-                                            "livestream.feed_reconnected",
-                                            "livestream.ended",
-                                            "livestream.cancelled",
-                                            "livestream.archived",
-                                            "livestream.archive_failed",
-                                            "livestream.bridge.in_call",
-                                            "livestream.bridge.admission_denied",
-                                            "livestream.bridge.removed_from_call",
-                                            "livestream.bridge.no_media",
-                                            "livestream.scheduling_failed",
-                                            "livestream.restream_failed",
-                                            "livestream.restream_recovered",
-                                            "screening.started",
-                                            "screening.ended",
-                                            "live_event.scheduled",
-                                            "live_event.started",
-                                            "live_event.ended",
-                                            "live_event.cancelled",
-                                            "live_event.replay_ready",
-                                            "registration.created"
-                                        ]
+                                        "$ref": "#/components/schemas/WebhookEvent",
+                                        "description": "The event name. An endpoint receives only the events it subscribes to."
                                     },
                                     "api_version": {
                                         "type": "string",
@@ -32418,46 +32785,8 @@
                                 ],
                                 "properties": {
                                     "event": {
-                                        "type": "string",
-                                        "description": "The event name. The list holds every event Lakeview sends. An endpoint receives only the events it subscribes to.",
-                                        "enum": [
-                                            "video.created",
-                                            "video.updated",
-                                            "video.deleted",
-                                            "video.archived",
-                                            "video.source.replaced",
-                                            "upload.completed",
-                                            "upload.failed",
-                                            "processing.completed",
-                                            "processing.partial",
-                                            "processing.failed",
-                                            "processing.stage.completed",
-                                            "processing.stage.failed",
-                                            "livestream.created",
-                                            "livestream.feed_connected",
-                                            "livestream.went_live",
-                                            "livestream.feed_disconnected",
-                                            "livestream.feed_reconnected",
-                                            "livestream.ended",
-                                            "livestream.cancelled",
-                                            "livestream.archived",
-                                            "livestream.archive_failed",
-                                            "livestream.bridge.in_call",
-                                            "livestream.bridge.admission_denied",
-                                            "livestream.bridge.removed_from_call",
-                                            "livestream.bridge.no_media",
-                                            "livestream.scheduling_failed",
-                                            "livestream.restream_failed",
-                                            "livestream.restream_recovered",
-                                            "screening.started",
-                                            "screening.ended",
-                                            "live_event.scheduled",
-                                            "live_event.started",
-                                            "live_event.ended",
-                                            "live_event.cancelled",
-                                            "live_event.replay_ready",
-                                            "registration.created"
-                                        ]
+                                        "$ref": "#/components/schemas/WebhookEvent",
+                                        "description": "The event name. An endpoint receives only the events it subscribes to."
                                     },
                                     "api_version": {
                                         "type": "string",
@@ -32532,46 +32861,8 @@
                                 ],
                                 "properties": {
                                     "event": {
-                                        "type": "string",
-                                        "description": "The event name. The list holds every event Lakeview sends. An endpoint receives only the events it subscribes to.",
-                                        "enum": [
-                                            "video.created",
-                                            "video.updated",
-                                            "video.deleted",
-                                            "video.archived",
-                                            "video.source.replaced",
-                                            "upload.completed",
-                                            "upload.failed",
-                                            "processing.completed",
-                                            "processing.partial",
-                                            "processing.failed",
-                                            "processing.stage.completed",
-                                            "processing.stage.failed",
-                                            "livestream.created",
-                                            "livestream.feed_connected",
-                                            "livestream.went_live",
-                                            "livestream.feed_disconnected",
-                                            "livestream.feed_reconnected",
-                                            "livestream.ended",
-                                            "livestream.cancelled",
-                                            "livestream.archived",
-                                            "livestream.archive_failed",
-                                            "livestream.bridge.in_call",
-                                            "livestream.bridge.admission_denied",
-                                            "livestream.bridge.removed_from_call",
-                                            "livestream.bridge.no_media",
-                                            "livestream.scheduling_failed",
-                                            "livestream.restream_failed",
-                                            "livestream.restream_recovered",
-                                            "screening.started",
-                                            "screening.ended",
-                                            "live_event.scheduled",
-                                            "live_event.started",
-                                            "live_event.ended",
-                                            "live_event.cancelled",
-                                            "live_event.replay_ready",
-                                            "registration.created"
-                                        ]
+                                        "$ref": "#/components/schemas/WebhookEvent",
+                                        "description": "The event name. An endpoint receives only the events it subscribes to."
                                     },
                                     "api_version": {
                                         "type": "string",

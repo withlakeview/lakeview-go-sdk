@@ -5,7 +5,7 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 ## Layout
 
 - `zz_generated_types.go`, `zz_generated_operations.go`: written by `internal/gen` from `api.json`, the hub's reading of the spec and `names.json`; the generator only decides how that looks in Go. Never edit them; change the generator and run `go generate ./...`.
-- The hand-written core, and nothing else is written by hand: `client.go` (connect and auth), `transport.go` (send with retries, idempotency), `errors.go` (the one error type), `decode.go` and `nullable.go` (what the generated code reads and writes with), `paging.go` (lists), `uploads.go` (the multipart upload), `webhook.go` (the signature check).
+- The hand-written core, and nothing else is written by hand: `client.go` (connect and auth), `transport.go` (send with retries, idempotency), `errors.go` (the one error type), `decode.go` and `nullable.go` (what the generated code reads and writes with), `paging.go` (lists), `uploads.go` (the multipart upload), `webhook.go` (the signature check), `secret.go` (what hides a credential when a value is printed).
 - No convenience helpers: no polling, no downloading, no second name for a request. A caller gets URLs and statuses and loops itself.
 - The generator has no table of special cases: no list of hand-written operations and no name exceptions. A case that seems to need one is fixed in the API or in the hub's `api.json`.
 - `openapi/v1.json`, `names.json`, `api.json`, `conformance/`, `scripts/signoff-after-push.sh`, `scripts/within.sh`: copies from the shared hub, `lakeview-sdks`. Never edit them here: change the hub and copy with its `sync.sh`.
@@ -16,6 +16,8 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 - Behaviour is defined by `conformance/README.md` and its cases; `TestConformance` runs every case. A case you think is wrong is reported to the hub, not skipped or bent.
 - Names come from `names.json`, spelled the Go way (`APITokens`, `HLSLinks`, `CreateFromURL`): `gen.Initialisms` holds the short forms, and a test checks every exported name. A new spec operation needs its row in the hub first; the generator fails without it.
 - The API token and the query string of a presigned URL never reach an error, a log or printed output. A storage request carries no token. No request follows a redirect, to the API or to storage, whichever HTTP client the caller gave.
+- A field `api.json` marks `secret` is hidden when the struct that holds it is printed with `fmt` (any verb): the generator writes a `Format` method from the mark, never from a field's name. `encoding/json`, and so a JSON log, still writes the real value.
+- A query parameter `api.json` marks `comma_list` is a `[]string`, sent as one comma-joined value and left out when empty.
 - The SDK sends no trace id; `Error.TraceID` is the answer's `X-Trace-Id`.
 - An id is a `string` everywhere, as the API writes it; a closed set of words in the spec is a string type with constants. Tests in `spec_test.go` fail on an id the spec writes as a number and on a set of words that is not covered.
 - What the caller passes wrong (an id that is empty, `.` or `..`, a file that is missing or empty) is refused with an `Error` of the kind `ErrInvalidArgument` before anything is sent.

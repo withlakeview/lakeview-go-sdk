@@ -214,7 +214,7 @@ fmt.Println(operation.Status)
 `Exports.ManifestForVideo` lists a video's files, each with a URL you can download for a short time. The SDK does not download them.
 
 ```go
-manifest, err := client.Exports.ManifestForVideo(ctx, videoID, lakeview.ExportsManifestForVideoParams{Tiers: lakeview.Ptr("renditions")})
+manifest, err := client.Exports.ManifestForVideo(ctx, videoID, lakeview.ExportsManifestForVideoParams{Tiers: []lakeview.ExportTier{lakeview.ExportTierRenditions}})
 if err != nil {
 	return err
 }
@@ -278,6 +278,12 @@ if err != nil {
 	return err
 }
 ```
+
+### Credentials in output
+
+A struct that holds a credential (a token, a stream key, a signing secret, a link that lets its holder in) never prints it with `fmt`, whatever the verb: `[hidden]` stands in its place. So `log.Printf("%+v", account)` and the text handler of `log/slog` do not leak a `TestAccount`'s token. The field itself holds the real value: `account.Token` is the token.
+
+Two things still write the real value: `encoding/json`, and so the JSON handler of `log/slog`; and `fmt` when the struct sits in an unexported field of your own struct. Log the fields you need there, not the whole value.
 
 ### Client options
 

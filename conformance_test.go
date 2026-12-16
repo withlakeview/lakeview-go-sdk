@@ -196,9 +196,9 @@ func loadCases(t *testing.T) []conformanceCase {
 
 func TestConformance(t *testing.T) {
 	cases := loadCases(t)
-	// The hub has 168 cases; a lower number means some were not found.
-	if len(cases) < 168 {
-		t.Fatalf("found %d cases, want at least 168", len(cases))
+	// The hub has 169 cases; a lower number means some were not found.
+	if len(cases) < 169 {
+		t.Fatalf("found %d cases, want at least 169", len(cases))
 	}
 	for _, c := range cases {
 		t.Run(c.ID, func(t *testing.T) {
@@ -336,8 +336,17 @@ func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (an
 		}
 		return ids(list, err)
 	case "videos.list":
+		var p VideosListParams
+		tags, _ := c.Call.Args["tags"].([]any)
+		for _, tag := range tags {
+			p.Tags = append(p.Tags, tag.(string))
+		}
+		include, _ := c.Call.Args["include"].([]any)
+		for _, name := range include {
+			p.Include = append(p.Include, VideoInclude(name.(string)))
+		}
 		list := []string{}
-		for video, err := range client.Videos.List(ctx, VideosListParams{}) {
+		for video, err := range client.Videos.List(ctx, p) {
 			if err != nil {
 				return nil, err
 			}

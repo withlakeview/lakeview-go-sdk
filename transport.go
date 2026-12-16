@@ -208,6 +208,15 @@ func setQuery(query url.Values, name string, value any) {
 	query.Set(name, queryText(v))
 }
 
+// joinWords is a list as the one query value the API reads it from.
+func joinWords[T ~string](words []T) string {
+	parts := make([]string, len(words))
+	for i, word := range words {
+		parts[i] = string(word)
+	}
+	return strings.Join(parts, ",")
+}
+
 func queryText(v reflect.Value) string {
 	switch v.Kind() {
 	case reflect.Bool:
