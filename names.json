@@ -41,6 +41,7 @@
   {"operation_id": "v1.live-streams.meeting", "http_method": "POST", "path": "/live-streams/meeting", "resource": "liveStreams", "method": "meeting"},
   {"operation_id": "v1.live-streams.no-recording.store", "http_method": "POST", "path": "/live-streams/{liveStream}/no-recording", "resource": "liveStreams", "method": "markNoRecording"},
   {"operation_id": "v1.live-streams.playback.show", "http_method": "GET", "path": "/live-streams/{liveStream}/playback", "resource": "liveStreams", "method": "playback"},
+  {"operation_id": "v1.live-streams.prepare", "http_method": "POST", "path": "/live-streams/{liveStream}/prepare", "resource": "liveStreams", "method": "prepare"},
   {"operation_id": "v1.live-streams.recording.update", "http_method": "PUT", "path": "/live-streams/{liveStream}/recording", "resource": "liveStreams", "method": "linkRecording"},
   {"operation_id": "v1.live-streams.restream-destinations.destroy", "http_method": "DELETE", "path": "/live-streams/{liveStream}/restream-destinations/{restreamDestination}", "resource": "liveStreams", "method": "removeRestreamDestination"},
   {"operation_id": "v1.live-streams.restream-destinations.index", "http_method": "GET", "path": "/live-streams/{liveStream}/restream-destinations", "resource": "liveStreams", "method": "restreamDestinations"},

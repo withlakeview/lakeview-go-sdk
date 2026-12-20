@@ -122,6 +122,7 @@ The names are the PHP SDK's, as in `names.json`; use your language's casing. Arg
 | `uploads.resume` | `upload_session_id`, `file`, `pause_after?` | the same |
 | `liveEvents.list` | none | `{ "ids" }`: the id of every Live Event, in order |
 | `liveEvents.createRegistration` | `live_event_id`, `first_name`, `last_name`, `email`, `notify?` | `{ "id", "join_url" }` of the Registration |
+| `liveStreams.prepare` | `live_stream_id` | `{ "id", "preparation" }` of the Live Stream; `preparation` as the API sent it, or `null` |
 
 - `file` is a name in the case's folder. Pass its full path.
 - `liveEvents.createRegistration` sends `first_name`, `last_name` and `email` as a JSON body, and `notify` only when it is given.
@@ -154,7 +155,7 @@ An API error, built from an error answer of the API:
 | `rate_limited` | `rate_limit` |
 | `storage_quota_exceeded`, `feature_not_on_plan`, `allowance_exceeded`, `overage_budget_exceeded`, `live_allowance_exhausted`, `live_concurrency_limit_reached` | `quota` |
 | `provider_budget_exhausted`, `live_capacity_unavailable`, `live_disabled`, `live_bridge_dispatch_failed` | `provider` |
-| `service_unavailable`, `server_error` | `server` |
+| `upload_size_unverified`, `service_unavailable`, `server_error` | `server` |
 | `unknown` | none (`null`) |
 
 The codes are the `code` enum of `ApiError` in `openapi/v1.json`. `cases/errors.json` has two cases for each.

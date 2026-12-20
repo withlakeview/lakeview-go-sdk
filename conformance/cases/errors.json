@@ -1657,6 +1657,68 @@
     }
   },
   {
+    "id": "errors/upload_size_unverified",
+    "about": "The code `upload_size_unverified` becomes the error kind `upload_size_unverified`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "upload_size_unverified",
+                "title": "Title for upload_size_unverified.",
+                "detail": "Detail for upload_size_unverified.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from upload_size_unverified.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-upload_size_unverified"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "upload_size_unverified",
+        "code": "upload_size_unverified",
+        "status": 503,
+        "category": "claimed_by_server",
+        "title": "Title for upload_size_unverified.",
+        "detail": "Detail for upload_size_unverified.",
+        "remediation": "Recover from upload_size_unverified.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-upload_size_unverified"
+      }
+    }
+  },
+  {
     "id": "errors/service_unavailable",
     "about": "The code `service_unavailable` becomes the error kind `service_unavailable`, carrying every field of the error body.",
     "kind": "call",
@@ -3466,6 +3528,118 @@
         "category": "invalid_request",
         "remediation": null,
         "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/upload_size_unverified-without-meta",
+    "about": "Without `meta`, `upload_size_unverified` gets its own category `server` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "upload_size_unverified",
+                "title": "Title for upload_size_unverified.",
+                "detail": "Detail for upload_size_unverified.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-upload_size_unverified"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "upload_size_unverified",
+                "title": "Title for upload_size_unverified.",
+                "detail": "Detail for upload_size_unverified.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-upload_size_unverified"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "upload_size_unverified",
+                "title": "Title for upload_size_unverified.",
+                "detail": "Detail for upload_size_unverified.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-upload_size_unverified"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "upload_size_unverified",
+        "code": "upload_size_unverified",
+        "status": 503,
+        "category": "server",
+        "remediation": null,
+        "retryable": true,
         "retry_after_seconds": null
       }
     }

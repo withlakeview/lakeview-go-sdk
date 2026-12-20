@@ -1224,6 +1224,27 @@ func (s *LiveStreamsService) Playback(ctx context.Context, liveStreamID string, 
 	return &out, nil
 }
 
+func (s *LiveStreamsService) prepareRequest(liveStreamID string) (*request, error) {
+	if err := checkID("liveStreamID", liveStreamID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "POST", path: "/live-streams/" + escape(liveStreamID) + "/prepare", query: url.Values{}}
+	return r, nil
+}
+
+// Prepare sends POST /live-streams/{liveStream}/prepare: Prepare now.
+func (s *LiveStreamsService) Prepare(ctx context.Context, liveStreamID string) (*LiveStream, error) {
+	r, err := s.prepareRequest(liveStreamID)
+	if err != nil {
+		return nil, err
+	}
+	var out LiveStream
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (s *LiveStreamsService) linkRecordingRequest(liveStreamID string, p LiveStreamsLinkRecordingParams) (*request, error) {
 	if err := checkID("liveStreamID", liveStreamID); err != nil {
 		return nil, err

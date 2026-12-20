@@ -611,7 +611,7 @@
             },
             "post": {
                 "operationId": "v1.videos.assets.store",
-                "description": "Stores a WebVTT or SubRip file you wrote as a caption Asset on the Video and returns the\ncreated resource. SubRip is converted to WebVTT. A later caption regeneration or\nre-translation never replaces an uploaded caption.",
+                "description": "Stores a WebVTT or SubRip file you wrote as a caption Asset on the Video and returns the\ncreated resource. SubRip is converted to WebVTT. A later caption regeneration or\nre-translation never replaces an uploaded caption. While a replacement Source is still\nbeing processed you can get a 409: try again when the Video is ready.",
                 "summary": "Upload a caption track",
                 "tags": [
                     "Assets"
@@ -713,7 +713,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -915,7 +915,7 @@
             },
             "put": {
                 "operationId": "v1.assets.update",
-                "description": "Replaces a caption's text with the uploaded WebVTT or SubRip correction, saved as a new\nversion of the file, and marks the caption as edited. The caption keeps its origin and,\nfor a translation, its translation details. A later regeneration or re-translation\nleaves an edited caption alone unless you send `force`. Only captions can be edited, so\nany other Asset returns 404. Returns the updated resource.",
+                "description": "Replaces a caption's text with the uploaded WebVTT or SubRip correction, saved as a new\nversion of the file, and marks the caption as edited. The caption keeps its origin and,\nfor a translation, its translation details. A later regeneration or re-translation\nleaves an edited caption alone unless you send `force`. Only captions can be edited, so\nany other Asset returns 404. While a replacement Source is still being processed you can\nget a 409: try again when the Video is ready. Returns the updated resource.",
                 "summary": "Correct a caption track in place",
                 "tags": [
                     "Assets"
@@ -1017,7 +1017,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -1080,7 +1080,7 @@
             },
             "delete": {
                 "operationId": "v1.assets.destroy",
-                "description": "Removes a caption track and its stored file. Only captions can be deleted here, so any\nother Asset returns 404. Returns no content.",
+                "description": "Removes a caption track and its stored file. Only captions can be deleted here, so any\nother Asset returns 404. While a replacement Source is still being processed you can get\na 409: try again when the Video is ready. Returns no content.",
                 "summary": "Delete a caption Asset",
                 "tags": [
                     "Assets"
@@ -1157,7 +1157,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -1622,6 +1622,21 @@
                             }
                         }
                     },
+                    "503": {
+                        "description": "The upload service did not answer, and nothing changed; send the same request again after the Retry-After delay (service_unavailable).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
                     "422": {
                         "description": "The request failed validation.",
                         "content": {
@@ -1807,7 +1822,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Upload Session is no longer in the uploading state (conflict). The Video is still processing; add an audio track once it is ready (conflict).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Upload Session is no longer in the uploading state (conflict). The Video is still processing; add an audio track once it is ready (conflict). A retry, a re-encode or new thumbnails are running on the Video; add the audio track once that job has finished (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -1823,6 +1838,21 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Storage could not report the size of the uploaded file, so the Upload Session failed and nothing was billed; start a new upload (upload_size_unverified). The upload service did not answer; the file may already be put together, but the Upload Session is still uploading and nothing was billed; finalize again after the Retry-After delay (service_unavailable).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -2840,6 +2870,21 @@
                             }
                         }
                     },
+                    "503": {
+                        "description": "The processing service did not list the files it made for a Video, so the export would be missing them; ask again after the Retry-After delay (service_unavailable).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
                     "403": {
                         "description": "The principal may not perform this action.",
                         "content": {
@@ -3122,6 +3167,21 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The processing service did not list the files it made for a Video, so the export would be missing them; ask again after the Retry-After delay (service_unavailable).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -9209,6 +9269,193 @@
                 }
             }
         },
+        "/v1/live-streams/{liveStream}/prepare": {
+            "post": {
+                "operationId": "v1.live-streams.prepare",
+                "description": "Asks Lakeview to prepare a scheduled stream's live server now instead of 30 minutes before\nits start, so the encoder can connect early. Read `preparation.state` on the stream until it\nis `ready`. Asking again is safe. A preparation that goes unused expires, and the stream\nthen reads `not_prepared` until its normal time. A stream that is not scheduled, has a\nfeed, or runs on a server that prepares itself, returns a 409.",
+                "summary": "Prepare now",
+                "tags": [
+                    "LiveStreams"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveStream",
+                        "in": "path",
+                        "required": true,
+                        "description": "The live stream ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Live Stream, with its `preparation`.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LiveStreamResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The live stream is not scheduled on a server that can be prepared, or already has a feed (live_stream_state_conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "No live capacity is free; retry after the Retry-After delay (live_capacity_unavailable).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/live-streams/{liveStream}/end": {
             "post": {
                 "operationId": "v1.live-streams.end",
@@ -11201,6 +11448,21 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
                     "404": {
                         "description": "The requested resource does not exist.",
                         "content": {
@@ -11263,21 +11525,6 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "The request failed validation.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -11406,6 +11653,21 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
                     "401": {
                         "description": "Authentication is required or failed.",
                         "content": {
@@ -11453,21 +11715,6 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "The request failed validation.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -11555,6 +11802,21 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
                     "404": {
                         "description": "The requested resource does not exist.",
                         "content": {
@@ -11617,21 +11879,6 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "The request failed validation.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -16196,6 +16443,21 @@
                             }
                         }
                     },
+                    "503": {
+                        "description": "The upload service did not answer, and nothing changed; send the same request again after the Retry-After delay (service_unavailable).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
                     "422": {
                         "description": "The request failed validation.",
                         "content": {
@@ -16311,6 +16573,21 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The upload service did not answer, and nothing changed; send the same request again after the Retry-After delay (service_unavailable).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -16617,6 +16894,21 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Storage could not report the size of the uploaded file, so the Upload Session failed and nothing was billed; start a new upload (upload_size_unverified). The upload service did not answer; the file may already be put together, but the Upload Session is still uploading and nothing was billed; finalize again after the Retry-After delay (service_unavailable).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -18562,7 +18854,7 @@
         "/v1/videos/{video}/archive": {
             "post": {
                 "operationId": "v1.videos.archive",
-                "description": "Deletes the Video's renditions and storyboard and keeps the Source, poster and thumbnail.\nThe Video can't be played until you reprocess it. Only a Ready Video that didn't come from\na live stream can be archived. Archiving costs nothing. Returns the updated Video.",
+                "description": "Deletes the Video's renditions and storyboard and keeps the Source, poster and thumbnail.\nThe Video can't be played until you reprocess it. Only a Ready Video that didn't come from\na live stream can be archived. While a job runs on the Video, such as a retry, a re-encode or\nnew thumbnails, the answer is 422 even though the Video reads `ready`: archive it once that\njob has finished. Archiving costs nothing. Returns the updated Video.",
                 "summary": "Archive a Video",
                 "tags": [
                     "Videos"
@@ -19445,7 +19737,7 @@
         "/v1/videos/{video}/replace-source": {
             "post": {
                 "operationId": "v1.videos.replaceSource",
-                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions a person wrote or uploaded were kept. When\nthe file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost\nestimate in the error document's `meta.cost`.",
+                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions were kept: one per language, and a caption\na person uploaded or corrected before a machine translation. When two captions a person\nuploaded or corrected share a language, the replace is refused with a 422 that names the\nlanguage, and nothing changes: delete the ones you don't need and send it again. Until the\nnew Source is ready, uploading, correcting or deleting a caption can return 409. When\nthe file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost\nestimate in the error document's `meta.cost`.",
                 "summary": "Replace a Video's Source",
                 "tags": [
                     "Videos"
@@ -19573,7 +19865,7 @@
                         }
                     },
                     "503": {
-                        "description": "A background re-encode of this Video could not be told to stop; retry shortly (service_unavailable).",
+                        "description": "A background re-encode of this Video could not be told to stop; retry shortly (service_unavailable). Storage could not report the size of the uploaded file, so the Upload Session failed and nothing was billed; start a new upload (upload_size_unverified). The upload service did not answer; the file may already be put together, but the Upload Session is still uploading and nothing was billed; finalize again after the Retry-After delay (service_unavailable).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -22173,6 +22465,7 @@
                                         "live_disabled",
                                         "live_bridge_dispatch_failed",
                                         "live_stream_state_conflict",
+                                        "upload_size_unverified",
                                         "service_unavailable",
                                         "server_error"
                                     ]
@@ -22855,7 +23148,7 @@
                                     "string",
                                     "null"
                                 ],
-                                "description": "Why the language was skipped or needs confirmation, or null when it was queued. `same_as_source` when it is the language being translated from, `already_translated` when a caption in that language exists and `retranslate` was not sent, `human_caption` when that caption was uploaded by a person (it is never overwritten, even with `force`), and `edited_translation` with `requires_confirmation`.",
+                                "description": "Why the language was skipped or needs confirmation, or null when it was queued. `same_as_source` when it is the language being translated from, `already_translated` when a caption in that language exists and `retranslate` was not sent, `human_caption` when that caption was uploaded by a person (it is never overwritten, even with `force`; delete that caption to translate the language again), and `edited_translation` with `requires_confirmation`.",
                                 "examples": [
                                     "already_translated"
                                 ]
@@ -26842,6 +27135,21 @@
                                     60
                                 ]
                             },
+                            "preparation": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "Whether the stream's live server is ready for the encoder. `state` is `not_prepared`,\n`preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is\nprepared by itself; prepare it sooner with the prepare action. `reason` says why it is\n`unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or\nended, and for a stream on a server that needs no preparing.",
+                                "examples": [
+                                    {
+                                        "state": "not_prepared",
+                                        "reason": null,
+                                        "prepares_at": "2026-01-20T16:30:00+00:00"
+                                    }
+                                ],
+                                "additionalProperties": {}
+                            },
                             "feed_last_seen_at": {
                                 "type": [
                                     "string",
@@ -27051,6 +27359,7 @@
                             "viewers",
                             "scheduled_start_at",
                             "planned_minutes",
+                            "preparation",
                             "feed_last_seen_at",
                             "reserved_at",
                             "feed_connected_at",
@@ -27281,6 +27590,21 @@
                                     60
                                 ]
                             },
+                            "preparation": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "Whether the stream's live server is ready for the encoder. `state` is `not_prepared`,\n`preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is\nprepared by itself; prepare it sooner with the prepare action. `reason` says why it is\n`unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or\nended, and for a stream on a server that needs no preparing.",
+                                "examples": [
+                                    {
+                                        "state": "not_prepared",
+                                        "reason": null,
+                                        "prepares_at": "2026-01-20T16:30:00+00:00"
+                                    }
+                                ],
+                                "additionalProperties": {}
+                            },
                             "feed_last_seen_at": {
                                 "type": [
                                     "string",
@@ -27459,6 +27783,7 @@
                             "viewers",
                             "scheduled_start_at",
                             "planned_minutes",
+                            "preparation",
                             "feed_last_seen_at",
                             "reserved_at",
                             "feed_connected_at",
@@ -27938,7 +28263,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap` or `wall-timeout`. Null when no reason was recorded.",
+                                        "description": "With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout` or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.",
                                         "examples": [
                                             "ffmpeg-exit"
                                         ]
@@ -28556,7 +28881,7 @@
                     },
                     "source_metadata": {
                         "type": "object",
-                        "description": "What your client already knows about the new file: `duration_seconds`,\n`resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving\nit out clears the Video's old values until Lakeview reads the new file itself.",
+                        "description": "What your client already knows about the new file: `duration_seconds`,\n`resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving\nit out clears the Video's old values until Lakeview reads the new file itself. A\nVideo processed by Engine needs `duration_seconds`: its replacement is refused\nwithout it.",
                         "examples": [
                             {
                                 "duration_seconds": 312,
@@ -31213,9 +31538,10 @@
                                     "string",
                                     "null"
                                 ],
-                                "description": "A link to the Video's thumbnail image, or null until it has one. The link stops\nworking an hour after it was made, so fetch the Video again for a fresh one. A\nwebhook delivered late may carry a link that has already stopped working.",
+                                "description": "A link to the Video's thumbnail image. Null until it has one, and it may be null\nwhile staff have taken the Video down. Don't keep the link: it can stop working,\nwithin an hour at most, so fetch the Video again for a fresh one. A webhook\ndelivered late may carry a link that has already stopped working.",
                                 "examples": [
-                                    "https://media.withlakeview.com/teams/1/videos/01jq8z5k3v9x2m4n6p8r0t1w3y/thumbnails/thumbnail.jpg?X-Amz-Signature=abc"
+                                    "https://media.withlakeview.com/teams/1/videos/01jq8z5k3v9x2m4n6p8r0t1w3y/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
+                                    "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y/poster"
                                 ]
                             },
                             "resolution_width": {

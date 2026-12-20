@@ -385,6 +385,12 @@ func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (an
 			return nil, err
 		}
 		return map[string]any{"id": registration.ID, "join_url": registration.JoinURL}, nil
+	case "liveStreams.prepare":
+		stream, err := client.LiveStreams.Prepare(ctx, text("live_stream_id"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": stream.ID, "preparation": stream.Preparation}, nil
 	}
 	return nil, fmt.Errorf("the runner does not know the call %s.%s", c.Call.Resource, c.Call.Method)
 }
