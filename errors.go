@@ -41,6 +41,7 @@ const (
 	ErrLiveCapacityUnavailable     Kind = "live_capacity_unavailable"
 	ErrLiveDisabled                Kind = "live_disabled"
 	ErrLiveBridgeDispatchFailed    Kind = "live_bridge_dispatch_failed"
+	ErrUploadSizeUnverified        Kind = "upload_size_unverified"
 	ErrServiceUnavailable          Kind = "service_unavailable"
 	ErrServerError                 Kind = "server_error"
 	ErrUnknown                     Kind = "unknown"
@@ -85,7 +86,7 @@ var kindCategories = map[Kind]string{
 	ErrOverageBudgetExceeded: CategoryQuota, ErrLiveAllowanceExhausted: CategoryQuota, ErrLiveConcurrencyLimitReached: CategoryQuota,
 	ErrProviderBudgetExhausted: CategoryProvider, ErrLiveCapacityUnavailable: CategoryProvider,
 	ErrLiveDisabled: CategoryProvider, ErrLiveBridgeDispatchFailed: CategoryProvider,
-	ErrServiceUnavailable: CategoryServer, ErrServerError: CategoryServer,
+	ErrUploadSizeUnverified: CategoryServer, ErrServiceUnavailable: CategoryServer, ErrServerError: CategoryServer,
 }
 
 // Error is every error this package makes. Only a context's own error, when

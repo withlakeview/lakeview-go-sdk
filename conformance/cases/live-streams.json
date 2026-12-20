@@ -1,0 +1,266 @@
+[
+  {
+    "id": "live-streams/prepare-reads-the-preparation",
+    "about": "A prepare call is a POST with an `Idempotency-Key` and returns the Live Stream with its `preparation` as the API sent it.",
+    "kind": "call",
+    "call": {
+      "resource": "liveStreams",
+      "method": "prepare",
+      "args": {
+        "live_stream_id": "ls-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-streams/ls-1/prepare",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "ls-1",
+              "type": "live-streams",
+              "attributes": {
+                "team_id": "42",
+                "created_by": {
+                  "type": "api_key",
+                  "id": "7"
+                },
+                "title": "Quarterly all-hands",
+                "custom_fields": {},
+                "field_schema_id": null,
+                "not_matching_fields": [],
+                "status": "scheduled",
+                "feeder_kind": "encoder",
+                "video_id": null,
+                "watch_url": "https://media.example.test/live/ls-1",
+                "video_url": null,
+                "dvr_mode": true,
+                "recording_pending": false,
+                "latency_tier": "normal",
+                "feed_connected": false,
+                "viewers": null,
+                "scheduled_start_at": "2026-12-14T17:00:00.000000Z",
+                "planned_minutes": 60,
+                "preparation": {
+                  "state": "preparing",
+                  "reason": null,
+                  "prepares_at": null
+                },
+                "feed_last_seen_at": null,
+                "reserved_at": "2026-12-14T09:30:00.000000Z",
+                "feed_connected_at": null,
+                "went_live_at": null,
+                "ended_at": null,
+                "archived_at": null,
+                "created_at": "2026-12-14T09:30:00.000000Z",
+                "updated_at": "2026-12-14T16:10:00.000000Z",
+                "bridge": null,
+                "restream_destinations": []
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "ls-1",
+        "preparation": {
+          "state": "preparing",
+          "reason": null,
+          "prepares_at": null
+        }
+      }
+    }
+  },
+  {
+    "id": "live-streams/prepare-waits-for-capacity-with-the-same-key",
+    "about": "When no live capacity is free, the prepare call is sent again after the Retry-After delay with the same `Idempotency-Key`, and the answer's `preparation` is read.",
+    "kind": "call",
+    "call": {
+      "resource": "liveStreams",
+      "method": "prepare",
+      "args": {
+        "live_stream_id": "ls-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-streams/ls-1/prepare",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "1"
+          },
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "live_capacity_unavailable",
+                "title": "Title for live_capacity_unavailable.",
+                "detail": "Detail for live_capacity_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from live_capacity_unavailable.",
+                  "category": "provider",
+                  "retry_after_seconds": 1
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_capacity_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-streams/ls-1/prepare",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a"
+        },
+        "wait_before_ms": 1250,
+        "response": {
+          "status": 200,
+          "json": {
+            "data": {
+              "id": "ls-1",
+              "type": "live-streams",
+              "attributes": {
+                "team_id": "42",
+                "created_by": {
+                  "type": "api_key",
+                  "id": "7"
+                },
+                "title": "Quarterly all-hands",
+                "custom_fields": {},
+                "field_schema_id": null,
+                "not_matching_fields": [],
+                "status": "scheduled",
+                "feeder_kind": "encoder",
+                "video_id": null,
+                "watch_url": "https://media.example.test/live/ls-1",
+                "video_url": null,
+                "dvr_mode": true,
+                "recording_pending": false,
+                "latency_tier": "normal",
+                "feed_connected": false,
+                "viewers": null,
+                "scheduled_start_at": "2026-12-14T17:00:00.000000Z",
+                "planned_minutes": 60,
+                "preparation": {
+                  "state": "ready",
+                  "reason": null,
+                  "prepares_at": null
+                },
+                "feed_last_seen_at": null,
+                "reserved_at": "2026-12-14T09:30:00.000000Z",
+                "feed_connected_at": null,
+                "went_live_at": null,
+                "ended_at": null,
+                "archived_at": null,
+                "created_at": "2026-12-14T09:30:00.000000Z",
+                "updated_at": "2026-12-14T16:10:00.000000Z",
+                "bridge": null,
+                "restream_destinations": []
+              }
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "ls-1",
+        "preparation": {
+          "state": "ready",
+          "reason": null,
+          "prepares_at": null
+        }
+      }
+    }
+  },
+  {
+    "id": "live-streams/prepare-refused-for-a-stream-that-cannot-be-prepared",
+    "about": "A stream that is not scheduled, has a feed, or runs on a server that prepares itself is refused with `live_stream_state_conflict`, which is not sent again.",
+    "kind": "call",
+    "call": {
+      "resource": "liveStreams",
+      "method": "prepare",
+      "args": {
+        "live_stream_id": "ls-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "https://api.example.test/api/v1/live-streams/ls-1/prepare",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": "a"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "live_stream_state_conflict",
+                "title": "Title for live_stream_state_conflict.",
+                "detail": "Detail for live_stream_state_conflict.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from live_stream_state_conflict.",
+                  "category": "invalid_request"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_stream_state_conflict"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_stream_state_conflict",
+        "code": "live_stream_state_conflict",
+        "status": 409,
+        "category": "invalid_request",
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  }
+]

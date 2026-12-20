@@ -413,7 +413,7 @@ type CaptionTranslation struct {
 	Language string `json:"language"`
 	// `queued` when a translation was sent off. `skipped` when nothing was done for this language. `requires_confirmation` when it would overwrite a translation someone edited by hand: nothing is sent or charged until you ask again with `force`.
 	Status CaptionTranslationStatus `json:"status"`
-	// Why the language was skipped or needs confirmation, or null when it was queued. `same_as_source` when it is the language being translated from, `already_translated` when a caption in that language exists and `retranslate` was not sent, `human_caption` when that caption was uploaded by a person (it is never overwritten, even with `force`), and `edited_translation` with `requires_confirmation`.
+	// Why the language was skipped or needs confirmation, or null when it was queued. `same_as_source` when it is the language being translated from, `already_translated` when a caption in that language exists and `retranslate` was not sent, `human_caption` when that caption was uploaded by a person (it is never overwritten, even with `force`; delete that caption to translate the language again), and `edited_translation` with `requires_confirmation`.
 	Detail *string `json:"detail"`
 }
 
@@ -2037,6 +2037,12 @@ type LiveStream struct {
 	// stream booked for later holds room on a live server for this long. Null for a
 	// stream with no scheduled start.
 	PlannedMinutes *int64 `json:"planned_minutes"`
+	// Whether the stream's live server is ready for the encoder. `state` is `not_prepared`,
+	// `preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is
+	// prepared by itself; prepare it sooner with the prepare action. `reason` says why it is
+	// `unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or
+	// ended, and for a stream on a server that needs no preparing.
+	Preparation map[string]any `json:"preparation"`
 	// When the feed was last seen arriving, or null if it never has.
 	FeedLastSeenAt *string `json:"feed_last_seen_at"`
 	// When capacity was reserved for the stream, which happens when it is created.
@@ -2173,6 +2179,12 @@ type LiveStreamCredential struct {
 	// stream booked for later holds room on a live server for this long. Null for a
 	// stream with no scheduled start.
 	PlannedMinutes *int64 `json:"planned_minutes"`
+	// Whether the stream's live server is ready for the encoder. `state` is `not_prepared`,
+	// `preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is
+	// prepared by itself; prepare it sooner with the prepare action. `reason` says why it is
+	// `unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or
+	// ended, and for a stream on a server that needs no preparing.
+	Preparation map[string]any `json:"preparation"`
 	// When the feed was last seen arriving, or null if it never has.
 	FeedLastSeenAt *string `json:"feed_last_seen_at"`
 	// When capacity was reserved for the stream, which happens when it is created.
@@ -2695,7 +2707,7 @@ func (d *OperationDocument) UnmarshalJSON(b []byte) error {
 type OperationError struct {
 	// `rejected` when Lakeview turned the Source down, for example for running longer than the Plan allows. `capacity` when the work did not fit the box it ran on, for example because it ran out of memory or time. `deterministic` when the Source is broken, so a retry would fail the same way. Null when the failure was not classified.
 	Class *string `json:"class"`
-	// With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap` or `wall-timeout`. Null when no reason was recorded.
+	// With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout` or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.
 	Reason *string `json:"reason"`
 }
 
@@ -4120,9 +4132,10 @@ type Video struct {
 	Orientation *string `json:"orientation"`
 	// The length of the Video in whole seconds, or null until it is known.
 	Duration *int64 `json:"duration"`
-	// A link to the Video's thumbnail image, or null until it has one. The link stops
-	// working an hour after it was made, so fetch the Video again for a fresh one. A
-	// webhook delivered late may carry a link that has already stopped working.
+	// A link to the Video's thumbnail image. Null until it has one, and it may be null
+	// while staff have taken the Video down. Don't keep the link: it can stop working,
+	// within an hour at most, so fetch the Video again for a fresh one. A webhook
+	// delivered late may carry a link that has already stopped working.
 	ThumbnailURL *string `json:"thumbnail_url"`
 	// The width of the Source in pixels, or null until it is known.
 	ResolutionWidth *int64 `json:"resolution_width"`
@@ -4657,7 +4670,9 @@ type VideosReplaceSourceParams struct {
 	Parts []VideosReplaceSourceParamsPart `json:"parts"`
 	// What your client already knows about the new file: `duration_seconds`,
 	// `resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving
-	// it out clears the Video's old values until Lakeview reads the new file itself.
+	// it out clears the Video's old values until Lakeview reads the new file itself. A
+	// Video processed by Engine needs `duration_seconds`: its replacement is refused
+	// without it.
 	SourceMetadata *VideosReplaceSourceParamsSourceMetadata `json:"source_metadata,omitzero"`
 }
 
@@ -4680,7 +4695,9 @@ type VideosReplaceSourceParamsPart struct {
 
 // What your client already knows about the new file: `duration_seconds`,
 // `resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving
-// it out clears the Video's old values until Lakeview reads the new file itself.
+// it out clears the Video's old values until Lakeview reads the new file itself. A
+// Video processed by Engine needs `duration_seconds`: its replacement is refused
+// without it.
 type VideosReplaceSourceParamsSourceMetadata struct {
 	// The length of the file in whole seconds, at least 1.
 	DurationSeconds Nullable[int64] `json:"duration_seconds,omitzero"`

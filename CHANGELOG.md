@@ -2,6 +2,14 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- `LiveStreams.Prepare` asks Lakeview to prepare a scheduled stream for its encoder now instead of 30 minutes before its start, so the encoder can connect early. It returns the Live Stream.
+- `LiveStream.Preparation` and `LiveStreamCredential.Preparation`: `state` (`not_prepared`, `preparing`, `ready` or `unable`), `reason` and `prepares_at`, as the API sends them, or nil once the stream has a feed or ended, and for a stream on a server that needs no preparing.
+- `ErrUploadSizeUnverified`, in the `server` category: storage could not report the size of an uploaded file, so the Upload Session failed; start a new upload.
+
 ## [0.3.0] - 2026-12-16
 
 The SDK is cut to its core and follows version 0.7.0 of the API description. Everything but connecting, sending with retries, the one error type, paging, the multipart upload and the webhook signature check is generated from the API description, and every generated method is one request of the API. Most programs written for 0.2.0 need changes; each line below says what to change.
