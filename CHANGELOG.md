@@ -9,6 +9,13 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 - `LiveStreams.Prepare` asks Lakeview to prepare a scheduled stream for its encoder now instead of 30 minutes before its start, so the encoder can connect early. It returns the Live Stream.
 - `LiveStream.Preparation` and `LiveStreamCredential.Preparation`: `state` (`not_prepared`, `preparing`, `ready` or `unable`), `reason` and `prepares_at`, as the API sends them, or nil once the stream has a feed or ended, and for a stream on a server that needs no preparing.
 - `ErrUploadSizeUnverified`, in the `server` category: storage could not report the size of an uploaded file, so the Upload Session failed; start a new upload.
+- `ExpectedViewers` on `LiveEventsCreateParams`, `LiveEventsRescheduleParams` and `LiveStreamsMeetingParams`: the expected number of concurrent viewers, up to your Team's realtime limit.
+- `LiveStream.IngestServerURL` and `LiveStreamCredential.IngestServerURL`: the RTMP server address to enter in your encoder. Read it again after moving the scheduled start.
+- `RecordingSource` on `LiveStreamBridge` and `LiveStreamCredentialBridge`: which recording the replay came from. `OperationError.Message`: a short explanation for the customer.
+
+### Removed
+
+- BREAKING: `ErrLiveDisabled` is gone. The API no longer returns the code `live_disabled`; an error that still carried it would have the kind `ErrUnknown`.
 
 ## [0.3.0] - 2026-12-16
 
