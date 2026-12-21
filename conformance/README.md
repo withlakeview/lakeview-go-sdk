@@ -154,7 +154,7 @@ An API error, built from an error answer of the API:
 | `unauthenticated` | `authentication` |
 | `rate_limited` | `rate_limit` |
 | `storage_quota_exceeded`, `feature_not_on_plan`, `allowance_exceeded`, `overage_budget_exceeded`, `live_allowance_exhausted`, `live_concurrency_limit_reached` | `quota` |
-| `provider_budget_exhausted`, `live_capacity_unavailable`, `live_disabled`, `live_bridge_dispatch_failed` | `provider` |
+| `provider_budget_exhausted`, `live_capacity_unavailable`, `live_bridge_dispatch_failed` | `provider` |
 | `upload_size_unverified`, `service_unavailable`, `server_error` | `server` |
 | `unknown` | none (`null`) |
 

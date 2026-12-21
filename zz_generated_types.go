@@ -1681,6 +1681,8 @@ type LiveEventsCreateParams struct {
 	// meeting the Meeting Bot joins, `studio` for the Studio in the browser, or `video` for
 	// a ready Video played at the start time.
 	Source BroadcastSource `json:"source"`
+	// Expected concurrent viewers for a meeting or Studio event, up to your Team's realtime limit.
+	ExpectedViewers Nullable[int64] `json:"expected_viewers,omitzero"`
 	// The event's name, shown on its page.
 	Title string `json:"title"`
 	// When the event starts, in the future, as an ISO 8601 time.
@@ -1780,6 +1782,8 @@ type LiveEventsRescheduleParams struct {
 	ScheduledStartAt string `json:"scheduled_start_at"`
 	// The time zone the event's page shows its times in. The event keeps its own when left out.
 	Timezone *string `json:"timezone,omitzero"`
+	// Omit to keep the estimate or send null to clear it. Available for meetings and unopened Studio events.
+	ExpectedViewers Nullable[int64] `json:"expected_viewers,omitzero"`
 }
 
 // LiveEventsUpdateParams holds what LiveEvents.Update sends besides the ids in its path.
@@ -2043,6 +2047,10 @@ type LiveStream struct {
 	// `unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or
 	// ended, and for a stream on a server that needs no preparing.
 	Preparation map[string]any `json:"preparation"`
+	// The RTMP server address to enter in your encoder, with the stream key from the create
+	// response. Moving the scheduled start can change it, so read it again after a move.
+	// Null for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.
+	IngestServerURL *string `json:"ingest_server_url"`
 	// When the feed was last seen arriving, or null if it never has.
 	FeedLastSeenAt *string `json:"feed_last_seen_at"`
 	// When capacity was reserved for the stream, which happens when it is created.
@@ -2064,7 +2072,8 @@ type LiveStream struct {
 	// `status` is the bot's state, `status_label` says it in words, `failure_reason`
 	// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 	// `in_english` says whether the call was booked as English, which gives it a live
-	// transcript.
+	// transcript. `recording_source` says which recording the replay came from:
+	// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
 	Bridge *LiveStreamBridge `json:"bridge"`
 	// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
 	// fields as a restream destination, with its `id`. A change takes effect the next
@@ -2082,7 +2091,8 @@ func (v *LiveStream) UnmarshalJSON(b []byte) error {
 // `status` is the bot's state, `status_label` says it in words, `failure_reason`
 // explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 // `in_english` says whether the call was booked as English, which gives it a live
-// transcript.
+// transcript. `recording_source` says which recording the replay came from:
+// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
 type LiveStreamBridge struct {
 	// The Meeting Bot's state, such as `joining`, `waiting_room`, `in_call` or `ended`.
 	Status string `json:"status"`
@@ -2096,6 +2106,10 @@ type LiveStreamBridge struct {
 	// Whether the call is in English, as said when it was booked. Only an English call
 	// has a live transcript. Captions for any other call are made from the recording.
 	InEnglish bool `json:"in_english"`
+	// Which recording the stream's replay came from: `meeting_provider` (the meeting
+	// service's recording), `engine` (Lakeview's own recording of the broadcast, used when
+	// the meeting service had none) or `relay_dump`. Null until a recording is picked.
+	RecordingSource *string `json:"recording_source"`
 }
 
 // UnmarshalJSON checks that the fields the API always sends are there.
@@ -2185,6 +2199,10 @@ type LiveStreamCredential struct {
 	// `unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or
 	// ended, and for a stream on a server that needs no preparing.
 	Preparation map[string]any `json:"preparation"`
+	// The RTMP server address to enter in your encoder, with the stream key from the create
+	// response. Moving the scheduled start can change it, so read it again after a move.
+	// Null for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.
+	IngestServerURL *string `json:"ingest_server_url"`
 	// When the feed was last seen arriving, or null if it never has.
 	FeedLastSeenAt *string `json:"feed_last_seen_at"`
 	// When capacity was reserved for the stream, which happens when it is created.
@@ -2206,7 +2224,8 @@ type LiveStreamCredential struct {
 	// `status` is the bot's state, `status_label` says it in words, `failure_reason`
 	// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 	// `in_english` says whether the call was booked as English, which gives it a live
-	// transcript.
+	// transcript. `recording_source` says which recording the replay came from:
+	// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
 	Bridge *LiveStreamCredentialBridge `json:"bridge"`
 	// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
 	// fields as a restream destination, with its `id`. A change takes effect the next
@@ -2227,7 +2246,8 @@ func (v *LiveStreamCredential) UnmarshalJSON(b []byte) error {
 // `status` is the bot's state, `status_label` says it in words, `failure_reason`
 // explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 // `in_english` says whether the call was booked as English, which gives it a live
-// transcript.
+// transcript. `recording_source` says which recording the replay came from:
+// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
 type LiveStreamCredentialBridge struct {
 	// The Meeting Bot's state, such as `joining`, `waiting_room`, `in_call` or `ended`.
 	Status string `json:"status"`
@@ -2241,6 +2261,10 @@ type LiveStreamCredentialBridge struct {
 	// Whether the call is in English, as said when it was booked. Only an English call
 	// has a live transcript. Captions for any other call are made from the recording.
 	InEnglish bool `json:"in_english"`
+	// Which recording the stream's replay came from: `meeting_provider` (the meeting
+	// service's recording), `engine` (Lakeview's own recording of the broadcast, used when
+	// the meeting service had none) or `relay_dump`. Null until a recording is picked.
+	RecordingSource *string `json:"recording_source"`
 }
 
 // UnmarshalJSON checks that the fields the API always sends are there.
@@ -2435,6 +2459,8 @@ type LiveStreamsMeetingParams struct {
 	// again. Defaults to 60, and can be no longer than the longest recording your plan
 	// keeps. A stream that runs past it carries on.
 	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
+	// Expected concurrent viewers for a scheduled meeting, up to your Team's realtime limit.
+	ExpectedViewers Nullable[int64] `json:"expected_viewers,omitzero"`
 	// Whether the call is in English. Live transcription only understands English, so
 	// only an English call gets a transcript while it is live. Captions for any other
 	// call are made from the recording afterwards, in the language spoken.
@@ -2707,8 +2733,10 @@ func (d *OperationDocument) UnmarshalJSON(b []byte) error {
 type OperationError struct {
 	// `rejected` when Lakeview turned the Source down, for example for running longer than the Plan allows. `capacity` when the work did not fit the box it ran on, for example because it ran out of memory or time. `deterministic` when the Source is broken, so a retry would fail the same way. Null when the failure was not classified.
 	Class *string `json:"class"`
-	// With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout` or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.
+	// With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout`, `stalled` (processing stopped making progress and was ended) or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.
 	Reason *string `json:"reason"`
+	// A short explanation for the customer. An interrupted encode can have a message even when class and reason are null.
+	Message *string `json:"message"`
 }
 
 // How far the work has got, overall and for each stage.

@@ -8663,7 +8663,7 @@
                         }
                     },
                     "503": {
-                        "description": "No live capacity is free; retry after the Retry-After delay (live_capacity_unavailable). Live streaming is switched off for everyone. Do not retry on a timer: it stays off until an operator turns it back on (live_disabled).",
+                        "description": "No live capacity is free; retry after the Retry-After delay (live_capacity_unavailable).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -9020,7 +9020,7 @@
                         }
                     },
                     "503": {
-                        "description": "No live capacity is free; retry after the Retry-After delay (live_capacity_unavailable). Live streaming is switched off for everyone. Do not retry on a timer: it stays off until an operator turns it back on (live_disabled).",
+                        "description": "No live capacity is free; retry after the Retry-After delay (live_capacity_unavailable).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -10326,7 +10326,7 @@
         "/v1/operations/{operation}/cancel": {
             "post": {
                 "operationId": "v1.operations.cancel",
-                "description": "Asks the worker to stop. The worker stops when it finishes its current step. Returns the\nOperation, so you can keep polling until it shows `cancelled`. If the workers can't be\nreached, this returns a server error you can retry, so a failed cancel is never silent.",
+                "description": "Cancels the Engine Operation and returns its updated status.",
                 "summary": "Cancel an Operation",
                 "tags": [
                     "Operations"
@@ -22462,7 +22462,6 @@
                                         "live_capacity_unavailable",
                                         "live_allowance_exhausted",
                                         "live_concurrency_limit_reached",
-                                        "live_disabled",
                                         "live_bridge_dispatch_failed",
                                         "live_stream_state_conflict",
                                         "upload_size_unverified",
@@ -23562,6 +23561,17 @@
                             90
                         ],
                         "minimum": 15
+                    },
+                    "expected_viewers": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Expected concurrent viewers for a scheduled meeting, up to your Team's realtime limit.",
+                        "examples": [
+                            42
+                        ],
+                        "minimum": 1
                     },
                     "in_english": {
                         "type": "boolean",
@@ -26600,8 +26610,8 @@
                                 "description": "Where your encoder sends: the server address and the stream key. Set only on the\nanswer that creates an `encoder` event, and shown once: store the stream key then.\nNull on every other answer.",
                                 "examples": [
                                     {
-                                        "server_url": "rtmp://ingest-1.withlakeview.com/live",
-                                        "stream_key": "sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
+                                        "server_url": "rtmp://ingest-1.withlakeview.com",
+                                        "stream_key": "550e8400-e29b-41d4-a716-446655440000?user=run&pass=sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
                                     }
                                 ],
                                 "properties": {
@@ -26609,7 +26619,7 @@
                                         "type": "string",
                                         "description": "The RTMP server address to enter in your encoder.",
                                         "examples": [
-                                            "rtmp://ingest-1.withlakeview.com/live"
+                                            "rtmp://ingest-1.withlakeview.com"
                                         ]
                                     },
                                     "stream_key": {
@@ -26617,7 +26627,7 @@
                                         "format": "password",
                                         "description": "The secret key your encoder sends with the feed. Anyone with the key can\nbroadcast to the event.",
                                         "examples": [
-                                            "sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
+                                            "550e8400-e29b-41d4-a716-446655440000?user=run&pass=sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
                                         ]
                                     }
                                 },
@@ -27150,6 +27160,16 @@
                                 ],
                                 "additionalProperties": {}
                             },
+                            "ingest_server_url": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The RTMP server address to enter in your encoder, with the stream key from the create\nresponse. Moving the scheduled start can change it, so read it again after a move.\nNull for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.",
+                                "examples": [
+                                    "rtmp://ingest-1.withlakeview.com"
+                                ]
+                            },
                             "feed_last_seen_at": {
                                 "type": [
                                     "string",
@@ -27229,14 +27249,15 @@
                                     "object",
                                     "null"
                                 ],
-                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript.",
+                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider`, `engine` or `relay_dump`, and null until one is picked.",
                                 "examples": [
                                     {
                                         "status": "in_call",
                                         "status_label": "The bot is in the meeting",
                                         "failure_reason": null,
                                         "platform": "zoom",
-                                        "in_english": true
+                                        "in_english": true,
+                                        "recording_source": null
                                     }
                                 ],
                                 "properties": {
@@ -27277,6 +27298,16 @@
                                         "examples": [
                                             true
                                         ]
+                                    },
+                                    "recording_source": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Which recording the stream's replay came from: `meeting_provider` (the meeting\nservice's recording), `engine` (Lakeview's own recording of the broadcast, used when\nthe meeting service had none) or `relay_dump`. Null until a recording is picked.",
+                                        "examples": [
+                                            "meeting_provider"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -27284,7 +27315,8 @@
                                     "status_label",
                                     "failure_reason",
                                     "platform",
-                                    "in_english"
+                                    "in_english",
+                                    "recording_source"
                                 ]
                             },
                             "restream_destinations": {
@@ -27313,8 +27345,8 @@
                                 "description": "Where your encoder sends the feed: the RTMP server address and the stream key.\nOnly this response returns the key, so store it now.",
                                 "examples": [
                                     {
-                                        "server_url": "rtmp://ingest-1.withlakeview.com/live",
-                                        "stream_key": "sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
+                                        "server_url": "rtmp://ingest-1.withlakeview.com",
+                                        "stream_key": "550e8400-e29b-41d4-a716-446655440000?user=run&pass=sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
                                     }
                                 ],
                                 "properties": {
@@ -27322,7 +27354,7 @@
                                         "type": "string",
                                         "description": "The RTMP server address to enter in your encoder.",
                                         "examples": [
-                                            "rtmp://ingest-1.withlakeview.com/live"
+                                            "rtmp://ingest-1.withlakeview.com"
                                         ]
                                     },
                                     "stream_key": {
@@ -27330,7 +27362,7 @@
                                         "format": "password",
                                         "description": "The secret key your encoder sends with the feed, so Lakeview knows which stream\nit is for. Anyone with the key can broadcast to the stream.",
                                         "examples": [
-                                            "sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
+                                            "550e8400-e29b-41d4-a716-446655440000?user=run&pass=sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
                                         ]
                                     }
                                 },
@@ -27360,6 +27392,7 @@
                             "scheduled_start_at",
                             "planned_minutes",
                             "preparation",
+                            "ingest_server_url",
                             "feed_last_seen_at",
                             "reserved_at",
                             "feed_connected_at",
@@ -27605,6 +27638,16 @@
                                 ],
                                 "additionalProperties": {}
                             },
+                            "ingest_server_url": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The RTMP server address to enter in your encoder, with the stream key from the create\nresponse. Moving the scheduled start can change it, so read it again after a move.\nNull for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.",
+                                "examples": [
+                                    "rtmp://ingest-1.withlakeview.com"
+                                ]
+                            },
                             "feed_last_seen_at": {
                                 "type": [
                                     "string",
@@ -27684,14 +27727,15 @@
                                     "object",
                                     "null"
                                 ],
-                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript.",
+                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider`, `engine` or `relay_dump`, and null until one is picked.",
                                 "examples": [
                                     {
                                         "status": "in_call",
                                         "status_label": "The bot is in the meeting",
                                         "failure_reason": null,
                                         "platform": "zoom",
-                                        "in_english": true
+                                        "in_english": true,
+                                        "recording_source": null
                                     }
                                 ],
                                 "properties": {
@@ -27732,6 +27776,16 @@
                                         "examples": [
                                             true
                                         ]
+                                    },
+                                    "recording_source": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Which recording the stream's replay came from: `meeting_provider` (the meeting\nservice's recording), `engine` (Lakeview's own recording of the broadcast, used when\nthe meeting service had none) or `relay_dump`. Null until a recording is picked.",
+                                        "examples": [
+                                            "meeting_provider"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -27739,7 +27793,8 @@
                                     "status_label",
                                     "failure_reason",
                                     "platform",
-                                    "in_english"
+                                    "in_english",
+                                    "recording_source"
                                 ]
                             },
                             "restream_destinations": {
@@ -27784,6 +27839,7 @@
                             "scheduled_start_at",
                             "planned_minutes",
                             "preparation",
+                            "ingest_server_url",
                             "feed_last_seen_at",
                             "reserved_at",
                             "feed_connected_at",
@@ -28263,9 +28319,16 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout` or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.",
+                                        "description": "With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout`, `stalled` (processing stopped making progress and was ended) or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.",
                                         "examples": [
                                             "ffmpeg-exit"
+                                        ]
+                                    },
+                                    "message": {
+                                        "type": "string",
+                                        "description": "A short explanation for the customer. An interrupted encode can have a message even when class and reason are null.",
+                                        "examples": [
+                                            "Processing stopped before the video was ready."
                                         ]
                                     }
                                 },
@@ -29308,6 +29371,14 @@
                         "examples": [
                             "Europe/Amsterdam"
                         ]
+                    },
+                    "expected_viewers": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Omit to keep the estimate or send null to clear it. Available for meetings and unopened Studio events.",
+                        "minimum": 1
                     }
                 },
                 "required": [
@@ -29981,6 +30052,14 @@
                             "encoder"
                         ],
                         "$ref": "#/components/schemas/BroadcastSource"
+                    },
+                    "expected_viewers": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Expected concurrent viewers for a meeting or Studio event, up to your Team's realtime limit.",
+                        "minimum": 1
                     },
                     "title": {
                         "type": "string",

@@ -39,7 +39,6 @@ const (
 	ErrLiveConcurrencyLimitReached Kind = "live_concurrency_limit_reached"
 	ErrProviderBudgetExhausted     Kind = "provider_budget_exhausted"
 	ErrLiveCapacityUnavailable     Kind = "live_capacity_unavailable"
-	ErrLiveDisabled                Kind = "live_disabled"
 	ErrLiveBridgeDispatchFailed    Kind = "live_bridge_dispatch_failed"
 	ErrUploadSizeUnverified        Kind = "upload_size_unverified"
 	ErrServiceUnavailable          Kind = "service_unavailable"
@@ -84,8 +83,7 @@ var kindCategories = map[Kind]string{
 	ErrRateLimited:          CategoryRateLimit,
 	ErrStorageQuotaExceeded: CategoryQuota, ErrFeatureNotOnPlan: CategoryQuota, ErrAllowanceExceeded: CategoryQuota,
 	ErrOverageBudgetExceeded: CategoryQuota, ErrLiveAllowanceExhausted: CategoryQuota, ErrLiveConcurrencyLimitReached: CategoryQuota,
-	ErrProviderBudgetExhausted: CategoryProvider, ErrLiveCapacityUnavailable: CategoryProvider,
-	ErrLiveDisabled: CategoryProvider, ErrLiveBridgeDispatchFailed: CategoryProvider,
+	ErrProviderBudgetExhausted: CategoryProvider, ErrLiveCapacityUnavailable: CategoryProvider, ErrLiveBridgeDispatchFailed: CategoryProvider,
 	ErrUploadSizeUnverified: CategoryServer, ErrServiceUnavailable: CategoryServer, ErrServerError: CategoryServer,
 }
 
