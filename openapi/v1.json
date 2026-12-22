@@ -9272,7 +9272,7 @@
         "/v1/live-streams/{liveStream}/prepare": {
             "post": {
                 "operationId": "v1.live-streams.prepare",
-                "description": "Asks Lakeview to prepare a scheduled stream's live server now instead of 30 minutes before\nits start, so the encoder can connect early. Read `preparation.state` on the stream until it\nis `ready`. Asking again is safe. A preparation that goes unused expires, and the stream\nthen reads `not_prepared` until its normal time. A stream that is not scheduled, has a\nfeed, or runs on a server that prepares itself, returns a 409.",
+                "description": "Asks Lakeview to prepare a scheduled stream's live server now instead of waiting for\n`preparation.prepares_at`, so the encoder can connect early. Read `preparation.state` on the stream until it\nis `ready`. Asking again is safe. A preparation that goes unused expires, and the stream\nthen reads `not_prepared` until its normal time. A stream that is not scheduled, has a\nfeed, or runs on a server that prepares itself, returns a 409.",
                 "summary": "Prepare now",
                 "tags": [
                     "LiveStreams"
@@ -11653,21 +11653,6 @@
                             }
                         }
                     },
-                    "422": {
-                        "description": "The request failed validation.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
                     "401": {
                         "description": "Authentication is required or failed.",
                         "content": {
@@ -11715,6 +11700,21 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -11802,21 +11802,6 @@
                             }
                         }
                     },
-                    "422": {
-                        "description": "The request failed validation.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
                     "404": {
                         "description": "The requested resource does not exist.",
                         "content": {
@@ -11879,6 +11864,21 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -26610,7 +26610,7 @@
                                 "description": "Where your encoder sends: the server address and the stream key. Set only on the\nanswer that creates an `encoder` event, and shown once: store the stream key then.\nNull on every other answer.",
                                 "examples": [
                                     {
-                                        "server_url": "rtmp://ingest-1.withlakeview.com",
+                                        "server_url": "rtmp://ingest-1.withlakeview.com/live",
                                         "stream_key": "550e8400-e29b-41d4-a716-446655440000?user=run&pass=sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
                                     }
                                 ],
@@ -26619,7 +26619,7 @@
                                         "type": "string",
                                         "description": "The RTMP server address to enter in your encoder.",
                                         "examples": [
-                                            "rtmp://ingest-1.withlakeview.com"
+                                            "rtmp://ingest-1.withlakeview.com/live"
                                         ]
                                     },
                                     "stream_key": {
@@ -27167,7 +27167,7 @@
                                 ],
                                 "description": "The RTMP server address to enter in your encoder, with the stream key from the create\nresponse. Moving the scheduled start can change it, so read it again after a move.\nNull for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.",
                                 "examples": [
-                                    "rtmp://ingest-1.withlakeview.com"
+                                    "rtmp://ingest-1.withlakeview.com/live"
                                 ]
                             },
                             "feed_last_seen_at": {
@@ -27249,7 +27249,7 @@
                                     "object",
                                     "null"
                                 ],
-                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider`, `engine` or `relay_dump`, and null until one is picked.",
+                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider` or `engine`, and null until one is picked.",
                                 "examples": [
                                     {
                                         "status": "in_call",
@@ -27304,7 +27304,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "Which recording the stream's replay came from: `meeting_provider` (the meeting\nservice's recording), `engine` (Lakeview's own recording of the broadcast, used when\nthe meeting service had none) or `relay_dump`. Null until a recording is picked.",
+                                        "description": "Which recording the stream's replay came from: `meeting_provider` (the meeting\nservice's recording) or `engine` (Engine's own recording of the broadcast, used when\nthe meeting service had none). Null until a recording is picked.",
                                         "examples": [
                                             "meeting_provider"
                                         ]
@@ -27345,7 +27345,7 @@
                                 "description": "Where your encoder sends the feed: the RTMP server address and the stream key.\nOnly this response returns the key, so store it now.",
                                 "examples": [
                                     {
-                                        "server_url": "rtmp://ingest-1.withlakeview.com",
+                                        "server_url": "rtmp://ingest-1.withlakeview.com/live",
                                         "stream_key": "550e8400-e29b-41d4-a716-446655440000?user=run&pass=sk_live_4Fz8qLm2Rt7Vx1Nc9Bw3Ks6Hd0Jp5Ye8Ua2Gi7QW"
                                     }
                                 ],
@@ -27354,7 +27354,7 @@
                                         "type": "string",
                                         "description": "The RTMP server address to enter in your encoder.",
                                         "examples": [
-                                            "rtmp://ingest-1.withlakeview.com"
+                                            "rtmp://ingest-1.withlakeview.com/live"
                                         ]
                                     },
                                     "stream_key": {
@@ -27645,7 +27645,7 @@
                                 ],
                                 "description": "The RTMP server address to enter in your encoder, with the stream key from the create\nresponse. Moving the scheduled start can change it, so read it again after a move.\nNull for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.",
                                 "examples": [
-                                    "rtmp://ingest-1.withlakeview.com"
+                                    "rtmp://ingest-1.withlakeview.com/live"
                                 ]
                             },
                             "feed_last_seen_at": {
@@ -27727,7 +27727,7 @@
                                     "object",
                                     "null"
                                 ],
-                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider`, `engine` or `relay_dump`, and null until one is picked.",
+                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider` or `engine`, and null until one is picked.",
                                 "examples": [
                                     {
                                         "status": "in_call",
@@ -27782,7 +27782,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "Which recording the stream's replay came from: `meeting_provider` (the meeting\nservice's recording), `engine` (Lakeview's own recording of the broadcast, used when\nthe meeting service had none) or `relay_dump`. Null until a recording is picked.",
+                                        "description": "Which recording the stream's replay came from: `meeting_provider` (the meeting\nservice's recording) or `engine` (Engine's own recording of the broadcast, used when\nthe meeting service had none). Null until a recording is picked.",
                                         "examples": [
                                             "meeting_provider"
                                         ]
@@ -29522,6 +29522,33 @@
                                     "idle"
                                 ]
                             },
+                            "delivery": {
+                                "type": "string",
+                                "description": "Whether the current settings are pending, applied or refused.\nAfter the stream ends, this is the last recorded delivery state.\nPending means Lakeview received no confirmation or refusal and will\nmake no further attempts.",
+                                "enum": [
+                                    "applied",
+                                    "pending",
+                                    "refused"
+                                ],
+                                "examples": [
+                                    "pending"
+                                ]
+                            },
+                            "delivery_refusal": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "For `too_many_destinations`, at most five destinations can be on at once.\nRemove another one and Lakeview sends these settings again.\nFor `stale`, change this destination or remove it and add it again.\nNull with `delivery: refused` means Lakeview cannot name the reason.\nAlso null when delivery is pending or applied.",
+                                "enum": [
+                                    "stale",
+                                    "too_many_destinations",
+                                    null
+                                ],
+                                "examples": [
+                                    null
+                                ]
+                            },
                             "failure_reason": {
                                 "type": [
                                     "string",
@@ -29545,6 +29572,8 @@
                             "platform",
                             "url",
                             "state",
+                            "delivery",
+                            "delivery_refusal",
                             "failure_reason",
                             "state_changed_at"
                         ]
@@ -32671,7 +32700,9 @@
                     "live_event.ended",
                     "live_event.cancelled",
                     "live_event.replay_ready",
-                    "registration.created"
+                    "registration.created",
+                    "operation.succeeded",
+                    "operation.failed"
                 ],
                 "title": "WebhookEvent"
             },
@@ -33157,6 +33188,234 @@
                                             "stage": {
                                                 "type": "string",
                                                 "description": "Present only on `processing.stage.*` events: the key of the stage the event is about. The job `data` is the same as on the other processing events."
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Return any 2xx status to acknowledge receipt. A non-2xx response or a timeout is retried on a fixed schedule, waiting 5 seconds, 30 seconds, 2 minutes, 15 minutes, 1 hour, 4 hours after successive failures, each wait varied by up to 20% either way. A delivery held back by the per-endpoint concurrency limit uses up attempts too. After 7 attempts the delivery is dead-lettered."
+                    }
+                }
+            }
+        },
+        "operation": {
+            "post": {
+                "summary": "Operation event",
+                "description": "Delivered once when a long-running job finishes: `operation.succeeded` (a partial success too, with the attribute `partial: true`) or `operation.failed`. A cancelled job sends neither. The `data` is the JSON:API `operations` resource object, identical to a `GET /v1/operations/{operation}` read. The `*` subscription leaves these events out: subscribe to `operation.*` or to each by name.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "event",
+                                    "api_version",
+                                    "data",
+                                    "meta"
+                                ],
+                                "properties": {
+                                    "event": {
+                                        "$ref": "#/components/schemas/WebhookEvent",
+                                        "description": "The event name. An endpoint receives only the events it subscribes to."
+                                    },
+                                    "api_version": {
+                                        "type": "string",
+                                        "const": "v1"
+                                    },
+                                    "data": {
+                                        "type": "object",
+                                        "description": "The JSON:API resource object for the subject, identical in shape to the REST read for that resource.",
+                                        "required": [
+                                            "type",
+                                            "id",
+                                            "attributes"
+                                        ],
+                                        "properties": {
+                                            "type": {
+                                                "type": "string",
+                                                "const": "operations"
+                                            },
+                                            "id": {
+                                                "type": "string"
+                                            },
+                                            "attributes": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "meta": {
+                                        "type": "object",
+                                        "required": [
+                                            "event_id",
+                                            "created_at"
+                                        ],
+                                        "properties": {
+                                            "event_id": {
+                                                "type": "string",
+                                                "description": "A unique ID for the event: `evt_` followed by a ULID. Every retry of the same event carries the same ID."
+                                            },
+                                            "created_at": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "description": "ISO-8601 Zulu timestamp of when the event was recorded."
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Return any 2xx status to acknowledge receipt. A non-2xx response or a timeout is retried on a fixed schedule, waiting 5 seconds, 30 seconds, 2 minutes, 15 minutes, 1 hour, 4 hours after successive failures, each wait varied by up to 20% either way. A delivery held back by the per-endpoint concurrency limit uses up attempts too. After 7 attempts the delivery is dead-lettered."
+                    }
+                }
+            }
+        },
+        "live-stream": {
+            "post": {
+                "summary": "Live stream lifecycle event",
+                "description": "Delivered at each `livestream.*` moment of a live stream, from `livestream.created` to `livestream.archived`. The `data` is the JSON:API `live-streams` resource object, identical to a `GET /v1/live-streams/{liveStream}` read. On `livestream.cancelled` and `livestream.scheduling_failed`, `meta.reason` says why.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "event",
+                                    "api_version",
+                                    "data",
+                                    "meta"
+                                ],
+                                "properties": {
+                                    "event": {
+                                        "$ref": "#/components/schemas/WebhookEvent",
+                                        "description": "The event name. An endpoint receives only the events it subscribes to."
+                                    },
+                                    "api_version": {
+                                        "type": "string",
+                                        "const": "v1"
+                                    },
+                                    "data": {
+                                        "type": "object",
+                                        "description": "The JSON:API resource object for the subject, identical in shape to the REST read for that resource.",
+                                        "required": [
+                                            "type",
+                                            "id",
+                                            "attributes"
+                                        ],
+                                        "properties": {
+                                            "type": {
+                                                "type": "string",
+                                                "const": "live-streams"
+                                            },
+                                            "id": {
+                                                "type": "string"
+                                            },
+                                            "attributes": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "meta": {
+                                        "type": "object",
+                                        "required": [
+                                            "event_id",
+                                            "created_at"
+                                        ],
+                                        "properties": {
+                                            "event_id": {
+                                                "type": "string",
+                                                "description": "A unique ID for the event: `evt_` followed by a ULID. Every retry of the same event carries the same ID."
+                                            },
+                                            "created_at": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "description": "ISO-8601 Zulu timestamp of when the event was recorded."
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Return any 2xx status to acknowledge receipt. A non-2xx response or a timeout is retried on a fixed schedule, waiting 5 seconds, 30 seconds, 2 minutes, 15 minutes, 1 hour, 4 hours after successive failures, each wait varied by up to 20% either way. A delivery held back by the per-endpoint concurrency limit uses up attempts too. After 7 attempts the delivery is dead-lettered."
+                    }
+                }
+            }
+        },
+        "screening": {
+            "post": {
+                "summary": "Screening lifecycle event",
+                "description": "Delivered when a Screening starts (`screening.started`) and when it ends (`screening.ended`). The `data` is the JSON:API `screenings` resource object.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "event",
+                                    "api_version",
+                                    "data",
+                                    "meta"
+                                ],
+                                "properties": {
+                                    "event": {
+                                        "$ref": "#/components/schemas/WebhookEvent",
+                                        "description": "The event name. An endpoint receives only the events it subscribes to."
+                                    },
+                                    "api_version": {
+                                        "type": "string",
+                                        "const": "v1"
+                                    },
+                                    "data": {
+                                        "type": "object",
+                                        "description": "The JSON:API resource object for the subject, identical in shape to the REST read for that resource.",
+                                        "required": [
+                                            "type",
+                                            "id",
+                                            "attributes"
+                                        ],
+                                        "properties": {
+                                            "type": {
+                                                "type": "string",
+                                                "const": "screenings"
+                                            },
+                                            "id": {
+                                                "type": "string"
+                                            },
+                                            "attributes": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "meta": {
+                                        "type": "object",
+                                        "required": [
+                                            "event_id",
+                                            "created_at"
+                                        ],
+                                        "properties": {
+                                            "event_id": {
+                                                "type": "string",
+                                                "description": "A unique ID for the event: `evt_` followed by a ULID. Every retry of the same event carries the same ID."
+                                            },
+                                            "created_at": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "description": "ISO-8601 Zulu timestamp of when the event was recorded."
                                             }
                                         }
                                     }

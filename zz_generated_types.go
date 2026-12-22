@@ -2073,7 +2073,7 @@ type LiveStream struct {
 	// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 	// `in_english` says whether the call was booked as English, which gives it a live
 	// transcript. `recording_source` says which recording the replay came from:
-	// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+	// `meeting_provider` or `engine`, and null until one is picked.
 	Bridge *LiveStreamBridge `json:"bridge"`
 	// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
 	// fields as a restream destination, with its `id`. A change takes effect the next
@@ -2092,7 +2092,7 @@ func (v *LiveStream) UnmarshalJSON(b []byte) error {
 // explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 // `in_english` says whether the call was booked as English, which gives it a live
 // transcript. `recording_source` says which recording the replay came from:
-// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+// `meeting_provider` or `engine`, and null until one is picked.
 type LiveStreamBridge struct {
 	// The Meeting Bot's state, such as `joining`, `waiting_room`, `in_call` or `ended`.
 	Status string `json:"status"`
@@ -2107,8 +2107,8 @@ type LiveStreamBridge struct {
 	// has a live transcript. Captions for any other call are made from the recording.
 	InEnglish bool `json:"in_english"`
 	// Which recording the stream's replay came from: `meeting_provider` (the meeting
-	// service's recording), `engine` (Lakeview's own recording of the broadcast, used when
-	// the meeting service had none) or `relay_dump`. Null until a recording is picked.
+	// service's recording) or `engine` (Engine's own recording of the broadcast, used when
+	// the meeting service had none). Null until a recording is picked.
 	RecordingSource *string `json:"recording_source"`
 }
 
@@ -2225,7 +2225,7 @@ type LiveStreamCredential struct {
 	// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 	// `in_english` says whether the call was booked as English, which gives it a live
 	// transcript. `recording_source` says which recording the replay came from:
-	// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+	// `meeting_provider` or `engine`, and null until one is picked.
 	Bridge *LiveStreamCredentialBridge `json:"bridge"`
 	// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
 	// fields as a restream destination, with its `id`. A change takes effect the next
@@ -2247,7 +2247,7 @@ func (v *LiveStreamCredential) UnmarshalJSON(b []byte) error {
 // explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 // `in_english` says whether the call was booked as English, which gives it a live
 // transcript. `recording_source` says which recording the replay came from:
-// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+// `meeting_provider` or `engine`, and null until one is picked.
 type LiveStreamCredentialBridge struct {
 	// The Meeting Bot's state, such as `joining`, `waiting_room`, `in_call` or `ended`.
 	Status string `json:"status"`
@@ -2262,8 +2262,8 @@ type LiveStreamCredentialBridge struct {
 	// has a live transcript. Captions for any other call are made from the recording.
 	InEnglish bool `json:"in_english"`
 	// Which recording the stream's replay came from: `meeting_provider` (the meeting
-	// service's recording), `engine` (Lakeview's own recording of the broadcast, used when
-	// the meeting service had none) or `relay_dump`. Null until a recording is picked.
+	// service's recording) or `engine` (Engine's own recording of the broadcast, used when
+	// the meeting service had none). Null until a recording is picked.
 	RecordingSource *string `json:"recording_source"`
 }
 
@@ -3090,6 +3090,17 @@ type RestreamDestination struct {
 	// `livestream.restream_recovered`, with this destination's id and the reason in
 	// `meta`. Every destination goes back to `idle` when the stream ends.
 	State RestreamDestinationState `json:"state"`
+	// Whether the current settings are pending, applied or refused.
+	// After the stream ends, this is the last recorded delivery state.
+	// Pending means Lakeview received no confirmation or refusal and will
+	// make no further attempts.
+	Delivery RestreamDestinationDelivery `json:"delivery"`
+	// For `too_many_destinations`, at most five destinations can be on at once.
+	// Remove another one and Lakeview sends these settings again.
+	// For `stale`, change this destination or remove it and add it again.
+	// Null with `delivery: refused` means Lakeview cannot name the reason.
+	// Also null when delivery is pending or applied.
+	DeliveryRefusal *RestreamDestinationDeliveryRefusal `json:"delivery_refusal"`
 	// Why the last push failed, or null.
 	FailureReason *string `json:"failure_reason"`
 	// When `state` last changed.
@@ -3099,8 +3110,31 @@ type RestreamDestination struct {
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *RestreamDestination) UnmarshalJSON(b []byte) error {
 	type plain RestreamDestination
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "label", "platform", "url", "state", "state_changed_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, "label", "platform", "url", "state", "delivery", "state_changed_at")
 }
+
+// RestreamDestinationDelivery is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type RestreamDestinationDelivery string
+
+// The values of RestreamDestinationDelivery this version knows.
+const (
+	RestreamDestinationDeliveryApplied RestreamDestinationDelivery = "applied"
+	RestreamDestinationDeliveryPending RestreamDestinationDelivery = "pending"
+	RestreamDestinationDeliveryRefused RestreamDestinationDelivery = "refused"
+)
+
+// RestreamDestinationDeliveryRefusal is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type RestreamDestinationDeliveryRefusal string
+
+// The values of RestreamDestinationDeliveryRefusal this version knows.
+const (
+	RestreamDestinationDeliveryRefusalStale               RestreamDestinationDeliveryRefusal = "stale"
+	RestreamDestinationDeliveryRefusalTooManyDestinations RestreamDestinationDeliveryRefusal = "too_many_destinations"
+)
 
 // RestreamDestinationState is one of a set of words the API uses.
 //
