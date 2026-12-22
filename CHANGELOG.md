@@ -12,6 +12,7 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 - `ExpectedViewers` on `LiveEventsCreateParams`, `LiveEventsRescheduleParams` and `LiveStreamsMeetingParams`: the expected number of concurrent viewers, up to your Team's realtime limit.
 - `LiveStream.IngestServerURL` and `LiveStreamCredential.IngestServerURL`: the RTMP server address to enter in your encoder. Read it again after moving the scheduled start.
 - `RecordingSource` on `LiveStreamBridge` and `LiveStreamCredentialBridge`: which recording the replay came from. `OperationError.Message`: a short explanation for the customer.
+- `RestreamDestination.Delivery` (`applied`, `pending` or `refused`): whether Lakeview's current settings for the destination reached the live server, and `RestreamDestination.DeliveryRefusal` (`stale`, `too_many_destinations` or nil), the reason for a refusal.
 
 ### Removed
 
