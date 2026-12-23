@@ -180,7 +180,10 @@ for person, err := range client.LiveEvents.Registrations(ctx, event.ID) {
 	if err != nil {
 		return err
 	}
-	fmt.Println(person.Email, person.Attended, person.MinutesWatched)
+	// Email is nil once Lakeview has erased the person's details.
+	if person.Email != nil {
+		fmt.Println(*person.Email, person.Attended, person.MinutesWatched)
+	}
 }
 ```
 
