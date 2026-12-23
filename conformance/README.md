@@ -6,7 +6,7 @@ This folder is a copy in every SDK repo. Change a case in the hub, then copy it 
 
 - `cases/<area>.json` holds a JSON array of cases.
 - A case is plain JSON. There are no variables, patterns or expressions: every value is compared as written.
-- There are two kinds of case: `call` and `webhook`.
+- There are three kinds of case: `call`, `webhook` and `delivery`.
 
 Every case has:
 
@@ -14,7 +14,7 @@ Every case has:
 |---|---|
 | `id` | `<area>/<name>`, unique. Use it as the test's name. |
 | `about` | One sentence on the behaviour. For people; the runner ignores it. |
-| `kind` | `call` or `webhook`. |
+| `kind` | `call`, `webhook` or `delivery`. |
 | `expect` | What must come out. Its shape depends on the kind. |
 
 ## What a runner needs from its SDK
@@ -39,6 +39,42 @@ Every case has:
 Call the SDK's webhook check with the list of `secrets`, the bytes of `body` (the string as UTF-8) and the value of the `Signature` header. A `signature` of `null` means the header is absent. The check must answer `expect.valid`.
 
 The rule: a delivery is valid when `signature` equals the lower-case hex HMAC-SHA256 of the body bytes under any one non-empty secret, compared in constant time.
+
+This is the SDK's older check, which takes the `Signature` header alone. It knows nothing of time, so a delivery that passes it once passes it for ever.
+
+## `delivery` cases
+
+```json
+{
+  "id": "webhooks/timestamped-valid",
+  "kind": "delivery",
+  "secrets": ["test-secret"],
+  "body": "{\"event\":\"video.updated\"}",
+  "signature": "5f0c…",
+  "timestamped_signature": "t=1798020000,v1=9a41…",
+  "now": 1798020000,
+  "tolerance_seconds": 900,
+  "require_timestamp": true,
+  "expect": { "valid": true }
+}
+```
+
+Call the SDK's check of a whole delivery with the list of `secrets`, the bytes of `body`, the value of the `Signature` header (`signature`) and the value of the `Lakeview-Signature` header (`timestamped_signature`). `null` means that header is absent. Give the check `now` as its clock, in seconds since 1970. `tolerance_seconds` and `require_timestamp` are passed only when the case has them; without them the SDK's defaults apply, 300 seconds and false. The check must answer `expect.valid`.
+
+Lakeview makes the `Lakeview-Signature` header when it sends each try. Its value is `t=<seconds>,v1=<hex>`: `t` is the time of sending in seconds since 1970, written in digits, and the hex is the lower-case HMAC-SHA256, under the endpoint's secret, of the digits of `t`, one dot (`.`) and the body bytes. This is the layout Stripe uses for its `Stripe-Signature` header.
+
+The rule:
+
+1. When `Lakeview-Signature` is present, it alone decides, and `Signature` is not read. The delivery is valid when all of this holds:
+   - split at each comma and then at the first `=`, the header has exactly one `t` part, and its value is 1 to 15 digits and nothing else;
+   - `t` is at most the tolerance away from `now`, earlier or later;
+   - one of its `v1` parts equals the hex above under any one non-empty secret, compared in constant time.
+
+   Parts with any other name are ignored. An empty header is present, and not valid.
+2. When `Lakeview-Signature` is absent and the receiver requires the timestamp, the delivery is not valid.
+3. Otherwise the `webhook` rule above decides, on `Signature` alone.
+
+A good `Signature` never makes up for a bad `Lakeview-Signature`: an SDK that fell back to it would pass a captured delivery whose new header was spoiled on purpose.
 
 ## `call` cases
 

@@ -8743,7 +8743,7 @@
         "/v1/live-streams/{liveStream}": {
             "get": {
                 "operationId": "v1.live-streams.show",
-                "description": "Returns the live stream: its status and whether the feed is connected. A stream that streams\na meeting also has the meeting bot's status. Once the stream is archived, it links to the\nVideo that holds the recording. Poll this to follow a stream's status.\n\nA live stream is as public as its link: anyone who has the stream ID can watch it and read\nits live transcript. Lakeview does not check who is watching, so keep access control in your\nown app.",
+                "description": "Returns the live stream: its status and whether the feed is connected. A stream that streams\na meeting also has the meeting bot's status. Once the stream is archived, it links to the\nVideo that holds the recording. Poll this to follow a stream's status.\n\nA live stream is as public as its link: anyone who has the stream ID can watch it and read\nits live transcript. Lakeview does not check who is watching, so keep access control in your\nown app. The stream of an Event that requires registration is the exception: its live\ntranscript goes only to the people in the Event's room.",
                 "summary": "Read a Live Stream",
                 "tags": [
                     "LiveStreams"
@@ -26770,7 +26770,7 @@
                                     "object",
                                     "null"
                                 ],
-                                "description": "Where to listen for the live transcript of a meeting stream: the public\n`channel` and `event` names, and the `connection` details of the Pusher-compatible\nsocket server. Set only while a meeting stream is live and its feed is connected,\notherwise null.",
+                                "description": "Where to listen for the live transcript of a meeting stream: the public\n`channel` and `event` names, and the `connection` details of the Pusher-compatible\nsocket server. Set only while a meeting stream is live and its feed is connected,\notherwise null. Always null for the stream of an Event that requires registration:\nits transcript goes only to the people in the Event's room, and no public channel\ncarries it.",
                                 "examples": [
                                     {
                                         "channel": "live.01jh8r7s9t0v1w2x3y4z5a6b7c.transcript",
