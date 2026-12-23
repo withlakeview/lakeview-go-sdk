@@ -23,7 +23,7 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 - What the caller passes wrong (an id that is empty, `.` or `..`, a file that is missing or empty) is refused with an `Error` of the kind `ErrInvalidArgument` before anything is sent.
 - Every error is the one `*Error`. It has a `Kind` and answers `errors.Is` for it.
 - Every Go snippet in `README.md` is compiled by `TestReadmeSnippetsCompile`.
-- Commits are conventional commits. No GitHub Actions: the lefthook pre-push gate (`scripts/check.sh`) is the only check, and it posts `signoff/tests` and `signoff/lint`.
+- Commits are conventional commits. `scripts/check.sh` holds every check. GitHub runs it on each pull request that is ready for review (`.github/workflows/ci.yml`), and `main` requires it to pass. A push checks only the formatting.
 - Never push a version tag by hand. A pushed tag is a release the Go module proxy keeps for good; `scripts/release.sh` is the only way to make one, and `scripts/release.sh -n <version>` is its dry run. The version lives in `Version` in `client.go`, and the changelog entry carries the release date.
 
 More: [comments](.ai/rules/comments.md), [tests](.ai/rules/tests.md), [domain language](.ai/rules/domain-language.md).

@@ -1,25 +1,7 @@
-# Every check runs here, not on GitHub. A push that fails one never reaches
-# GitHub, and a push that passes them all is signed off as signoff/tests and
-# signoff/lint, which main requires before a merge.
-#
-# lefthook skips a pre-push command that has no `files:` when the push lists no
-# changed files, for example a push of a tag or one that only deletes files.
-# The checks must run on such a push too, so each sets `files:` to a file that
-# always exists (go.mod), and its `run` uses {files}, because lefthook reads
-# `files:` only for a command that does.
+# The tests run on GitHub, on each pull request (.github/workflows/ci.yml). A push checks
+# only the formatting. `files:` makes the check run on every push, also one of a tag.
 pre-push:
-  piped: true
   commands:
-    checks:
-      priority: 1
+    gofmt:
       files: git ls-files go.mod
-      run: test -n "{files}" && bash scripts/check.sh
-    # Runs only after the checks passed (piped). It reads the pushed refs on
-    # stdin, fails the push on a dirty tree, refuses any pushed SHA other than
-    # the tested HEAD, and detaches a poller that posts the statuses once HEAD
-    # lands on the remote. See scripts/signoff-after-push.sh.
-    signoff:
-      priority: 2
-      use_stdin: true
-      files: git ls-files go.mod
-      run: test -n "{files}" && bash scripts/signoff-after-push.sh
+      run: test -n "{files}" && { test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w ."; exit 1; }; }
