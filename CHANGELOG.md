@@ -6,6 +6,7 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 ### Added
 
+- `VerifyWebhook` checks a delivery by its `Lakeview-Signature` header (`TimestampedSignatureHeader`), which carries the time of sending and a signature over that time and the body. A delivery that has it passes only on that signature, and only while its time is within 5 minutes of the clock (`WebhookCheck.Tolerance`), so a captured delivery cannot be sent again later. A delivery without it passes on `Signature` alone unless `WebhookCheck.RequireTimestamp` is set. `VerifyWebhookSignature` is unchanged: it checks `Signature` alone and gives no protection against a replay.
 - `LiveStreams.Prepare` asks Lakeview to prepare a scheduled stream for its encoder now instead of 30 minutes before its start, so the encoder can connect early. It returns the Live Stream.
 - `LiveStream.Preparation` and `LiveStreamCredential.Preparation`: `state` (`not_prepared`, `preparing`, `ready` or `unable`), `reason` and `prepares_at`, as the API sends them, or nil once the stream has a feed or ended, and for a stream on a server that needs no preparing.
 - `ErrUploadSizeUnverified`, in the `server` category: storage could not report the size of an uploaded file, so the Upload Session failed; start a new upload.

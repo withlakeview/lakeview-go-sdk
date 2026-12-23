@@ -1892,7 +1892,9 @@ type LivePlayback struct {
 	// Where to listen for the live transcript of a meeting stream: the public
 	// `channel` and `event` names, and the `connection` details of the Pusher-compatible
 	// socket server. Set only while a meeting stream is live and its feed is connected,
-	// otherwise null.
+	// otherwise null. Always null for the stream of an Event that requires registration:
+	// its transcript goes only to the people in the Event's room, and no public channel
+	// carries it.
 	Transcript *LivePlaybackTranscript `json:"transcript"`
 }
 
@@ -1905,7 +1907,9 @@ func (v *LivePlayback) UnmarshalJSON(b []byte) error {
 // Where to listen for the live transcript of a meeting stream: the public
 // `channel` and `event` names, and the `connection` details of the Pusher-compatible
 // socket server. Set only while a meeting stream is live and its feed is connected,
-// otherwise null.
+// otherwise null. Always null for the stream of an Event that requires registration:
+// its transcript goes only to the people in the Event's room, and no public channel
+// carries it.
 type LivePlaybackTranscript struct {
 	// The public channel to subscribe to. Each stream has its own.
 	Channel string `json:"channel"`

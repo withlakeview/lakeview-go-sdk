@@ -248,5 +248,474 @@
     "expect": {
       "valid": true
     }
+  },
+  {
+    "id": "webhooks/timestamped-valid",
+    "about": "The `Lakeview-Signature` header is `t=<seconds>,v1=<hex>`, where the hex is the HMAC-SHA256 of the timestamp, a dot and the body bytes under the secret.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-without-the-body-only-header",
+    "about": "A delivery with a good `Lakeview-Signature` needs no `Signature` header.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": null,
+    "timestamped_signature": "t=1798020000,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-bad-beside-a-good-body-only-signature",
+    "about": "When `Lakeview-Signature` is present it alone decides: a good `Signature` does not save a delivery whose timestamped signature is wrong.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=ae13ed5a2614c2cbcc82ea2d02ae050acba5118a3fefd7f4ec19e086332ad7ce",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-five-minutes-old",
+    "about": "A delivery signed exactly 300 seconds ago still passes.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798019700,v1=1275edcf500bb2951c547f480055b039cab9f7734c2ebc2538e965fe9025052c",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-too-old",
+    "about": "A delivery signed more than 300 seconds ago is refused, although its signatures are good. This is what stops a captured delivery being sent again later.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798019699,v1=24853ea06c6155784a9daa5872d9720df02c4b4b5ccd442c510506ca86dc48d2",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-five-minutes-ahead",
+    "about": "A timestamp exactly 300 seconds ahead of the clock still passes.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020300,v1=43c53cc3ad144db72e3583155dd67118b9707cd9e8d1c04c06aaf5018a535947",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-too-far-ahead",
+    "about": "A timestamp more than 300 seconds ahead of the clock is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020301,v1=edb8f373bdb9a4f565b0944e9ed46f4059804d33fe6ab15bc5997ef33170c0af",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-time-rewritten",
+    "about": "The timestamp is signed: an old delivery with its `t` rewritten to now is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=96123ff4463d48272c6db1e5734b26333d87949083a7366af252b98f9a028701",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-tampered-body",
+    "about": "A body that changed after signing is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{\"injected\":true}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-wrong-secret",
+    "about": "A timestamped signature made with another secret is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": null,
+    "timestamped_signature": "t=1798020000,v1=ae13ed5a2614c2cbcc82ea2d02ae050acba5118a3fefd7f4ec19e086332ad7ce",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-several-secrets",
+    "about": "With several secrets, a delivery signed with any one of them passes.",
+    "kind": "delivery",
+    "secrets": [
+      "new-secret",
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-no-secrets",
+    "about": "With no secret configured every delivery is refused, also one signed with the empty string.",
+    "kind": "delivery",
+    "secrets": [],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "3e11b4aaffdd82000f751785de86f2bd3348c265f9b3b8b6d073551f58a7909f",
+    "timestamped_signature": "t=1798020000,v1=12d3aad390bd822677f30a9ad4d18eb6ccc0288b433a117c100db6a8cbfcae30",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-empty-secret-is-ignored",
+    "about": "An empty secret in the list is skipped, never used as a key.",
+    "kind": "delivery",
+    "secrets": [
+      "",
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "3e11b4aaffdd82000f751785de86f2bd3348c265f9b3b8b6d073551f58a7909f",
+    "timestamped_signature": "t=1798020000,v1=12d3aad390bd822677f30a9ad4d18eb6ccc0288b433a117c100db6a8cbfcae30",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-longer-tolerance",
+    "about": "The tolerance can be set: with 900 seconds, a delivery 600 seconds old passes.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798019400,v1=f2985bdf09482d627af3f54a52b7ae4da584b5fdf99a3b1d2a0a6c7a4926dffa",
+    "now": 1798020000,
+    "tolerance_seconds": 900,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-shorter-tolerance",
+    "about": "With a tolerance of 10 seconds, a delivery 30 seconds old is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798019970,v1=45dc1eed86bdf466ef0ef0e540058fd9301801751ac771cd978eb520f1640f09",
+    "now": 1798020000,
+    "tolerance_seconds": 10,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/body-only-still-passes",
+    "about": "A delivery without `Lakeview-Signature` passes on a good `Signature` alone. It has no timestamp, so it would pass again at any later time.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": null,
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/body-only-refused-when-timestamp-required",
+    "about": "A receiver that requires the timestamp refuses a delivery without `Lakeview-Signature`, whatever its `Signature`.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": null,
+    "now": 1798020000,
+    "require_timestamp": true,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-valid-when-timestamp-required",
+    "about": "A receiver that requires the timestamp passes a good timestamped delivery.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "require_timestamp": true,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/neither-header",
+    "about": "A delivery with neither header is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": null,
+    "timestamped_signature": null,
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-empty-header",
+    "about": "An empty `Lakeview-Signature` header is present, so it decides, and it is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-time-not-a-number",
+    "about": "A `t` that is not all digits is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=now,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-time-too-large",
+    "about": "A `t` too large to be a time is refused, even when the signature over it is good.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=99999999999999999999999999,v1=97a83b91ba79bc6e047764d7e69c6b3511a0ee049e73c8ff6fea76b439432116",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-no-time",
+    "about": "A header without `t` is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-two-times",
+    "about": "A header with two `t` is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,t=1798020000,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-no-v1",
+    "about": "A header without a `v1` signature is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-body-only-digest-as-v1",
+    "about": "The body-only signature is not a timestamped signature: placed in `v1` it is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-several-v1",
+    "about": "A header may carry several `v1`; one good one is enough.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=ae13ed5a2614c2cbcc82ea2d02ae050acba5118a3fefd7f4ec19e086332ad7ce,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-unknown-scheme-is-ignored",
+    "about": "A part the SDK does not know, such as a later `v2`, is ignored.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v2=abc,v1=c386c6d57117a1a676b99e53c872cff134d8d0bc706c53de1075a54d9f2443c0",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-upper-case-hex",
+    "about": "The hex is lower case; an upper-case copy is refused.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": "t=1798020000,v1=C386C6D57117A1A676B99E53C872CFF134D8D0BC706C53DE1075A54D9F2443C0",
+    "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/timestamped-non-ascii-body",
+    "about": "The signature covers the body's bytes as sent, here UTF-8.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"title\":\"Café ☕\"}",
+    "signature": "488d62ad6cb01548d3f4d19d316fc1d96bb935fbdd6861c94bf0a0c4e107f8a6",
+    "timestamped_signature": "t=1798020000,v1=16ae0dd20ae13ff8b9705c5e811a9309a7c7e2865708f3397584886f4d4ca966",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
+  },
+  {
+    "id": "webhooks/timestamped-empty-body",
+    "about": "An empty body is signed as the timestamp and a dot.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "",
+    "signature": "a41bc6d81d6413576ae0994995e0ad89a416ec97389515c3604f47722122eeeb",
+    "timestamped_signature": "t=1798020000,v1=d40da52466a364024787167497d669fd46361ad60f8a5b75bcefa46319fac57a",
+    "now": 1798020000,
+    "expect": {
+      "valid": true
+    }
   }
 ]
