@@ -24,7 +24,12 @@ type conformanceCase struct {
 	Secrets   []string
 	Body      string
 	Signature *string
-	Call      struct {
+	// The four below are set only on a delivery case.
+	TimestampedSignature *string `json:"timestamped_signature"`
+	Now                  int64
+	ToleranceSeconds     int64 `json:"tolerance_seconds"`
+	RequireTimestamp     bool  `json:"require_timestamp"`
+	Call                 struct {
 		Resource, Method string
 		Args             map[string]any
 	}
@@ -209,6 +214,22 @@ func TestConformance(t *testing.T) {
 					signature = *c.Signature
 				}
 				if got := VerifyWebhookSignature(c.Secrets, []byte(c.Body), signature); got != c.Expect["valid"] {
+					t.Errorf("valid = %v, want %v", got, c.Expect["valid"])
+				}
+			case "delivery":
+				header := http.Header{}
+				if c.Signature != nil {
+					header[SignatureHeader] = []string{*c.Signature}
+				}
+				if c.TimestampedSignature != nil {
+					header[TimestampedSignatureHeader] = []string{*c.TimestampedSignature}
+				}
+				check := WebhookCheck{
+					Tolerance:        time.Duration(c.ToleranceSeconds) * time.Second,
+					RequireTimestamp: c.RequireTimestamp,
+					Now:              func() time.Time { return time.Unix(c.Now, 0) },
+				}
+				if got := VerifyWebhook(c.Secrets, []byte(c.Body), header, check); got != c.Expect["valid"] {
 					t.Errorf("valid = %v, want %v", got, c.Expect["valid"])
 				}
 			case "call":

@@ -222,24 +222,26 @@ Page methods: `Videos.ListPage`, `Folders.ListPage`, `LiveStreams.ListPage`, `Sc
 
 ## Webhook verification
 
-Lakeview signs each delivery's raw body (lower-case hex HMAC-SHA256) in the `Signature` header (`lakeview.SignatureHeader`). Check it before you read the event, and answer 403 when it is not valid:
+Lakeview signs each delivery twice with the endpoint's secret: `Lakeview-Signature` (`lakeview.TimestampedSignatureHeader`, `t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) and `Signature` (`lakeview.SignatureHeader`, the HMAC-SHA256 of the raw body alone). Check the delivery before you read the event, and answer 403 when it is not valid:
 
 ```go
 secrets := []string{os.Getenv("LAKEVIEW_WEBHOOK_SECRET")}
 http.HandleFunc("/webhooks/lakeview", func(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
-	if err != nil || !lakeview.VerifyWebhookSignature(secrets, body, r.Header.Get(lakeview.SignatureHeader)) {
+	if err != nil || !lakeview.VerifyWebhook(secrets, body, r.Header, lakeview.WebhookCheck{}) {
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
-	// The signature is valid. Read the event from body.
+	// The delivery is signed and fresh. Read the event from body.
 	w.WriteHeader(http.StatusNoContent)
 })
 ```
 
 - Pass the body exactly as received, before any JSON decoding.
 - While rotating a secret, pass both the old and new one. An empty secret never matches.
-- The signature covers only the body, so a delivery sent twice passes twice: ignore an event you already handled.
+- A delivery with `Lakeview-Signature` is judged by it alone and refused when its time is more than 5 minutes from the clock (`WebhookCheck.Tolerance`).
+- A delivery without it passes on `Signature` alone, which a replayed delivery also does: set `WebhookCheck{RequireTimestamp: true}` to refuse it. `VerifyWebhookSignature` checks `Signature` alone and gives no replay protection.
+- A delivery can arrive twice inside the tolerance: ignore a `meta.event_id` you already handled.
 - Manage endpoints with `WebhookEndpoints.Create(ctx, lakeview.WebhookEndpointsCreateParams{URL: url, Subscriptions: ...})` (event names such as `video.created`, with constants named `WebhookSubscription...`), `List`, `Get`, `Update`, `Delete`, `RotateSecret` (the answer's `SigningSecret` is the new secret), `DeliveryAttempts`, `DeadLetters`, `ReplayDeadLetter`.
 
 ## Quick reference

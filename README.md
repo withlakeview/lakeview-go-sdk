@@ -225,22 +225,31 @@ for _, object := range manifest.Objects {
 
 ### Check a webhook signature
 
-Lakeview signs each webhook over its raw body, in a `Signature` header. Answer 403 when the signature is not valid.
+`VerifyWebhook` reports whether a delivery is signed with your endpoint's secret. Answer 403 when it is not.
 
 ```go
 secrets := []string{os.Getenv("LAKEVIEW_WEBHOOK_SECRET")}
 http.HandleFunc("/webhooks/lakeview", func(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
-	if err != nil || !lakeview.VerifyWebhookSignature(secrets, body, r.Header.Get(lakeview.SignatureHeader)) {
+	if err != nil || !lakeview.VerifyWebhook(secrets, body, r.Header, lakeview.WebhookCheck{}) {
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
-	// The signature is valid. Read the event from body.
+	// The delivery is signed and fresh. Read the event from body.
 	w.WriteHeader(http.StatusNoContent)
 })
 ```
 
-A delivery sent twice passes both times, so ignore an event you have already handled.
+Lakeview signs each delivery twice, with the same secret:
+
+- `Lakeview-Signature` carries the time of sending and a signature over that time and the body. `VerifyWebhook` refuses it when the time is more than 5 minutes from your server's clock, earlier or later. So a delivery that someone captured stops passing 5 minutes after Lakeview sent it. Keep your server's clock right. `WebhookCheck{Tolerance: 2 * time.Minute}` sets another limit.
+- `Signature` is a signature over the body alone. It carries no time, so it passes for ever.
+
+A delivery that has `Lakeview-Signature` is judged by it alone. A delivery without it still passes on `Signature`, and that gives no protection against a replay: someone who captured a delivery can send it again with the new header left out. Pass `WebhookCheck{RequireTimestamp: true}` to refuse such a delivery. Lakeview plans to stop sending the body-only `Signature` header. It will give notice first; no date is set.
+
+Inside the 5 minutes a captured delivery still passes, and Lakeview itself can deliver an event twice. So keep the `meta.event_id` of each event you handle, and ignore one you have seen.
+
+`VerifyWebhookSignature(secrets, body, signature)` checks the `Signature` header alone and gives no protection against a replay.
 
 ### Everything else
 
