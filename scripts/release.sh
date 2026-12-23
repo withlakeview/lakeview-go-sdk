@@ -3,7 +3,7 @@
 # Publish a version from this machine: run every check, then push the tag
 # v<version>. For a Go module the pushed tag IS the release: the module proxy
 # keeps what it fetched for good, so a published version can never be changed
-# or taken back, only retracted in a later one. Nothing runs on GitHub.
+# or taken back, only retracted in a later one.
 #
 # Usage: scripts/release.sh [-n] <version>   e.g. scripts/release.sh -n 0.1.0
 #   -n  dry run: make every check a release makes, then stop. Nothing is
