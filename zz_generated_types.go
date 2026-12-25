@@ -1592,6 +1592,10 @@ type LiveEvent struct {
 	State LiveEventState `json:"state"`
 	// When the event is set to start.
 	ScheduledStartAt string `json:"scheduled_start_at"`
+	// How long the event is planned to last, in minutes. It sets the end of the entry in
+	// registrants' calendars. Null when no length was set: the entry then lasts an hour.
+	// The event doesn't stop at that time.
+	PlannedMinutes *int64 `json:"planned_minutes"`
 	// The time zone the event's page shows its times in.
 	Timezone string `json:"timezone"`
 	// When the event went live. Null until it does.
@@ -1735,6 +1739,10 @@ type LiveEventsCreateParams struct {
 	Title string `json:"title"`
 	// When the event starts, in the future, as an ISO 8601 time.
 	ScheduledStartAt string `json:"scheduled_start_at"`
+	// How long you plan the event to last, in minutes. It sets the end of the entry in
+	// your registrants' calendars, which is an hour after the start when left out.
+	// Nothing stops or closes at that time.
+	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
 	// The time zone the event's page shows its times in. UTC when left out.
 	Timezone *string `json:"timezone,omitzero"`
 	// For a `meeting` event: the meeting link the Meeting Bot joins.
@@ -1835,6 +1843,10 @@ type LiveEventsReplaceFileParams struct {
 type LiveEventsRescheduleParams struct {
 	// The new start, in the future, as an ISO 8601 time.
 	ScheduledStartAt string `json:"scheduled_start_at"`
+	// How long you plan the event to last, in minutes. Omit to keep the length, or send
+	// null to clear it: calendar entries then last an hour. When the length changes, each
+	// registrant gets an email that updates their calendar entry.
+	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
 	// The time zone the event's page shows its times in. The event keeps its own when left out.
 	Timezone *string `json:"timezone,omitzero"`
 	// Omit to keep the estimate or send null to clear it. Available for meetings and unopened Studio events.
@@ -5379,6 +5391,7 @@ const (
 	WebhookSubscriptionLiveEventCancelled              WebhookSubscription = "live_event.cancelled"
 	WebhookSubscriptionLiveEventReplayReady            WebhookSubscription = "live_event.replay_ready"
 	WebhookSubscriptionRegistrationCreated             WebhookSubscription = "registration.created"
+	WebhookSubscriptionRegistrationCancelled           WebhookSubscription = "registration.cancelled"
 	WebhookSubscriptionOperation                       WebhookSubscription = "operation.*"
 	WebhookSubscriptionOperationSucceeded              WebhookSubscription = "operation.succeeded"
 	WebhookSubscriptionOperationFailed                 WebhookSubscription = "operation.failed"

@@ -218,7 +218,7 @@ for _, file := range files {
 
 `ReplaceFile` puts a new version in the place of a file, and `DeleteFile` removes it. Lakeview checks each file for viruses before it saves it.
 
-`Update`, `Reschedule` and `Cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `CreateGuestLink`, and `RevokeGuestLink` turns the link off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
+`Update`, `Reschedule` and `Cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `CreateGuestLink`, and `RevokeGuestLink` turns the link off. The `live_event.*`, `registration.created` and `registration.cancelled` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up or cancels.
 
 ### Wait for an operation
 

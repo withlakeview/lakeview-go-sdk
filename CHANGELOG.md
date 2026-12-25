@@ -16,10 +16,13 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 - `RestreamDestination.Delivery` (`applied`, `pending` or `refused`): whether Lakeview's current settings for the destination reached the live server, and `RestreamDestination.DeliveryRefusal` (`stale`, `too_many_destinations` or nil), the reason for a refusal.
 - Event Files, the PDFs an event shares with its viewers: `LiveEvents.Files`, `AddFile`, `ShareFile`, `ReplaceFile` and `DeleteFile`. Their error kinds are `ErrLiveEventNotLive`, `ErrEventFileWrongType`, `ErrEventFileTooLarge`, `ErrEventFileLimitReached`, `ErrEventFileInfected` and `ErrEventFileCheckUnavailable`.
 - `LiveEvent.EmbedOnly`, and `ExternalID` on a registration.
+- `PlannedMinutes` on `LiveEventsCreateParams`, `LiveEventsRescheduleParams` and `LiveEvent`: how long you plan the event to last. It sets the end of the entry in registrants' calendars.
+- The `registration.cancelled` webhook event.
 
 ### Changed
 
 - A request that carries a file, such as captions, now has 300 seconds for its answer instead of 8. The time limit of a client set with `WithHTTPClient` still holds for every request.
+- `LiveEvents.DeleteRegistration`: removing a registration works however the person registered. Before the event starts, Lakeview now emails them that it is cancelled, unless they were added with `Notify` false.
 
 ### Removed
 
