@@ -7131,7 +7131,7 @@
             },
             "delete": {
                 "operationId": "v1.live-events.registrations.destroy",
-                "description": "Takes the person off the event. Their join link stops working and they get no more\nreminders. A person who has already opened the room stays, with their attendance: that is\na 409. Returns no content.",
+                "description": "Takes the person off the event, however they registered. Their join link stops working and\nthey get no more reminders. Before the event starts, Lakeview emails them that their\nregistration is cancelled, unless they were added with `\"notify\": false`. They can register\nagain, on the same registration. When that one has an `external_id`, only the person signed in\non your site gets it back, and adding their email here makes a new registration. A person the\nhost removed from the room stays, and so does, once the event is live, a person who has opened\nthe room: that is a 409. Returns no content.",
                 "summary": "Remove a registration",
                 "tags": [
                     "LiveEventRegistrations"
@@ -8067,7 +8067,7 @@
         "/v1/live-events/{liveEvent}/reschedule": {
             "post": {
                 "operationId": "v1.live-events.reschedule",
-                "description": "Moves a scheduled event to a new start. The event's `live_stream_id` can change, so read it again from the answer. An event\nthat is no longer scheduled, or whose booking can't move, is a 409.",
+                "description": "Moves a scheduled event to a new start, or changes its planned length: send the start it\nhas with a new `planned_minutes`. The event's `live_stream_id` can change, so read it again from the answer. An event\nthat is no longer scheduled, or whose booking can't move, is a 409.",
                 "summary": "Reschedule a Live Event",
                 "tags": [
                     "LiveEvents"
@@ -27559,6 +27559,16 @@
                                     "2026-12-20T15:00:00.000000Z"
                                 ]
                             },
+                            "planned_minutes": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "How long the event is planned to last, in minutes. It sets the end of the entry in\nregistrants' calendars. Null when no length was set: the entry then lasts an hour.\nThe event doesn't stop at that time.",
+                                "examples": [
+                                    30
+                                ]
+                            },
                             "timezone": {
                                 "type": "string",
                                 "description": "The time zone the event's page shows its times in.",
@@ -27663,6 +27673,7 @@
                             "source",
                             "state",
                             "scheduled_start_at",
+                            "planned_minutes",
                             "timezone",
                             "went_live_at",
                             "ended_at",
@@ -30387,6 +30398,18 @@
                             "2026-12-21T15:00:00Z"
                         ]
                     },
+                    "planned_minutes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How long you plan the event to last, in minutes. Omit to keep the length, or send\nnull to clear it: calendar entries then last an hour. When the length changes, each\nregistrant gets an email that updates their calendar entry.",
+                        "examples": [
+                            30
+                        ],
+                        "minimum": 1,
+                        "maximum": 1440
+                    },
                     "timezone": {
                         "type": "string",
                         "description": "The time zone the event's page shows its times in. The event keeps its own when left out.",
@@ -31127,6 +31150,18 @@
                         "examples": [
                             "2026-12-20T15:00:00Z"
                         ]
+                    },
+                    "planned_minutes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How long you plan the event to last, in minutes. It sets the end of the entry in\nyour registrants' calendars, which is an hour after the start when left out.\nNothing stops or closes at that time.",
+                        "examples": [
+                            30
+                        ],
+                        "minimum": 1,
+                        "maximum": 1440
                     },
                     "timezone": {
                         "type": "string",
@@ -33741,6 +33776,7 @@
                     "live_event.cancelled",
                     "live_event.replay_ready",
                     "registration.created",
+                    "registration.cancelled",
                     "operation.succeeded",
                     "operation.failed"
                 ],
@@ -33794,6 +33830,7 @@
                     "live_event.cancelled",
                     "live_event.replay_ready",
                     "registration.created",
+                    "registration.cancelled",
                     "operation.*",
                     "operation.succeeded",
                     "operation.failed"
@@ -34551,7 +34588,7 @@
         "registration": {
             "post": {
                 "summary": "Registration event",
-                "description": "Delivered once when a person registers for a live event (`registration.created`), whether through its sign-up page, an embed, an SSO login or `POST /v1/live-events/{id}/registrations`. A repeat sign-up sends nothing. The `data` is the JSON:API `registrations` resource object, identical to a `GET /v1/live-events/{id}/registrations/{registration}` read; its `live_event_id` names the event, and its `external_id` is your own user ID for the person, or null. A person who registered with the form and later comes back signed in on your site gains an `external_id` without another delivery: read the registration to get it.",
+                "description": "Delivered once when a person registers for a live event (`registration.created`), whether through its sign-up page, an embed, an SSO login or `POST /v1/live-events/{id}/registrations`. A repeat sign-up sends nothing. The `data` is the JSON:API `registrations` resource object, identical to a `GET /v1/live-events/{id}/registrations/{registration}` read; its `live_event_id` names the event, and its `external_id` is your own user ID for the person, or null. A person who registered with the form and later comes back signed in on your site gains an `external_id` without another delivery: read the registration to get it. Also delivered once when the person cancels, or when you remove the registration through the API (`registration.cancelled`), with the registration as it was. Registering again sends `registration.created` again, with the same ID. When the cancelled registration has an `external_id`, only that person signed in gets it back; the form and the API make a new registration, with a new ID and no `external_id`.",
                 "requestBody": {
                     "required": true,
                     "content": {
