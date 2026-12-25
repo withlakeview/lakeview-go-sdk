@@ -402,7 +402,8 @@
                   "ended_at": null,
                   "page_url": "https://media.example.test/live/r/lev-1",
                   "live_stream_id": "ls-1",
-                  "replay_video_id": null
+                  "replay_video_id": null,
+                  "embed_only": false
                 }
               },
               {
@@ -418,7 +419,8 @@
                   "ended_at": null,
                   "page_url": "https://media.example.test/live/r/lev-2",
                   "live_stream_id": "ls-1",
-                  "replay_video_id": null
+                  "replay_video_id": null,
+                  "embed_only": false
                 }
               }
             ],
@@ -468,7 +470,8 @@
                   "ended_at": null,
                   "page_url": "https://media.example.test/live/r/lev-3",
                   "live_stream_id": "ls-1",
-                  "replay_video_id": null
+                  "replay_video_id": null,
+                  "embed_only": false
                 }
               }
             ],

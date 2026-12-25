@@ -14,6 +14,12 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 - `LiveStream.IngestServerURL` and `LiveStreamCredential.IngestServerURL`: the RTMP server address to enter in your encoder. Read it again after moving the scheduled start.
 - `RecordingSource` on `LiveStreamBridge` and `LiveStreamCredentialBridge`: which recording the replay came from. `OperationError.Message`: a short explanation for the customer.
 - `RestreamDestination.Delivery` (`applied`, `pending` or `refused`): whether Lakeview's current settings for the destination reached the live server, and `RestreamDestination.DeliveryRefusal` (`stale`, `too_many_destinations` or nil), the reason for a refusal.
+- Event Files, the PDFs an event shares with its viewers: `LiveEvents.Files`, `AddFile`, `ShareFile`, `ReplaceFile` and `DeleteFile`. Their error kinds are `ErrLiveEventNotLive`, `ErrEventFileWrongType`, `ErrEventFileTooLarge`, `ErrEventFileLimitReached`, `ErrEventFileInfected` and `ErrEventFileCheckUnavailable`.
+- `LiveEvent.EmbedOnly`, and `ExternalID` on a registration.
+
+### Changed
+
+- A request that carries a file, such as captions, now has 300 seconds for its answer instead of 8. The time limit of a client set with `WithHTTPClient` still holds for every request.
 
 ### Removed
 

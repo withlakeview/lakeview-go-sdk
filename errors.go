@@ -24,6 +24,11 @@ const (
 	ErrIdempotencyKeyReused        Kind = "idempotency_key_reused"
 	ErrIdempotencyConflictInFlight Kind = "idempotency_conflict_in_flight"
 	ErrLiveStreamStateConflict     Kind = "live_stream_state_conflict"
+	ErrLiveEventNotLive            Kind = "live_event_not_live"
+	ErrEventFileWrongType          Kind = "event_file_wrong_type"
+	ErrEventFileTooLarge           Kind = "event_file_too_large"
+	ErrEventFileLimitReached       Kind = "event_file_limit_reached"
+	ErrEventFileInfected           Kind = "event_file_infected"
 	ErrConflict                    Kind = "conflict"
 	ErrRequestRejected             Kind = "request_rejected"
 	ErrForbidden                   Kind = "forbidden"
@@ -41,6 +46,7 @@ const (
 	ErrLiveCapacityUnavailable     Kind = "live_capacity_unavailable"
 	ErrLiveBridgeDispatchFailed    Kind = "live_bridge_dispatch_failed"
 	ErrUploadSizeUnverified        Kind = "upload_size_unverified"
+	ErrEventFileCheckUnavailable   Kind = "event_file_check_unavailable"
 	ErrServiceUnavailable          Kind = "service_unavailable"
 	ErrServerError                 Kind = "server_error"
 	ErrUnknown                     Kind = "unknown"
@@ -77,6 +83,8 @@ var kindCategories = map[Kind]string{
 	ErrValidationFailed: CategoryInvalidRequest, ErrResourceNotFound: CategoryInvalidRequest,
 	ErrMethodNotAllowed: CategoryInvalidRequest, ErrIdempotencyKeyReused: CategoryInvalidRequest,
 	ErrIdempotencyConflictInFlight: CategoryInvalidRequest, ErrLiveStreamStateConflict: CategoryInvalidRequest,
+	ErrLiveEventNotLive: CategoryInvalidRequest, ErrEventFileWrongType: CategoryInvalidRequest, ErrEventFileTooLarge: CategoryInvalidRequest,
+	ErrEventFileLimitReached: CategoryInvalidRequest, ErrEventFileInfected: CategoryInvalidRequest,
 	ErrConflict: CategoryInvalidRequest, ErrRequestRejected: CategoryInvalidRequest,
 	ErrForbidden: CategoryAuthorization, ErrMissingAbility: CategoryAuthorization, ErrTeamBlocked: CategoryAuthorization,
 	ErrUnauthenticated:      CategoryAuthentication,
@@ -84,7 +92,7 @@ var kindCategories = map[Kind]string{
 	ErrStorageQuotaExceeded: CategoryQuota, ErrFeatureNotOnPlan: CategoryQuota, ErrAllowanceExceeded: CategoryQuota,
 	ErrOverageBudgetExceeded: CategoryQuota, ErrLiveAllowanceExhausted: CategoryQuota, ErrLiveConcurrencyLimitReached: CategoryQuota,
 	ErrProviderBudgetExhausted: CategoryProvider, ErrLiveCapacityUnavailable: CategoryProvider, ErrLiveBridgeDispatchFailed: CategoryProvider,
-	ErrUploadSizeUnverified: CategoryServer, ErrServiceUnavailable: CategoryServer, ErrServerError: CategoryServer,
+	ErrUploadSizeUnverified: CategoryServer, ErrEventFileCheckUnavailable: CategoryServer, ErrServiceUnavailable: CategoryServer, ErrServerError: CategoryServer,
 }
 
 // Error is every error this package makes. Only a context's own error, when

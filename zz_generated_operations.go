@@ -758,6 +758,126 @@ func (s *LiveEventsService) Cancel(ctx context.Context, liveEventID string) (*Li
 	return &out, nil
 }
 
+func (s *LiveEventsService) deleteFileRequest(liveEventID string, eventFileID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	if err := checkID("eventFileID", eventFileID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "DELETE", path: "/live-events/" + escape(liveEventID) + "/files/" + escape(eventFileID) + "", query: url.Values{}}
+	return r, nil
+}
+
+// DeleteFile sends DELETE /live-events/{liveEvent}/files/{eventFile}: Remove a file.
+func (s *LiveEventsService) DeleteFile(ctx context.Context, liveEventID string, eventFileID string) error {
+	r, err := s.deleteFileRequest(liveEventID, eventFileID)
+	if err != nil {
+		return err
+	}
+	return s.c.call(ctx, r, nil)
+}
+
+func (s *LiveEventsService) filesRequest(liveEventID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "GET", path: "/live-events/" + escape(liveEventID) + "/files", query: url.Values{}}
+	return r, nil
+}
+
+// Files sends GET /live-events/{liveEvent}/files: List a Live Event's files.
+func (s *LiveEventsService) Files(ctx context.Context, liveEventID string) ([]EventFile, error) {
+	r, err := s.filesRequest(liveEventID)
+	if err != nil {
+		return nil, err
+	}
+	var out []EventFile
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *LiveEventsService) shareFileRequest(liveEventID string, eventFileID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	if err := checkID("eventFileID", eventFileID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/files/" + escape(eventFileID) + "/share", query: url.Values{}}
+	return r, nil
+}
+
+// ShareFile sends POST /live-events/{liveEvent}/files/{eventFile}/share: Share a file.
+func (s *LiveEventsService) ShareFile(ctx context.Context, liveEventID string, eventFileID string) (*EventFile, error) {
+	r, err := s.shareFileRequest(liveEventID, eventFileID)
+	if err != nil {
+		return nil, err
+	}
+	var out EventFile
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) addFileRequest(liveEventID string, p LiveEventsAddFileParams) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/files", query: url.Values{}}
+	body, contentType, err := multipartBody(map[string]string{}, map[string]File{"file": p.File})
+	if err != nil {
+		return nil, err
+	}
+	r.body, r.contentType = body, contentType
+	return r, nil
+}
+
+// AddFile sends POST /live-events/{liveEvent}/files: Add a file.
+func (s *LiveEventsService) AddFile(ctx context.Context, liveEventID string, p LiveEventsAddFileParams) (*EventFile, error) {
+	r, err := s.addFileRequest(liveEventID, p)
+	if err != nil {
+		return nil, err
+	}
+	var out EventFile
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *LiveEventsService) replaceFileRequest(liveEventID string, eventFileID string, p LiveEventsReplaceFileParams) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	if err := checkID("eventFileID", eventFileID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "PUT", path: "/live-events/" + escape(liveEventID) + "/files/" + escape(eventFileID) + "", query: url.Values{}}
+	body, contentType, err := multipartBody(map[string]string{}, map[string]File{"file": p.File})
+	if err != nil {
+		return nil, err
+	}
+	r.body, r.contentType = body, contentType
+	return r, nil
+}
+
+// ReplaceFile sends PUT /live-events/{liveEvent}/files/{eventFile}: Replace a file.
+func (s *LiveEventsService) ReplaceFile(ctx context.Context, liveEventID string, eventFileID string, p LiveEventsReplaceFileParams) (*EventFile, error) {
+	r, err := s.replaceFileRequest(liveEventID, eventFileID, p)
+	if err != nil {
+		return nil, err
+	}
+	var out EventFile
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (s *LiveEventsService) listRequest(p LiveEventsListParams) (*request, error) {
 	r := &request{method: "GET", path: "/live-events", query: url.Values{}}
 	setQuery(r.query, "filter[state]", p.State)

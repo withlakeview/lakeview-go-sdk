@@ -100,6 +100,10 @@
             "x-displayName": "Registrations"
         },
         {
+            "name": "EventFiles",
+            "x-displayName": "Files"
+        },
+        {
             "name": "LiveStreams",
             "x-displayName": "Live streams"
         },
@@ -2688,6 +2692,901 @@
                     },
                     "422": {
                         "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}/files": {
+            "get": {
+                "operationId": "v1.live-events.files.index",
+                "description": "Returns every file of the event in one answer, oldest first: the shared ones, and the\nprepared ones that viewers cannot see yet. Each has the number of times viewers opened it.",
+                "summary": "List a Live Event's files",
+                "tags": [
+                    "EventFiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The event's files, oldest first.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/EventFileResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.live-events.files.store",
+                "description": "Uploads a PDF of at most 20 MB, as `multipart/form-data`. An event can have 10 files. Before\nthe event is live the file is prepared, and viewers see it once you share it. While the event\nis live it is shared straight away, and viewers get a notice. After the event it is shared\nstraight away too, beside the replay, and nobody gets a notice. Once the replay is deleted,\nviewers can no longer have files, and an added file stays prepared. The file is checked for\nviruses before it is saved. When files cannot be checked, the answer is a 503 with the code\n`event_file_check_unavailable`: send the same request again after the `Retry-After` delay.",
+                "summary": "Add a file",
+                "tags": [
+                    "EventFiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UploadEventFileRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The new file.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/EventFileResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The file is not a PDF (event_file_wrong_type). The file is larger than one file may be (event_file_too_large). The file did not pass the virus check (event_file_infected).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The files of the live event can no longer be changed in its current state (conflict). The live event already has the most files it can have (event_file_limit_reached).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Files cannot be checked for viruses right now, and nothing was saved; send the same request again after the Retry-After delay (event_file_check_unavailable).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}/files/{eventFile}": {
+            "put": {
+                "operationId": "v1.live-events.files.update",
+                "description": "Puts another PDF in the place of this one, with the same limits and virus check as adding.\nThe file keeps its id, its place in the list, whether it is shared and its open count.\nViewers get no new notice, and the next time they open the file they get the new version.\nA link to the old version that a viewer has just opened works for a few more minutes.",
+                "summary": "Replace a file",
+                "tags": [
+                    "EventFiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "eventFile",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UploadEventFileRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The file after the replacement.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/EventFileResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The file is not a PDF (event_file_wrong_type). The file is larger than one file may be (event_file_too_large). The file did not pass the virus check (event_file_infected).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The files of the live event can no longer be changed in its current state (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Files cannot be checked for viruses right now, and nothing was saved; send the same request again after the Retry-After delay (event_file_check_unavailable).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.live-events.files.destroy",
+                "description": "Deletes the file and takes it out of the viewers' list, also after the event. Links to it that\nviewers already opened stop working too. Returns no content.",
+                "summary": "Remove a file",
+                "tags": [
+                    "EventFiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "eventFile",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content",
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The files of the live event can no longer be changed in its current state (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/live-events/{liveEvent}/files/{eventFile}/share": {
+            "post": {
+                "operationId": "v1.live-events.files.share",
+                "description": "Shows a prepared file to the event's viewers, who get a notice with the file's name and find\nit in the Files tab. This works from the moment the event goes live: before that it is a 409\nwith the code `live_event_not_live`. After the event it works too: viewers find the file\nbeside the replay, or on the ended page when there is no replay, and get no notice. Once the\nreplay is deleted, viewers can no longer have files, and sharing is a 409 with the code\n`conflict`. A shared file cannot be hidden again, only removed.\nSharing it twice changes nothing and sends no second notice.",
+                "summary": "Share a file",
+                "tags": [
+                    "EventFiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "eventFile",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The shared file.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/EventFileResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The live event is not live yet (live_event_not_live). The live event shares no files in its current state, such as cancelled (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -8743,7 +9642,7 @@
         "/v1/live-streams/{liveStream}": {
             "get": {
                 "operationId": "v1.live-streams.show",
-                "description": "Returns the live stream: its status and whether the feed is connected. A stream that streams\na meeting also has the meeting bot's status. Once the stream is archived, it links to the\nVideo that holds the recording. Poll this to follow a stream's status.\n\nA live stream is as public as its link: anyone who has the stream ID can watch it and read\nits live transcript. Lakeview does not check who is watching, so keep access control in your\nown app. The stream of an Event that requires registration is the exception: its live\ntranscript goes only to the people in the Event's room.",
+                "description": "Returns the live stream: its status and whether the feed is connected. A stream that streams\na meeting also has the meeting bot's status. Once the stream is archived, it links to the\nVideo that holds the recording. Poll this to follow a stream's status.\n\nA live stream is as public as its link: anyone who has the stream ID can watch it and read\nits live transcript. Lakeview does not check who is watching, so keep access control in your\nown app. The stream of an Event that requires registration is the exception: its live\ntranscript goes only to the people in the Event's room. The stream of an Event that is embed\nonly plays only in embeds on your team's allowed sites.",
                 "summary": "Read a Live Stream",
                 "tags": [
                     "LiveStreams"
@@ -9813,7 +10712,7 @@
         "/v1/live-streams/{liveStream}/playback": {
             "get": {
                 "operationId": "v1.live-streams.playback.show",
-                "description": "Creates a short-lived URL for the audience playlist, with a Playback Token in its path, and\nreturns it as a JSON:API resource. The URL is there while the stream is live. A `normal` stream also keeps it for a\nshort time after it ends so viewers can reach the end. At any other time `playable` is false and the URL is null. The\nURL expires after 20 minutes; call this endpoint again for a fresh one.\n\nThe stream of an event that requires registration answers 403 `forbidden` unless the Team\nswitched on \"Playback addresses for events that require registration\" on its API tokens\nsettings page. The URL plays for anyone who holds it, so switch that on only when your\nown app checks who may watch.\n\nA `realtime` stream's URL is LL-HLS on its box. Apple's own HLS player stops for good on it,\nso for a viewer whose browser can play HLS only that way, send `hls_copy=true`.\n\nThe response holds a signed credential, so it is sent `no-store, private`. That stops any\ncache from keeping it and replaying it later.",
+                "description": "Creates a short-lived URL for the audience playlist, with a Playback Token in its path, and\nreturns it as a JSON:API resource. The URL is there while the stream is live. A `normal` stream also keeps it for a\nshort time after it ends so viewers can reach the end. At any other time `playable` is false and the URL is null. The\nURL expires after 20 minutes; call this endpoint again for a fresh one.\n\nThe stream of an event that requires registration answers 403 `forbidden` unless the Team\nswitched on \"Playback addresses for events that require registration\" on its API tokens\nsettings page. The URL plays for anyone who holds it, so switch that on only when your\nown app checks who may watch.\n\nThe stream of an event that is embed only always answers 403 `forbidden`, whatever that\nsetting says: it plays only in embeds on your team's allowed sites.\n\nA `realtime` stream's URL is LL-HLS on its box. Apple's own HLS player stops for good on it,\nso for a viewer whose browser can play HLS only that way, send `hls_copy=true`.\n\nThe response holds a signed credential, so it is sent `no-store, private`. That stops any\ncache from keeping it and replaying it later.",
                 "summary": "Fetch playback credentials for a Live Stream",
                 "tags": [
                     "LiveStreams"
@@ -9866,7 +10765,7 @@
                         }
                     },
                     "403": {
-                        "description": "The stream belongs to an event that requires registration, and the Team has \"Playback addresses for events that require registration\" switched off (Settings, API tokens) (forbidden).",
+                        "description": "The stream belongs to an event that requires registration, and the Team has \"Playback addresses for events that require registration\" switched off (Settings, API tokens), or to an event that is embed only (forbidden).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -10507,7 +11406,7 @@
         "/v1/videos/{video}/public-link": {
             "get": {
                 "operationId": "v1.videos.public-link.show",
-                "description": "Returns the Video's public link with its `url`. Unlike a watch link, a public link can be\nread again at any time. Returns 404 while the Video has no public link.",
+                "description": "Returns the Video's public link with its `url`. Unlike a watch link, a public link can be\nread again at any time. Returns 404 while the Video has no public link, and for the replay\nof an event that is embed only.",
                 "summary": "Get a Video's public link",
                 "tags": [
                     "PublicLinks"
@@ -10644,7 +11543,7 @@
             },
             "put": {
                 "operationId": "v1.videos.public-link.update",
-                "description": "Gives the Video one public link that never expires and shows no viewer watermark. Anyone\nwho has the link can watch without signing in. Calling this again returns the same link.\nOn the Free plan it is refused with 422, because links there last 24 hours at most.",
+                "description": "Gives the Video one public link that never expires and shows no viewer watermark. Anyone\nwho has the link can watch without signing in. Calling this again returns the same link.\nOn the Free plan it is refused with 422, because links there last 24 hours at most. The\nreplay of an event that is embed only takes no links and answers 403 `forbidden`.",
                 "summary": "Turn on a Video's public link",
                 "tags": [
                     "PublicLinks"
@@ -10706,7 +11605,7 @@
                         }
                     },
                     "403": {
-                        "description": "The principal may not perform this action.",
+                        "description": "The Video is the replay of an event that is embed only, so it takes no links (forbidden).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -12666,7 +13565,7 @@
         "/v1/screenings/{screening}/playback": {
             "get": {
                 "operationId": "v1.screenings.playback.show",
-                "description": "Returns the address of the Stream Worker's pass and the Screening's id. A player POSTs\n`{\"screening\": \"<screening_id>\", \"viewer_ref\": \"<your viewer id>\"}` to `pass_url` and gets a\npass for the Video playing now, with how far into it the clock is. Before the Screening starts\nthe pass is refused as `not_started`, and after one that does not loop has ended, as `ended`.\n`viewer_ref` is optional; each one that plays gets its own Viewer Row on the Video it watched.\nA playlist has no clock and no pass: it answers 409, and plays through its HLS links.\nThe Screening of an event that requires registration answers 403 `forbidden`: it plays only in\nthe event's room, for people who registered.",
+                "description": "Returns the address of the Stream Worker's pass and the Screening's id. A player POSTs\n`{\"screening\": \"<screening_id>\", \"viewer_ref\": \"<your viewer id>\"}` to `pass_url` and gets a\npass for the Video playing now, with how far into it the clock is. Before the Screening starts\nthe pass is refused as `not_started`, and after one that does not loop has ended, as `ended`.\n`viewer_ref` is optional; each one that plays gets its own Viewer Row on the Video it watched.\nA playlist has no clock and no pass: it answers 409, and plays through its HLS links.\nThe Screening of an event that requires registration answers 403 `forbidden`: it plays only in\nthe event's room, for people who registered. So does the Screening of an event that is embed\nonly: it plays only in embeds on your team's allowed sites.",
                 "summary": "Fetch playback details for a Screening",
                 "tags": [
                     "ScreeningPlaybacks"
@@ -12725,7 +13624,7 @@
                         }
                     },
                     "403": {
-                        "description": "The Screening belongs to an event that requires registration, so it plays only in the event's room (forbidden).",
+                        "description": "The Screening belongs to an event that requires registration, so it plays only in the event's room, or to an event that is embed only (forbidden).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -18702,7 +19601,7 @@
         "/v1/videos/{video}/playback": {
             "get": {
                 "operationId": "v1.videos.playback.show",
-                "description": "Creates a Playback Token and returns the playlist URL and the other media URLs\nthat carry it, as a JSON:API resource. The token expires after 20 minutes by default; call this\nendpoint again for a fresh one.\n\nAnyone holding the token or the URLs can play the Video until it expires, so the response\nis sent `no-store, private`. That stops any cache from keeping it and replaying it later.\n\nYou can pass your own viewer reference as the `viewer_ref` query parameter, and it is stored\nin the token. Each `viewer_ref` that plays gets its own Viewer Row, which\n`GET /videos/{video}/viewers` and the Video's Analytics tab list. A value that is too long or\nnot printable is dropped, not rejected.",
+                "description": "Creates a Playback Token and returns the playlist URL and the other media URLs\nthat carry it, as a JSON:API resource. The token expires after 20 minutes by default; call this\nendpoint again for a fresh one.\n\nAnyone holding the token or the URLs can play the Video until it expires, so the response\nis sent `no-store, private`. That stops any cache from keeping it and replaying it later.\n\nFor the replay of an event that is embed only, the token plays only on your team's allowed\nsites, as an embed does. A server, an app or a page on another site can't play it.\n\nYou can pass your own viewer reference as the `viewer_ref` query parameter, and it is stored\nin the token. Each `viewer_ref` that plays gets its own Viewer Row, which\n`GET /videos/{video}/viewers` and the Video's Analytics tab list. A value that is too long or\nnot printable is dropped, not rejected.",
                 "summary": "Fetch playback credentials for a Video",
                 "tags": [
                     "Videos"
@@ -20226,7 +21125,7 @@
         "/v1/videos/{video}/watch-links": {
             "get": {
                 "operationId": "v1.videos.watch-links.index",
-                "description": "Returns the Video's watch links that are still active, newest first. Revoked and expired\nlinks are left out. A listed link has no `url`: it is shown only once, when created.",
+                "description": "Returns the Video's watch links that are still active, newest first. Revoked and expired\nlinks are left out. A listed link has no `url`: it is shown only once, when created. The\nlist is empty for the replay of an event that is embed only.",
                 "summary": "List a Video's watch links",
                 "tags": [
                     "WatchLinks"
@@ -20366,7 +21265,7 @@
             },
             "post": {
                 "operationId": "v1.videos.watch-links.store",
-                "description": "Creates a link that lets anyone who has it watch this Video without signing in. `expiry`\nis one of `1h`, `24h`, `7d`, `30d` or `none`. The response is the only time the link's\n`url` is shown, because the server keeps only a hash of it.",
+                "description": "Creates a link that lets anyone who has it watch this Video without signing in. `expiry`\nis one of `1h`, `24h`, `7d`, `30d` or `none`. The response is the only time the link's\n`url` is shown, because the server keeps only a hash of it. The replay of an event that is\nembed only takes no links and answers 403 `forbidden`.",
                 "summary": "Create a watch link",
                 "tags": [
                     "WatchLinks"
@@ -20438,7 +21337,7 @@
                         }
                     },
                     "403": {
-                        "description": "The principal may not perform this action.",
+                        "description": "The Video is the replay of an event that is embed only, so it takes no links (forbidden).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -22366,6 +23265,16 @@
                                     "ada@example.com"
                                 ]
                             },
+                            "external_id": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Your own user ID for the person: the `sub` your site signed for the embed, or the ID\nyour SSO login gave. Null for a person who has only used the sign-up form or been\nadded through the API. It stays when their details are erased.",
+                                "examples": [
+                                    "member-1001"
+                                ]
+                            },
                             "registered_at": {
                                 "type": "string",
                                 "description": "When the person registered.",
@@ -22400,7 +23309,7 @@
                             "join_url": {
                                 "type": "string",
                                 "format": "password",
-                                "description": "The person's own link into the event's room. It lets them in as this person, so send\nit to them alone. It is shown only in this response: keep it if you send your own\nemails.",
+                                "description": "The person's own link into the event: to its room on Lakeview, or to your own page when\nthe event has an embed page address. It lets them in as this person, so send\nit to them alone. It is shown only in this response: keep it if you send your own\nemails.",
                                 "examples": [
                                     "https://live.example.com/live/join/4f8c2d0e9b7a6c5d4e3f2a1b0c9d8e7f"
                                 ]
@@ -22411,6 +23320,7 @@
                             "first_name",
                             "last_name",
                             "email",
+                            "external_id",
                             "registered_at",
                             "attended",
                             "first_joined_at",
@@ -22464,6 +23374,12 @@
                                         "live_concurrency_limit_reached",
                                         "live_bridge_dispatch_failed",
                                         "live_stream_state_conflict",
+                                        "live_event_not_live",
+                                        "event_file_wrong_type",
+                                        "event_file_too_large",
+                                        "event_file_limit_reached",
+                                        "event_file_infected",
+                                        "event_file_check_unavailable",
                                         "upload_size_unverified",
                                         "service_unavailable",
                                         "server_error"
@@ -24461,6 +25377,93 @@
                 ],
                 "title": "EmbedOriginRequest"
             },
+            "EventFileResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "const": "event-files"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "properties": {
+                            "live_event_id": {
+                                "type": "string",
+                                "description": "The live event the file belongs to.",
+                                "examples": [
+                                    "01jh8q2b3c4d5e6f7g8h9j0k1m"
+                                ]
+                            },
+                            "name": {
+                                "type": "string",
+                                "description": "The name the file was sent with, which viewers see.",
+                                "examples": [
+                                    "Slides.pdf"
+                                ]
+                            },
+                            "size_bytes": {
+                                "type": "integer",
+                                "description": "The size of the file, in bytes.",
+                                "examples": [
+                                    1200000
+                                ]
+                            },
+                            "guest_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The name of the Studio guest who added the file, as they typed it. Null when your\nTeam added it.",
+                                "examples": [
+                                    "Ada Lovelace"
+                                ]
+                            },
+                            "is_shared": {
+                                "type": "boolean",
+                                "description": "Whether viewers can see the file. A file that is not shared is prepared: only your\nTeam sees it.",
+                                "examples": [
+                                    true
+                                ]
+                            },
+                            "shared_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "When the file was shared with viewers. Null until it is.",
+                                "examples": [
+                                    "2026-12-20T15:12:40.000000Z"
+                                ]
+                            },
+                            "opens_count": {
+                                "type": "integer",
+                                "description": "How many times viewers opened or downloaded the file, live and on the replay\ntogether. One person who opens it three times counts as three. Opens by your Team\ndo not count.",
+                                "examples": [
+                                    42
+                                ]
+                            }
+                        },
+                        "required": [
+                            "live_event_id",
+                            "name",
+                            "size_bytes",
+                            "guest_name",
+                            "is_shared",
+                            "shared_at",
+                            "opens_count"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "attributes"
+                ],
+                "title": "EventFileResource"
+            },
             "ExportManifestResource": {
                 "type": "object",
                 "properties": {
@@ -26436,6 +27439,16 @@
                                     "ada@example.com"
                                 ]
                             },
+                            "external_id": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Your own user ID for the person: the `sub` your site signed for the embed, or the ID\nyour SSO login gave. Null for a person who has only used the sign-up form or been\nadded through the API. It stays when their details are erased.",
+                                "examples": [
+                                    "member-1001"
+                                ]
+                            },
                             "registered_at": {
                                 "type": "string",
                                 "description": "When the person registered.",
@@ -26473,6 +27486,7 @@
                             "first_name",
                             "last_name",
                             "email",
+                            "external_id",
                             "registered_at",
                             "attended",
                             "first_joined_at",
@@ -26577,9 +27591,16 @@
                                     "string",
                                     "null"
                                 ],
-                                "description": "The page you send people to: the sign-up page while people can register, otherwise\nthe watch page. It is on your Team's own address when you have\none. Null for a `failed` event, which has no page.",
+                                "description": "The page you send people to: the sign-up page while people can register, otherwise\nthe watch page. It is on your Team's own address when you have\none. Null for a `failed` event, which has no page, and for an `embed_only` event,\nwhich people watch on your own site.",
                                 "examples": [
                                     "https://live.example.com/live/r/01jh8r7s9t0v1w2x3y4z5a6b7c"
+                                ]
+                            },
+                            "embed_only": {
+                                "type": "boolean",
+                                "description": "Whether the event and its replay play only in embeds on your Team's allowed sites.",
+                                "examples": [
+                                    false
                                 ]
                             },
                             "live_stream_id": {
@@ -26646,6 +27667,7 @@
                             "went_live_at",
                             "ended_at",
                             "page_url",
+                            "embed_only",
                             "live_stream_id",
                             "replay_video_id",
                             "ingest"
@@ -27072,7 +28094,7 @@
                             },
                             "watch_url": {
                                 "type": "string",
-                                "description": "The public watch page on the viewing address. Anyone with the link can open it.",
+                                "description": "The public watch page on the viewing address. Anyone with the link can open it. An\nempty string for the stream of an event that is embed only, which has no such page.",
                                 "examples": [
                                     "https://play.withlakeview.com/live/01jh8r7s9t0v1w2x3y4z5a6b7c"
                                 ]
@@ -27550,7 +28572,7 @@
                             },
                             "watch_url": {
                                 "type": "string",
-                                "description": "The public watch page on the viewing address. Anyone with the link can open it.",
+                                "description": "The public watch page on the viewing address. Anyone with the link can open it. An\nempty string for the stream of an event that is embed only, which has no such page.",
                                 "examples": [
                                     "https://play.withlakeview.com/live/01jh8r7s9t0v1w2x3y4z5a6b7c"
                                 ]
@@ -31100,6 +32122,24 @@
                 },
                 "title": "UpdateScreeningData"
             },
+            "UploadEventFileRequest": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "The file to share with viewers: a PDF of at most 20 MB. The type is read from the\ncontent, not from the name. Viewers see the name the file is sent with.",
+                        "examples": [
+                            "slides.pdf"
+                        ]
+                    }
+                },
+                "required": [
+                    "file"
+                ],
+                "title": "UploadEventFileRequest"
+            },
             "UploadSessionResource": {
                 "type": "object",
                 "properties": {
@@ -32924,7 +33964,8 @@
             "name": "Live events",
             "tags": [
                 "LiveEvents",
-                "LiveEventRegistrations"
+                "LiveEventRegistrations",
+                "EventFiles"
             ]
         },
         {
@@ -33510,7 +34551,7 @@
         "registration": {
             "post": {
                 "summary": "Registration event",
-                "description": "Delivered once when a person registers for a live event (`registration.created`), whether through its sign-up page, an SSO login or `POST /v1/live-events/{id}/registrations`. A repeat sign-up sends nothing. The `data` is the JSON:API `registrations` resource object, identical to a `GET /v1/live-events/{id}/registrations/{registration}` read; its `live_event_id` names the event.",
+                "description": "Delivered once when a person registers for a live event (`registration.created`), whether through its sign-up page, an embed, an SSO login or `POST /v1/live-events/{id}/registrations`. A repeat sign-up sends nothing. The `data` is the JSON:API `registrations` resource object, identical to a `GET /v1/live-events/{id}/registrations/{registration}` read; its `live_event_id` names the event, and its `external_id` is your own user ID for the person, or null. A person who registered with the form and later comes back signed in on your site gains an `external_id` without another delivery: read the registration to get it.",
                 "requestBody": {
                     "required": true,
                     "content": {

@@ -74,7 +74,7 @@ A test account lasts 12 hours. Its videos carry a TEST mark and play only in emb
 
 ## Common tasks
 
-These snippets use the `client` and `ctx` from the quick start, inside a function that returns an `error`. `videoID` is the id of one of your videos.
+These snippets use the `client` and `ctx` from the quick start, inside a function that returns an `error`. `videoID` is the id of one of your videos, and `liveEventID` of one of your events.
 
 ### List videos
 
@@ -186,6 +186,37 @@ for person, err := range client.LiveEvents.Registrations(ctx, event.ID) {
 	}
 }
 ```
+
+Share PDFs with the viewers of an event. A file added before the event is seen by your Team only, until you share it once the event is live. A file added while the event is live, or after it, is shared straight away.
+
+```go
+pdf, err := os.Open("slides.pdf")
+if err != nil {
+	return err
+}
+defer pdf.Close()
+slides, err := client.LiveEvents.AddFile(ctx, liveEventID, lakeview.LiveEventsAddFileParams{
+	File: lakeview.File{Name: "slides.pdf", Content: pdf},
+})
+if err != nil {
+	return err
+}
+
+// Once the event is live:
+if _, err := client.LiveEvents.ShareFile(ctx, liveEventID, slides.ID); err != nil {
+	return err
+}
+
+files, err := client.LiveEvents.Files(ctx, liveEventID)
+if err != nil {
+	return err
+}
+for _, file := range files {
+	fmt.Println(file.Name, file.IsShared, file.OpensCount)
+}
+```
+
+`ReplaceFile` puts a new version in the place of a file, and `DeleteFile` removes it. Lakeview checks each file for viruses before it saves it.
 
 `Update`, `Reschedule` and `Cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `CreateGuestLink`, and `RevokeGuestLink` turns the link off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
 
@@ -302,7 +333,7 @@ Two things still write the real value: `encoding/json`, and so the JSON handler 
 | Option | Purpose |
 |---|---|
 | `lakeview.WithBaseURL(url)` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
-| `lakeview.WithHTTPClient(client)` | Your own `*http.Client` for API requests. The default allows 8 seconds for an answer. A redirect is never followed. |
+| `lakeview.WithHTTPClient(client)` | Your own `*http.Client` for API requests. The default allows 8 seconds for an answer, and 300 seconds when the request carries a file. A redirect is never followed. |
 | `lakeview.WithStorageHTTPClient(client)` | Your own `*http.Client` for the parts of an upload. |
 
 Pass them to `lakeview.New` after the token. Every call takes a `context.Context` first and stops when it is cancelled.

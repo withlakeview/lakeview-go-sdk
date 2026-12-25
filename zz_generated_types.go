@@ -38,6 +38,10 @@ type AddedLiveEventRegistration struct {
 	LastName *string `json:"last_name"`
 	// The person's email. Null once their details are erased.
 	Email *string `json:"email"`
+	// Your own user ID for the person: the `sub` your site signed for the embed, or the ID
+	// your SSO login gave. Null for a person who has only used the sign-up form or been
+	// added through the API. It stays when their details are erased.
+	ExternalID *string `json:"external_id"`
 	// When the person registered.
 	RegisteredAt string `json:"registered_at"`
 	// Whether the person was in the room while the event was live, as the event's
@@ -48,7 +52,8 @@ type AddedLiveEventRegistration struct {
 	// How long the person was in the room while the event was live, in minutes, to one
 	// decimal.
 	MinutesWatched float64 `json:"minutes_watched"`
-	// The person's own link into the event's room. It lets them in as this person, so send
+	// The person's own link into the event: to its room on Lakeview, or to your own page when
+	// the event has an embed page address. It lets them in as this person, so send
 	// it to them alone. It is shown only in this response: keep it if you send your own
 	// emails.
 	JoinURL string `json:"join_url"`
@@ -697,6 +702,35 @@ type DuplicateContentVideo struct {
 func (v *DuplicateContentVideo) UnmarshalJSON(b []byte) error {
 	type plain DuplicateContentVideo
 	return decodeObject(b, (*plain)(v), "id", "title")
+}
+
+// EventFile is a event-file in the Lakeview API.
+type EventFile struct {
+	ID string `json:"-"`
+	// The live event the file belongs to.
+	LiveEventID string `json:"live_event_id"`
+	// The name the file was sent with, which viewers see.
+	Name string `json:"name"`
+	// The size of the file, in bytes.
+	SizeBytes int64 `json:"size_bytes"`
+	// The name of the Studio guest who added the file, as they typed it. Null when your
+	// Team added it.
+	GuestName *string `json:"guest_name"`
+	// Whether viewers can see the file. A file that is not shared is prepared: only your
+	// Team sees it.
+	IsShared bool `json:"is_shared"`
+	// When the file was shared with viewers. Null until it is.
+	SharedAt *string `json:"shared_at"`
+	// How many times viewers opened or downloaded the file, live and on the replay
+	// together. One person who opens it three times counts as three. Opens by your Team
+	// do not count.
+	OpensCount int64 `json:"opens_count"`
+}
+
+// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+func (v *EventFile) UnmarshalJSON(b []byte) error {
+	type plain EventFile
+	return decodeResource(b, &v.ID, (*plain)(v), nil, "live_event_id", "name", "size_bytes", "is_shared", "opens_count")
 }
 
 // ExportManifest is a export-manifest in the Lakeview API.
@@ -1566,8 +1600,11 @@ type LiveEvent struct {
 	EndedAt *string `json:"ended_at"`
 	// The page you send people to: the sign-up page while people can register, otherwise
 	// the watch page. It is on your Team's own address when you have
-	// one. Null for a `failed` event, which has no page.
+	// one. Null for a `failed` event, which has no page, and for an `embed_only` event,
+	// which people watch on your own site.
 	PageURL *string `json:"page_url"`
+	// Whether the event and its replay play only in embeds on your Team's allowed sites.
+	EmbedOnly bool `json:"embed_only"`
 	// The Live Stream the event goes live on; go live and end with its calls. Null for a
 	// `video` event, which needs none, and for a `studio` event until the Studio first
 	// opens.
@@ -1585,7 +1622,7 @@ type LiveEvent struct {
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *LiveEvent) UnmarshalJSON(b []byte) error {
 	type plain LiveEvent
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "title", "source", "state", "scheduled_start_at", "timezone")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, "title", "source", "state", "scheduled_start_at", "timezone", "embed_only")
 }
 
 // Where your encoder sends: the server address and the stream key. Set only on the
@@ -1626,6 +1663,10 @@ type LiveEventRegistration struct {
 	LastName *string `json:"last_name"`
 	// The person's email. Null once their details are erased.
 	Email *string `json:"email"`
+	// Your own user ID for the person: the `sub` your site signed for the embed, or the ID
+	// your SSO login gave. Null for a person who has only used the sign-up form or been
+	// added through the API. It stays when their details are erased.
+	ExternalID *string `json:"external_id"`
 	// When the person registered.
 	RegisteredAt string `json:"registered_at"`
 	// Whether the person was in the room while the event was live, as the event's
@@ -1674,6 +1715,13 @@ const (
 	LiveEventStateCancelled   LiveEventState = "cancelled"
 	LiveEventStateFailed      LiveEventState = "failed"
 )
+
+// LiveEventsAddFileParams holds what LiveEvents.AddFile sends besides the ids in its path.
+type LiveEventsAddFileParams struct {
+	// The file to share with viewers: a PDF of at most 20 MB. The type is read from the
+	// content, not from the name. Viewers see the name the file is sent with.
+	File File `json:"file"`
+}
 
 // LiveEventsCreateParams holds what LiveEvents.Create sends besides the ids in its path.
 type LiveEventsCreateParams struct {
@@ -1774,6 +1822,13 @@ type LiveEventsRegistrationsPage struct {
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *LiveEventsRegistrationsPage) UnmarshalJSON(b []byte) error {
 	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+}
+
+// LiveEventsReplaceFileParams holds what LiveEvents.ReplaceFile sends besides the ids in its path.
+type LiveEventsReplaceFileParams struct {
+	// The file to share with viewers: a PDF of at most 20 MB. The type is read from the
+	// content, not from the name. Viewers see the name the file is sent with.
+	File File `json:"file"`
 }
 
 // LiveEventsRescheduleParams holds what LiveEvents.Reschedule sends besides the ids in its path.
@@ -2004,7 +2059,8 @@ type LiveStream struct {
 	// The ID of the Video that holds the stream's recording. It is set once that Video
 	// exists, which can be while the stream is still `ended`, and is null before then.
 	VideoID *string `json:"video_id"`
-	// The public watch page on the viewing address. Anyone with the link can open it.
+	// The public watch page on the viewing address. Anyone with the link can open it. An
+	// empty string for the stream of an event that is embed only, which has no such page.
 	WatchURL string `json:"watch_url"`
 	// The dashboard page of the recorded Video, for the signed-in User who owns it.
 	// Null until the stream reaches `archived`.
@@ -2156,7 +2212,8 @@ type LiveStreamCredential struct {
 	// The ID of the Video that holds the stream's recording. It is set once that Video
 	// exists, which can be while the stream is still `ended`, and is null before then.
 	VideoID *string `json:"video_id"`
-	// The public watch page on the viewing address. Anyone with the link can open it.
+	// The public watch page on the viewing address. Anyone with the link can open it. An
+	// empty string for the stream of an event that is embed only, which has no such page.
 	WatchURL string `json:"watch_url"`
 	// The dashboard page of the recorded Video, for the signed-in User who owns it.
 	// Null until the stream reaches `archived`.
