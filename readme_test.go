@@ -80,7 +80,7 @@ var (
 
 func main() {}
 
-func snippet(ctx context.Context, ` + client + ` *lakeview.Client, videoID, screeningID string) error {
+func snippet(ctx context.Context, ` + client + ` *lakeview.Client, videoID, screeningID, liveEventID string) error {
 ` + source + unused + `
 	return nil
 }

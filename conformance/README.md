@@ -185,13 +185,13 @@ An API error, built from an error answer of the API:
 
 | Kind (and code) | Own category |
 |---|---|
-| `validation_failed`, `resource_not_found`, `method_not_allowed`, `idempotency_key_reused`, `idempotency_conflict_in_flight`, `live_stream_state_conflict`, `conflict`, `request_rejected` | `invalid_request` |
+| `validation_failed`, `resource_not_found`, `method_not_allowed`, `idempotency_key_reused`, `idempotency_conflict_in_flight`, `live_stream_state_conflict`, `live_event_not_live`, `event_file_wrong_type`, `event_file_too_large`, `event_file_limit_reached`, `event_file_infected`, `conflict`, `request_rejected` | `invalid_request` |
 | `forbidden`, `missing_ability`, `team_blocked` | `authorization` |
 | `unauthenticated` | `authentication` |
 | `rate_limited` | `rate_limit` |
 | `storage_quota_exceeded`, `feature_not_on_plan`, `allowance_exceeded`, `overage_budget_exceeded`, `live_allowance_exhausted`, `live_concurrency_limit_reached` | `quota` |
 | `provider_budget_exhausted`, `live_capacity_unavailable`, `live_bridge_dispatch_failed` | `provider` |
-| `upload_size_unverified`, `service_unavailable`, `server_error` | `server` |
+| `upload_size_unverified`, `event_file_check_unavailable`, `service_unavailable`, `server_error` | `server` |
 | `unknown` | none (`null`) |
 
 The codes are the `code` enum of `ApiError` in `openapi/v1.json`. `cases/errors.json` has two cases for each.
@@ -240,7 +240,8 @@ These hold for every SDK, but no case here can show them:
 - Without a token, or with an empty one, an API request carries no `Authorization` header. The cases always have a token.
 - Each of the six writes the API can estimate has a dry run, which sends the same request with `Prefer: dry-run` and returns the cost as one `cost-estimates` record: `uploads.createSession`, and `retranscribe`, `transcribeAnyway`, `reprocess`, `retryFailed` and `requestCaptionTranslations` on `videos`. `api.json` names the answer as `dry_run_answer`.
 - A quota or budget error carries the cost estimate from the document's top-level `meta.cost`, when it can be read.
-- Time limits: 3 seconds to connect to the API and 8 seconds for its answer; 10 seconds to connect to storage. A part upload has 300 seconds for the whole transfer.
+- Time limits: 3 seconds to connect to the API and 8 seconds for its answer; 10 seconds to connect to storage. A part upload has 300 seconds for the whole transfer, and so has an API request that carries a file (a `multipart/form-data` body): the file has to travel, and Lakeview may check it before it answers.
+- A write that carries a file sends the whole file again on every try.
 
 ## Adding a case
 

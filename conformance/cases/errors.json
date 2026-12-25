@@ -1595,6 +1595,449 @@
     }
   },
   {
+    "id": "errors/live_event_not_live",
+    "about": "The code `live_event_not_live` becomes the error kind `live_event_not_live`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "live_event_not_live",
+                "title": "Title for live_event_not_live.",
+                "detail": "Detail for live_event_not_live.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from live_event_not_live.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_event_not_live"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_event_not_live",
+        "code": "live_event_not_live",
+        "status": 409,
+        "category": "claimed_by_server",
+        "title": "Title for live_event_not_live.",
+        "detail": "Detail for live_event_not_live.",
+        "remediation": "Recover from live_event_not_live.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-live_event_not_live"
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_wrong_type",
+    "about": "The code `event_file_wrong_type` becomes the error kind `event_file_wrong_type`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "event_file_wrong_type",
+                "title": "Title for event_file_wrong_type.",
+                "detail": "Detail for event_file_wrong_type.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from event_file_wrong_type.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_wrong_type"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_wrong_type",
+        "code": "event_file_wrong_type",
+        "status": 422,
+        "category": "claimed_by_server",
+        "title": "Title for event_file_wrong_type.",
+        "detail": "Detail for event_file_wrong_type.",
+        "remediation": "Recover from event_file_wrong_type.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-event_file_wrong_type"
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_too_large",
+    "about": "The code `event_file_too_large` becomes the error kind `event_file_too_large`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "event_file_too_large",
+                "title": "Title for event_file_too_large.",
+                "detail": "Detail for event_file_too_large.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from event_file_too_large.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_too_large"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_too_large",
+        "code": "event_file_too_large",
+        "status": 422,
+        "category": "claimed_by_server",
+        "title": "Title for event_file_too_large.",
+        "detail": "Detail for event_file_too_large.",
+        "remediation": "Recover from event_file_too_large.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-event_file_too_large"
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_limit_reached",
+    "about": "The code `event_file_limit_reached` becomes the error kind `event_file_limit_reached`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "event_file_limit_reached",
+                "title": "Title for event_file_limit_reached.",
+                "detail": "Detail for event_file_limit_reached.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from event_file_limit_reached.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_limit_reached"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_limit_reached",
+        "code": "event_file_limit_reached",
+        "status": 409,
+        "category": "claimed_by_server",
+        "title": "Title for event_file_limit_reached.",
+        "detail": "Detail for event_file_limit_reached.",
+        "remediation": "Recover from event_file_limit_reached.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-event_file_limit_reached"
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_infected",
+    "about": "The code `event_file_infected` becomes the error kind `event_file_infected`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "event_file_infected",
+                "title": "Title for event_file_infected.",
+                "detail": "Detail for event_file_infected.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from event_file_infected.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_infected"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_infected",
+        "code": "event_file_infected",
+        "status": 422,
+        "category": "claimed_by_server",
+        "title": "Title for event_file_infected.",
+        "detail": "Detail for event_file_infected.",
+        "remediation": "Recover from event_file_infected.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-event_file_infected"
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_check_unavailable",
+    "about": "The code `event_file_check_unavailable` becomes the error kind `event_file_check_unavailable`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "event_file_check_unavailable",
+                "title": "Title for event_file_check_unavailable.",
+                "detail": "Detail for event_file_check_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from event_file_check_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_check_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 15250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "event_file_check_unavailable",
+                "title": "Title for event_file_check_unavailable.",
+                "detail": "Detail for event_file_check_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from event_file_check_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_check_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 15500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "event_file_check_unavailable",
+                "title": "Title for event_file_check_unavailable.",
+                "detail": "Detail for event_file_check_unavailable.",
+                "meta": {
+                  "retryable": true,
+                  "remediation": "Recover from event_file_check_unavailable.",
+                  "category": "claimed_by_server",
+                  "retry_after_seconds": 15
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_check_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_check_unavailable",
+        "code": "event_file_check_unavailable",
+        "status": 503,
+        "category": "claimed_by_server",
+        "title": "Title for event_file_check_unavailable.",
+        "detail": "Detail for event_file_check_unavailable.",
+        "remediation": "Recover from event_file_check_unavailable.",
+        "retryable": true,
+        "retry_after_seconds": 15,
+        "docs_url": "https://withlakeview.com/docs#error-event_file_check_unavailable"
+      }
+    }
+  },
+  {
     "id": "errors/upload_size_unverified",
     "about": "The code `upload_size_unverified` becomes the error kind `upload_size_unverified`, carrying every field of the error body.",
     "kind": "call",
@@ -3354,6 +3797,388 @@
         "category": "invalid_request",
         "remediation": null,
         "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/live_event_not_live-without-meta",
+    "about": "Without `meta`, `live_event_not_live` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "live_event_not_live",
+                "title": "Title for live_event_not_live.",
+                "detail": "Detail for live_event_not_live.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-live_event_not_live"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "live_event_not_live",
+        "code": "live_event_not_live",
+        "status": 409,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_wrong_type-without-meta",
+    "about": "Without `meta`, `event_file_wrong_type` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "event_file_wrong_type",
+                "title": "Title for event_file_wrong_type.",
+                "detail": "Detail for event_file_wrong_type.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_wrong_type"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_wrong_type",
+        "code": "event_file_wrong_type",
+        "status": 422,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_too_large-without-meta",
+    "about": "Without `meta`, `event_file_too_large` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "event_file_too_large",
+                "title": "Title for event_file_too_large.",
+                "detail": "Detail for event_file_too_large.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_too_large"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_too_large",
+        "code": "event_file_too_large",
+        "status": 422,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_limit_reached-without-meta",
+    "about": "Without `meta`, `event_file_limit_reached` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 409,
+          "json": {
+            "errors": [
+              {
+                "status": "409",
+                "code": "event_file_limit_reached",
+                "title": "Title for event_file_limit_reached.",
+                "detail": "Detail for event_file_limit_reached.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_limit_reached"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_limit_reached",
+        "code": "event_file_limit_reached",
+        "status": 409,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_infected-without-meta",
+    "about": "Without `meta`, `event_file_infected` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 422,
+          "json": {
+            "errors": [
+              {
+                "status": "422",
+                "code": "event_file_infected",
+                "title": "Title for event_file_infected.",
+                "detail": "Detail for event_file_infected.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_infected"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_infected",
+        "code": "event_file_infected",
+        "status": 422,
+        "category": "invalid_request",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/event_file_check_unavailable-without-meta",
+    "about": "Without `meta`, `event_file_check_unavailable` gets its own category `server` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "event_file_check_unavailable",
+                "title": "Title for event_file_check_unavailable.",
+                "detail": "Detail for event_file_check_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_check_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "event_file_check_unavailable",
+                "title": "Title for event_file_check_unavailable.",
+                "detail": "Detail for event_file_check_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_check_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503",
+                "code": "event_file_check_unavailable",
+                "title": "Title for event_file_check_unavailable.",
+                "detail": "Detail for event_file_check_unavailable.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-event_file_check_unavailable"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "event_file_check_unavailable",
+        "code": "event_file_check_unavailable",
+        "status": 503,
+        "category": "server",
+        "remediation": null,
+        "retryable": true,
         "retry_after_seconds": null
       }
     }

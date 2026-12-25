@@ -264,6 +264,51 @@ func TestDefaults(t *testing.T) {
 	}
 }
 
+func TestAnEventFileGoesUpWholeOnEveryTry(t *testing.T) {
+	file := `{"id":"file-1","type":"event-files","attributes":{"live_event_id":"event-1","name":"slides.pdf","size_bytes":10,"guest_name":null,"is_shared":false,"shared_at":null,"opens_count":0}}`
+	var tries, bodies []string
+	client := testClient(func(r *http.Request) (*http.Response, error) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tries, bodies = append(tries, r.Method+" "+r.URL.Path), append(bodies, string(body))
+		if len(tries) == 1 {
+			return answer(503, nil, `{"errors":[{"status":"503","code":"event_file_check_unavailable","meta":{"retryable":true}}]}`), nil
+		}
+		return answer(200, nil, `{"data":`+file+`}`), nil
+	})
+	pdf := func() File { return File{Name: "slides.pdf", Content: strings.NewReader("%PDF-1.4 a")} }
+
+	added, err := client.LiveEvents.AddFile(context.Background(), "event-1", LiveEventsAddFileParams{File: pdf()})
+	if err != nil || added.Name != "slides.pdf" {
+		t.Fatalf("got %+v, %v", added, err)
+	}
+	if _, err := client.LiveEvents.ReplaceFile(context.Background(), "event-1", added.ID, LiveEventsReplaceFileParams{File: pdf()}); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(tries) != 3 || !strings.HasPrefix(tries[1], "POST ") || !strings.HasPrefix(tries[2], "PUT ") {
+		t.Fatalf("sent %v", tries)
+	}
+	for _, body := range bodies {
+		if !strings.Contains(body, `name="file"; filename="slides.pdf"`) || !strings.Contains(body, "%PDF-1.4 a") {
+			t.Errorf("a try did not carry the whole file: %s", body)
+		}
+	}
+}
+
+func TestARequestWithAFileHasMoreTime(t *testing.T) {
+	client := New("t")
+	if json, file := client.httpClientFor(""), client.httpClientFor("multipart/form-data; boundary=b"); json.Timeout != 8*time.Second || file.Timeout != 300*time.Second {
+		t.Errorf("time limits are %v and %v, want 8s and 300s", json.Timeout, file.Timeout)
+	}
+	own := New("t", WithHTTPClient(&http.Client{Timeout: time.Minute}))
+	if limit := own.httpClientFor("multipart/form-data; boundary=b").Timeout; limit != time.Minute {
+		t.Errorf("a caller's own client got the time limit %v", limit)
+	}
+}
+
 func TestARealWaitStopsWhenTheContextEnds(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -555,7 +600,7 @@ func TestAnErrorEntryWithAnOddSourceKeepsItsCode(t *testing.T) {
 }
 
 func TestACreatedLiveEventIsTheEventWithItsIngestOnlyWhenSent(t *testing.T) {
-	event := `{"data":{"id":"lev-1","type":"live-events","attributes":{"title":"Launch","source":"%s","state":"scheduled","scheduled_start_at":"2026-12-20T15:00:00.000000Z","timezone":"UTC","went_live_at":null,"ended_at":null,"page_url":"https://media.example.test/live/r/lev-1","live_stream_id":"ls-1","replay_video_id":null,"ingest":%s}}}`
+	event := `{"data":{"id":"lev-1","type":"live-events","attributes":{"title":"Launch","source":"%s","state":"scheduled","scheduled_start_at":"2026-12-20T15:00:00.000000Z","timezone":"UTC","went_live_at":null,"ended_at":null,"page_url":"https://media.example.test/live/r/lev-1","live_stream_id":"ls-1","replay_video_id":null,"embed_only":false,"ingest":%s}}}`
 	for _, tc := range []struct{ source, ingest string }{
 		{"encoder", `{"server_url":"rtmps://ingest.example.test/live","stream_key":"sk-1"}`},
 		{"studio", `null`},

@@ -48,9 +48,10 @@ type Client struct {
 	baseURL string
 	// token returns the API token. It is a function and not a string so that
 	// printing a Client, by pointer or by value, can never show the token.
-	token   func() string
-	api     *http.Client
-	storage *http.Client
+	token    func() string
+	api      *http.Client
+	apiFiles *http.Client // api, with more time for a request that carries a file
+	storage  *http.Client
 
 	// Tests replace these two so that no test really waits.
 	sleep  func(ctx context.Context, d time.Duration) error
@@ -67,8 +68,9 @@ func WithBaseURL(baseURL string) Option {
 }
 
 // WithHTTPClient sets the HTTP client for requests to the API. The default
-// allows 3 seconds to connect and 8 seconds for the whole answer. An API
-// request never follows a redirect, whatever the client's CheckRedirect
+// allows 3 seconds to connect and 8 seconds for the whole answer, or 300
+// seconds when the request carries a file. Your client's own time limit holds
+// for both. An API request never follows a redirect, whatever the client's CheckRedirect
 // says: the answer that redirects is returned as an [*Error]. Your client
 // itself is not changed.
 func WithHTTPClient(client *http.Client) Option {
@@ -87,10 +89,11 @@ func WithStorageHTTPClient(client *http.Client) Option {
 // empty for the one call that needs none, TestAccounts.Create: no
 // Authorization header is sent then.
 func New(token string, options ...Option) *Client {
+	defaultAPI := httpClient(3*time.Second, 8*time.Second)
 	c := &Client{
 		baseURL: DefaultBaseURL,
 		token:   func() string { return token },
-		api:     httpClient(3*time.Second, 8*time.Second),
+		api:     defaultAPI,
 		storage: httpClient(10*time.Second, 300*time.Second),
 		sleep:   sleepFor,
 		jitter:  func() time.Duration { return rand.N(time.Second) },
@@ -104,12 +107,26 @@ func New(token string, options ...Option) *Client {
 	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	api := *c.api
 	api.CheckRedirect = stay
-	c.api = &api
+	apiFiles := api
+	if c.api == defaultAPI {
+		apiFiles.Timeout = 300 * time.Second
+	}
+	c.api, c.apiFiles = &api, &apiFiles
 	storage := *c.storage
 	storage.CheckRedirect = stay
 	c.storage = &storage
 	c.initServices()
 	return c
+}
+
+// httpClientFor returns the HTTP client for an API request with this content
+// type. A request that carries a file has more time: the file has to travel,
+// and Lakeview may check it before it answers.
+func (c *Client) httpClientFor(contentType string) *http.Client {
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		return c.apiFiles
+	}
+	return c.api
 }
 
 func httpClient(connect, total time.Duration) *http.Client {
