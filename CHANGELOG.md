@@ -2,6 +2,20 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- `WithIdempotencyKey` gives a write your own idempotency key, so the same call made again, from another process too, is not applied twice.
+- `LiveEvents.SendRegistrationLink` emails a registrant their join link again. `Viewers.Delete` removes one person from the record of who watched.
+- `Operation.Relationships`: with `Include: []string{"subject"}`, the id of the Video the work is for.
+- `RegistrationLimit` on a Live Event, and `ParticipantsTold` when a meeting is booked: you confirm that the people in the call know that it is recorded and shown live.
+
+### Changed
+
+- Breaking: `OperationDocument.Included` is a `[]Video` instead of a list of maps.
+- `MeetingURL` and `ImportsCreateFromURLParams.URL` are hidden when the params are printed: a meeting link can hold the passcode, and an import address its signature.
+
 ## [0.4.0] - 2026-12-26
 
 Event Files, a planned length for events, preparing a live stream early, and a webhook check that refuses an old delivery. One error kind is gone; see "Removed".

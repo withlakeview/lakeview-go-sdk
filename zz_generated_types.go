@@ -1465,7 +1465,9 @@ type ImportOperation struct {
 	// while nothing has failed. The reasons: `blocked_address` (the URL points at a
 	// private or internal address), `unreadable` (the source refused the file or has
 	// none there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,
-	// `storage_full`, `reconnect_required` and `unexpected`.
+	// `too_slow` (the download took almost an hour), `server_full` (Lakeview had no
+	// room to receive the file; try again later), `storage_full`, `reconnect_required`,
+	// `vimeo_file_unavailable` and `unexpected`.
 	Failures []ImportOperationFailure `json:"failures"`
 	// How many seconds to wait before polling again. Null once the import has succeeded or
 	// failed, when there is nothing more to wait for.
@@ -1531,6 +1533,15 @@ type ImportsCreateFromURLParams struct {
 	// The address to pull the video from: an `http` or `https` URL of at most 1024
 	// characters. An address on a private or internal network is refused.
 	URL string `json:"url"`
+}
+
+// Format prints the value with URL hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v ImportsCreateFromURLParams) Format(f fmt.State, verb rune) {
+	type plain ImportsCreateFromURLParams
+	p := plain(v)
+	p.URL = hidden(p.URL)
+	printHidden(f, verb, p)
 }
 
 // Included is one resource sent along with an answer. The field for its kind
@@ -1610,6 +1621,8 @@ type LiveEvent struct {
 	PageURL *string `json:"page_url"`
 	// Whether the event and its replay play only in embeds on your Team's allowed sites.
 	EmbedOnly bool `json:"embed_only"`
+	// How many people can register for the event. Null for no limit.
+	RegistrationLimit *int64 `json:"registration_limit"`
 	// The Live Stream the event goes live on; go live and end with its calls. Null for a
 	// `video` event, which needs none, and for a `studio` event until the Studio first
 	// opens.
@@ -1756,6 +1769,12 @@ type LiveEventsCreateParams struct {
 	ScreenShare *ScreenShareLayout `json:"screen_share,omitzero"`
 	// For a `meeting` event: whether the meeting is held in English. True when left out.
 	InEnglish *bool `json:"in_english,omitzero"`
+	// For a `meeting` event: confirms that the people in the call are told that it is
+	// recorded and shown live. Lakeview keeps who confirmed it and when, and the bot also
+	// writes it in the call's chat when it joins. Send `true` once you have told them, or
+	// will before the call. `false` returns a 422. A booking without this field still
+	// works and counts as not confirmed.
+	ParticipantsTold *bool `json:"participants_told,omitzero"`
 	// For an `encoder` event: whether the stream lands in your library as a Video when it ends.
 	// True when left out.
 	KeepRecording *bool `json:"keep_recording,omitzero"`
@@ -1858,7 +1877,8 @@ type LiveEventsRescheduleParams struct {
 
 // LiveEventsUpdateParams holds what LiveEvents.Update sends besides the ids in its path.
 type LiveEventsUpdateParams struct {
-	// The event's name, shown on its page.
+	// The event's name, shown on its page, in its emails and on its replay. Registrants are
+	// not told of a new one.
 	Title *string `json:"title,omitzero"`
 	// What the event is about, shown on its page. Null clears it.
 	Description Nullable[string] `json:"description,omitzero"`
@@ -1866,6 +1886,12 @@ type LiveEventsUpdateParams struct {
 	// them to sign in with one of your Team's SSO connections. Once someone has registered,
 	// how they register can no longer change.
 	RegistrationMode *LiveEventsUpdateParamsRegistrationMode `json:"registration_mode,omitzero"`
+	// How many people can register, or null for no limit. Once that many are registered, the
+	// sign-up page says that all places are taken, and adding a registration is a 409. A
+	// place comes free when somebody cancels or you remove a registration. A limit below
+	// the number already registered removes nobody. Sent on its own, it can be changed in
+	// every state.
+	RegistrationLimit Nullable[int64] `json:"registration_limit,omitzero"`
 	// For `sso`: the codes of the SSO connections people may sign in with.
 	SsoConnections []string `json:"sso_connections,omitzero"`
 	// The room's features to switch on or off: `chat`, `qa`, `polls`, `reactions`, `cta`
@@ -2095,13 +2121,13 @@ type LiveStream struct {
 	// for a Video deleted before the stream was archived, so there is no need to poll it.
 	RecordingPending bool `json:"recording_pending"`
 	// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
-	// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
-	// only available on meeting streams and Studio streams.
+	// seconds behind. `realtime` is only available on meeting streams and Studio streams. At
+	// present its viewers are about 22 seconds behind.
 	//
 	// | |
 	// |---|
 	// | `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |
-	// | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |
+	// | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |
 	LatencyTier LiveStreamLatencyTier `json:"latency_tier"`
 	// Whether the feed is arriving right now. Losing the feed does not change `status`,
 	// so a `live` stream can briefly have no feed.
@@ -2150,11 +2176,12 @@ type LiveStream struct {
 	// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 	// `in_english` says whether the call was booked as English, which gives it a live
 	// transcript. `recording_source` says which recording the replay came from:
-	// `meeting_provider` or `engine`, and null until one is picked.
+	// `meeting_provider` or `engine`, and null until one is picked. `participants_told_at`
+	// is when you confirmed that the people in the call are told it is recorded, and
+	// `chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.
 	Bridge *LiveStreamBridge `json:"bridge"`
 	// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
-	// fields as a restream destination, with its `id`. A change takes effect the next
-	// time the feed connects.
+	// fields as a restream destination, with its `id`.
 	RestreamDestinations []map[string]any `json:"restream_destinations"`
 }
 
@@ -2169,7 +2196,9 @@ func (v *LiveStream) UnmarshalJSON(b []byte) error {
 // explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 // `in_english` says whether the call was booked as English, which gives it a live
 // transcript. `recording_source` says which recording the replay came from:
-// `meeting_provider` or `engine`, and null until one is picked.
+// `meeting_provider` or `engine`, and null until one is picked. `participants_told_at`
+// is when you confirmed that the people in the call are told it is recorded, and
+// `chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.
 type LiveStreamBridge struct {
 	// The Meeting Bot's state, such as `joining`, `waiting_room`, `in_call` or `ended`.
 	Status string `json:"status"`
@@ -2187,6 +2216,13 @@ type LiveStreamBridge struct {
 	// service's recording) or `engine` (Engine's own recording of the broadcast, used when
 	// the meeting service had none). Null until a recording is picked.
 	RecordingSource *string `json:"recording_source"`
+	// When you confirmed, with `participants_told`, that the people in the call are told
+	// it is recorded and shown live. Null when nobody confirmed it.
+	ParticipantsToldAt *string `json:"participants_told_at"`
+	// What became of the message the bot writes in the call's chat when it joins, which
+	// says that the call is recorded and shown live: `sent` or `failed`. `sent` means the
+	// meeting service took it, not that everyone saw it. Null until the bot is in the call.
+	ChatNotice *string `json:"chat_notice"`
 }
 
 // UnmarshalJSON checks that the fields the API always sends are there.
@@ -2248,13 +2284,13 @@ type LiveStreamCredential struct {
 	// for a Video deleted before the stream was archived, so there is no need to poll it.
 	RecordingPending bool `json:"recording_pending"`
 	// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
-	// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
-	// only available on meeting streams and Studio streams.
+	// seconds behind. `realtime` is only available on meeting streams and Studio streams. At
+	// present its viewers are about 22 seconds behind.
 	//
 	// | |
 	// |---|
 	// | `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |
-	// | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |
+	// | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |
 	LatencyTier LiveStreamLatencyTier `json:"latency_tier"`
 	// Whether the feed is arriving right now. Losing the feed does not change `status`,
 	// so a `live` stream can briefly have no feed.
@@ -2303,11 +2339,12 @@ type LiveStreamCredential struct {
 	// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 	// `in_english` says whether the call was booked as English, which gives it a live
 	// transcript. `recording_source` says which recording the replay came from:
-	// `meeting_provider` or `engine`, and null until one is picked.
+	// `meeting_provider` or `engine`, and null until one is picked. `participants_told_at`
+	// is when you confirmed that the people in the call are told it is recorded, and
+	// `chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.
 	Bridge *LiveStreamCredentialBridge `json:"bridge"`
 	// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
-	// fields as a restream destination, with its `id`. A change takes effect the next
-	// time the feed connects.
+	// fields as a restream destination, with its `id`.
 	RestreamDestinations []map[string]any `json:"restream_destinations"`
 	// Where your encoder sends the feed: the RTMP server address and the stream key.
 	// Only this response returns the key, so store it now.
@@ -2325,7 +2362,9 @@ func (v *LiveStreamCredential) UnmarshalJSON(b []byte) error {
 // explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 // `in_english` says whether the call was booked as English, which gives it a live
 // transcript. `recording_source` says which recording the replay came from:
-// `meeting_provider` or `engine`, and null until one is picked.
+// `meeting_provider` or `engine`, and null until one is picked. `participants_told_at`
+// is when you confirmed that the people in the call are told it is recorded, and
+// `chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.
 type LiveStreamCredentialBridge struct {
 	// The Meeting Bot's state, such as `joining`, `waiting_room`, `in_call` or `ended`.
 	Status string `json:"status"`
@@ -2343,6 +2382,13 @@ type LiveStreamCredentialBridge struct {
 	// service's recording) or `engine` (Engine's own recording of the broadcast, used when
 	// the meeting service had none). Null until a recording is picked.
 	RecordingSource *string `json:"recording_source"`
+	// When you confirmed, with `participants_told`, that the people in the call are told
+	// it is recorded and shown live. Null when nobody confirmed it.
+	ParticipantsToldAt *string `json:"participants_told_at"`
+	// What became of the message the bot writes in the call's chat when it joins, which
+	// says that the call is recorded and shown live: `sent` or `failed`. `sent` means the
+	// meeting service took it, not that everyone saw it. Null until the bot is in the call.
+	ChatNotice *string `json:"chat_notice"`
 }
 
 // UnmarshalJSON checks that the fields the API always sends are there.
@@ -2417,7 +2463,7 @@ const (
 // | |
 // |---|
 // | `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |
-// | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |
+// | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |
 //
 // The API can add a value: one this version does not list is read as it is.
 type LiveStreamLatencyTier string
@@ -2544,6 +2590,12 @@ type LiveStreamsMeetingParams struct {
 	// only an English call gets a transcript while it is live. Captions for any other
 	// call are made from the recording afterwards, in the language spoken.
 	InEnglish bool `json:"in_english"`
+	// Confirms that the people in the call are told that it is
+	// recorded and shown live. Lakeview keeps who confirmed it and when, and the bot also
+	// writes it in the call's chat when it joins. Send `true` once you have told them, or
+	// will before the call. `false` returns a 422. A booking without this field still
+	// works and counts as not confirmed.
+	ParticipantsTold *bool `json:"participants_told,omitzero"`
 	// The id of an earlier Live Stream of yours. Its restream destinations are copied to
 	// the new stream, stream keys included, so a moved event keeps pushing to the same
 	// places. The earlier stream may have ended. One with no destinations copies nothing.
@@ -2558,6 +2610,15 @@ type LiveStreamsMeetingParams struct {
 	// takes several values. A value that does not fit returns a 422 that names the field.
 	// Required when you send `field_schema_id`.
 	CustomFields map[string]any `json:"custom_fields,omitzero"`
+}
+
+// Format prints the value with MeetingURL hidden, whatever the verb, so a credential
+// does not end up in a log. Read the field itself to get it.
+func (v LiveStreamsMeetingParams) Format(f fmt.State, verb rune) {
+	type plain LiveStreamsMeetingParams
+	p := plain(v)
+	p.MeetingURL = hidden(p.MeetingURL)
+	printHidden(f, verb, p)
 }
 
 // LiveStreamsPlaybackParams holds what LiveStreams.Playback sends besides the ids in its path.
@@ -2586,8 +2647,8 @@ type LiveStreamsReserveParams struct {
 	// | `studio` <br/> The Studio's server-side picture, which Lakeview starts itself. |
 	Source *LiveStreamReserveSource `json:"source,omitzero"`
 	// How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20
-	// seconds behind, and the only tier your own encoder may use. `realtime` is WebRTC,
-	// about 2 to 4 seconds behind, and only for meeting and Studio streams.
+	// seconds behind, and the only tier your own encoder may use. `realtime` is only
+	// for meeting and Studio streams. Its viewers are about 22 seconds behind.
 	LatencyTier *string `json:"latency_tier,omitzero"`
 	// The id of the field schema the Live Stream's custom fields follow, from
 	// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
@@ -2724,7 +2785,7 @@ type Operation struct {
 	Type string `json:"type"`
 	// Where the work stands. `succeeded`, `failed` and `cancelled` are final; poll until you see one of them.
 	Status OperationStatus `json:"status"`
-	// Why unfinished work is waiting, for example for processing capacity, so a poll that stays at 0% is not mistaken for a stuck one. Null when there is nothing to explain, and always null once the Operation has finished.
+	// Always null: Lakeview gives no reason why work waits, and never sends the words listed here. Poll until `status` is final. The field and its words stay so that existing clients and SDKs keep working.
 	StatusReason *OperationStatusReason `json:"status_reason"`
 	// How far the work has got, overall and for each stage.
 	Progress OperationProgress `json:"progress"`
@@ -2740,12 +2801,14 @@ type Operation struct {
 	Cost *OperationCost `json:"cost"`
 	// Only in the answer to a replace-source call: how many captions a person wrote or uploaded were kept by the replace. The new Source may not match their timings, so they may need a review. Null in every other answer, also when the same Operation is polled later.
 	PreservedCaptionCount *int64 `json:"preserved_caption_count"`
+	// Relationships names the resources sent along with this one.
+	Relationships *OperationRelationships `json:"-"`
 }
 
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *Operation) UnmarshalJSON(b []byte) error {
 	type plain Operation
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "type", "status", "progress", "partial")
+	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "type", "status", "progress", "partial")
 }
 
 // OperationCost is part of the Lakeview API.
@@ -2802,7 +2865,7 @@ const (
 type OperationDocument struct {
 	Operation
 	// Included holds the records sent along with the data.
-	Included []map[string]any
+	Included []Video
 }
 
 // UnmarshalJSON reads the answer's data, meta and included records.
@@ -2846,6 +2909,29 @@ type OperationProgressStages struct {
 func (v *OperationProgressStages) UnmarshalJSON(b []byte) error {
 	type plain OperationProgressStages
 	return decodeObject(b, (*plain)(v), "status", "percentage")
+}
+
+// OperationRelationships is part of the Lakeview API.
+type OperationRelationships struct {
+	// The Video the work is for. Only in the answer to a call with `include=subject`.
+	Subject *OperationRelationshipsSubject `json:"subject"`
+}
+
+// The Video the work is for. Only in the answer to a call with `include=subject`.
+type OperationRelationshipsSubject struct {
+	Data *OperationRelationshipsSubjectData `json:"data"`
+}
+
+// OperationRelationshipsSubjectData is part of the Lakeview API.
+type OperationRelationshipsSubjectData struct {
+	ID   string `json:"id"`
+	Type string `json:"type"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *OperationRelationshipsSubjectData) UnmarshalJSON(b []byte) error {
+	type plain OperationRelationshipsSubjectData
+	return decodeObject(b, (*plain)(v), "id", "type")
 }
 
 // What the work produced, or null until the Operation has succeeded.
@@ -5089,9 +5175,10 @@ type ViewerRow struct {
 	ID string `json:"-"`
 	// The id your page passed to the player for this viewer, as it was sent.
 	ViewerRef string `json:"viewer_ref"`
-	// The seconds this viewer watched of the Live Stream the Video was recorded from: 60
-	// for each minute of the live they watched, a minute counted once. 0 for a Video that
-	// was not recorded from a live.
+	// The seconds this viewer watched of the Live Stream the Video was recorded from. Each
+	// minute of the live they watched any part of counts as 60 seconds, once. 0 for a Video
+	// that was not recorded from a live. Do not add it to `on_demand_seconds_watched`: the
+	// same part can be in both.
 	LiveSecondsWatched int64 `json:"live_seconds_watched"`
 	// The seconds of the Video this viewer has played, in any session or on any device.
 	// A part played again counts once. Exact to one hundredth of the Video's duration.

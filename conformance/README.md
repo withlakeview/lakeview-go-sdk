@@ -150,17 +150,19 @@ The names are the PHP SDK's, as in `names.json`; use your language's casing. Arg
 | `resource.method` | `args` | Compare `result` with |
 |---|---|---|
 | `videos.get` | `video_id` | `{ "id" }` of the Video |
-| `videos.delete` | `video_id` | `null`: the call returns nothing |
+| `videos.delete` | `video_id`, `idempotency_key?` | `null`: the call returns nothing |
 | `videos.renditions` | `video_id` | `{ "ids" }`: the id of every Rendition, in order |
 | `videos.list` | `tags?`, `include?`: each a list of words, for the `filter[tags]` and `include` parameters | `{ "ids" }`: the id of every Video, in order |
 | `stats.dailyRows` | none | `{ "ids" }`: the id of every Daily Row, in order |
 | `uploads.start` | `file`, `content_type?`, `source_metadata?`, `folder_id?`, `pause_after?` | `{ "complete", "session_id", "video_id" }`; `video_id` is `null` when paused |
 | `uploads.resume` | `upload_session_id`, `file`, `pause_after?` | the same |
+| `audioTracks.upload` | `video_id`, `file`, `duration_seconds` | `{ "id" }` of the Audio Track |
 | `liveEvents.list` | none | `{ "ids" }`: the id of every Live Event, in order |
 | `liveEvents.createRegistration` | `live_event_id`, `first_name`, `last_name`, `email`, `notify?` | `{ "id", "join_url" }` of the Registration |
 | `liveStreams.prepare` | `live_stream_id` | `{ "id", "preparation" }` of the Live Stream; `preparation` as the API sent it, or `null` |
 
 - `file` is a name in the case's folder. Pass its full path.
+- `idempotency_key` is the caller's own key, given the way the SDK takes one.
 - `liveEvents.createRegistration` sends `first_name`, `last_name` and `email` as a JSON body, and `notify` only when it is given.
 - A list that the SDK hands out as an iterator or a stream is read to its end. An error on the way is the call's error.
 - `pause_after: n` means the progress callback asks to pause when it receives event number `n`, counting from 1. Without it the callback never asks.
@@ -214,7 +216,7 @@ The cases are examples of these rules. Build the rule, not the example.
 
 **Retries.** An API request is sent at most 3 times. It is sent again when no answer arrived, or when the answer is an error that is `retryable` as defined above. Before try 2 the SDK waits 250 ms and before try 3 it waits 500 ms; when the failed answer has a `retry_after_seconds` (as defined above, so already between 1 and 300), that many seconds are added to the wait. After the last try the answer becomes the error, or `transport` when there was none.
 
-**Idempotency.** Every POST, PUT, PATCH and DELETE to the API carries an `Idempotency-Key` header with a fresh random value (a UUID), and every try of that request carries the same one. A GET carries none. Two calls never share a key. The header goes on every write, also on the few whose `idempotency_key` in `api.json` is false: those routes ignore it.
+**Idempotency.** Every POST, PUT, PATCH and DELETE to the API carries an `Idempotency-Key` header with a fresh random value (a UUID), and every try of that request carries the same one. A GET carries none. Two calls never share a key, unless the caller gives one of its own: that is sent as it is, to repeat a write safely from another call or process. It is 1 to 255 printable ASCII characters (space to `~`). The header goes on every write, also on the few whose `idempotency_key` in `api.json` is false: those routes ignore it.
 
 **Page-numbered lists** (`meta.last_page`, `meta.total`). Ask for `page=1`, `2`, and on up to `meta.last_page`; return all items as one list. An item seen twice is kept once, at the place it was last read. Then:
 
@@ -226,6 +228,8 @@ The cases are examples of these rules. Build the rule, not the example.
 **Cursor lists** (`meta.next_cursor`). Ask without `cursor`, then with each `meta.next_cursor` as `cursor`, until it is null. A page without the `next_cursor` key is `missing_field`. An empty cursor, or one already followed, is `list_paging`, not retryable.
 
 **Uploads.** `POST /uploads` with `file_name`, `file_size` and `content_type` returns the Upload Session with, in its attributes, a presigned URL for each part still missing (`presigned_urls`) and the parts the server already has (`completed_parts`). The part size is the session's `part_size`. Each part is PUT to its URL with `Content-Type: application/octet-stream`, without the API token, in the order the server lists the URLs. The `ETag` of each answer is kept exactly as sent, quotes included. Then `POST /uploads/{id}/finalize` with every part in ascending order and `source_metadata` (the caller's values over `duration_seconds`, `resolution_width` and `resolution_height` as null). The content type comes from the file ending, case ignored: `mp4`, `webm`, `mov` and `qt`, `mkv`, `ts`.
+
+An audio track goes the same way through `POST /videos/{id}/audio-track-uploads` and its `/{session}/finalize`, which takes `declared_duration_seconds` and the parts, and no `source_metadata`. The file endings are `aac`, `mp3` and `wav`; any other is `invalid_argument`.
 
 **Storage requests** (part PUTs). Sent at most 3 times: again after no answer, a 5xx, a 408 or a 429, waiting 100 ms then 200 ms. Any other failure ends at once. A PUT answered without an `ETag` is a failure with that status.
 

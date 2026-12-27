@@ -295,6 +295,17 @@ Folders, search, screenings, live events, imports, stats and captions work the s
 
 A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Every write carries one idempotency key across its tries, so a retry never applies a change twice. Only the last failure is returned.
 
+When a retry can come from a new call, such as a queued job that runs twice, give the write your own key:
+
+```go
+err := client.Videos.Delete(lakeview.WithIdempotencyKey(ctx, "remove-"+videoID), videoID)
+if err != nil {
+	return err
+}
+```
+
+A key is for one write, not for an upload in parts, which is several.
+
 ### Trace ids
 
 A failed call has the answer's `X-Trace-Id` in `Error.TraceID` and in its message: quote it when you write to support.

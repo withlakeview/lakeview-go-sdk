@@ -31,6 +31,7 @@ type services struct {
 	TestAccounts     *TestAccountsService
 	Uploads          *UploadsService
 	Videos           *VideosService
+	Viewers          *ViewersService
 	WebhookEndpoints *WebhookEndpointsService
 }
 
@@ -54,6 +55,7 @@ func (c *Client) initServices() {
 	c.TestAccounts = &TestAccountsService{c: c}
 	c.Uploads = &UploadsService{c: c}
 	c.Videos = &VideosService{c: c}
+	c.Viewers = &ViewersService{c: c}
 	c.WebhookEndpoints = &WebhookEndpointsService{c: c}
 }
 
@@ -113,6 +115,9 @@ type UploadsService struct{ c *Client }
 
 // VideosService is client.Videos.
 type VideosService struct{ c *Client }
+
+// ViewersService is client.Viewers.
+type ViewersService struct{ c *Client }
 
 // WebhookEndpointsService is client.WebhookEndpoints.
 type WebhookEndpointsService struct{ c *Client }
@@ -972,6 +977,26 @@ func (s *LiveEventsService) RegistrationsPage(ctx context.Context, liveEventID s
 		return nil, err
 	}
 	return &out, nil
+}
+
+func (s *LiveEventsService) sendRegistrationLinkRequest(liveEventID string, registrationID string) (*request, error) {
+	if err := checkID("liveEventID", liveEventID); err != nil {
+		return nil, err
+	}
+	if err := checkID("registrationID", registrationID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "POST", path: "/live-events/" + escape(liveEventID) + "/registrations/" + escape(registrationID) + "/link", query: url.Values{}}
+	return r, nil
+}
+
+// SendRegistrationLink sends POST /live-events/{liveEvent}/registrations/{registration}/link: Send a registrant their link again.
+func (s *LiveEventsService) SendRegistrationLink(ctx context.Context, liveEventID string, registrationID string) error {
+	r, err := s.sendRegistrationLinkRequest(liveEventID, registrationID)
+	if err != nil {
+		return err
+	}
+	return s.c.call(ctx, r, nil)
 }
 
 func (s *LiveEventsService) getRegistrationRequest(liveEventID string, registrationID string) (*request, error) {
@@ -3031,6 +3056,23 @@ func (s *VideosService) revokeWatchLinkRequest(watchLinkID string) (*request, er
 // RevokeWatchLink sends DELETE /watch-links/{watchLink}: Revoke a watch link.
 func (s *VideosService) RevokeWatchLink(ctx context.Context, watchLinkID string) error {
 	r, err := s.revokeWatchLinkRequest(watchLinkID)
+	if err != nil {
+		return err
+	}
+	return s.c.call(ctx, r, nil)
+}
+
+func (s *ViewersService) deleteRequest(viewerRefID string) (*request, error) {
+	if err := checkID("viewerRefID", viewerRefID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "DELETE", path: "/viewers/" + escape(viewerRefID) + "", query: url.Values{}}
+	return r, nil
+}
+
+// Delete sends DELETE /viewers/{viewerRef}: Delete a viewer.
+func (s *ViewersService) Delete(ctx context.Context, viewerRefID string) error {
+	r, err := s.deleteRequest(viewerRefID)
 	if err != nil {
 		return err
 	}

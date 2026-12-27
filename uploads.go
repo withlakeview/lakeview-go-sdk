@@ -56,6 +56,9 @@ var audioContentTypes = map[string]AudioTrackMimeType{".aac": "audio/aac", ".mp3
 // Start uploads a file as a new Video: it creates an Upload Session, sends
 // the file to storage one part at a time and finalizes the session.
 func (s *UploadsService) Start(ctx context.Context, filePath string, options UploadOptions) (*UploadResult, error) {
+	if err := refuseOwnKey(ctx); err != nil {
+		return nil, err
+	}
 	size, err := fileSize(filePath)
 	if err != nil {
 		return nil, err
@@ -78,6 +81,9 @@ func (s *UploadsService) Start(ctx context.Context, filePath string, options Upl
 // parts the server does not have yet. The file must be the one the session
 // was started for.
 func (s *UploadsService) Resume(ctx context.Context, uploadSessionID, filePath string, options UploadOptions) (*UploadResult, error) {
+	if err := refuseOwnKey(ctx); err != nil {
+		return nil, err
+	}
 	if _, err := fileSize(filePath); err != nil {
 		return nil, err
 	}
@@ -119,6 +125,9 @@ func (s *UploadsService) finish(ctx context.Context, session *UploadSession, fil
 // Upload sends an audio file as a new Audio Track of a Video. The file ending
 // must be aac, mp3 or wav, and durationSeconds is the track's length.
 func (s *AudioTracksService) Upload(ctx context.Context, videoID, filePath string, durationSeconds int64) (*AudioTrack, error) {
+	if err := refuseOwnKey(ctx); err != nil {
+		return nil, err
+	}
 	size, err := fileSize(filePath)
 	if err != nil {
 		return nil, err

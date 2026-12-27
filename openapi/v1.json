@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Lakeview",
-        "version": "0.7.0",
+        "version": "0.8.0",
         "description": "The Lakeview API is a JSON:API service. Every response uses the `application/vnd.api+json`\ncontent type and the standard resource object shape (`type`, `id`, `attributes`,\n`relationships`), with top-level `links` and `meta` where relevant. Errors share one shape,\ndocumented under each operation.\n\nUsing Claude, ChatGPT or a coding agent? [Connect it to the MCP server](/docs/mcp).\n\n## Authentication\n\nEvery call carries an API token in the `Authorization: Bearer <token>` header. A team\nowner or admin creates tokens in the dashboard under Settings, API tokens. API tokens\ncannot create other tokens through the API.\n\nA token gets its abilities from a preset (`read-only`, `full` or `mcp`) or from a list of\n`resource:verb` abilities. The token value is returned once when it is created. Store it\nthen, because it can't be read again. A call that needs an ability the token lacks returns a\n403 `missing_ability` error.\n\n## Verifying webhook signatures\n\nEvery webhook request Lakeview sends carries a `Signature` header. Its value is the\nHMAC-SHA256 of the raw request body, keyed with the endpoint's signing secret, written as\nlowercase hex. Each webhook endpoint has its own secret. It is returned once, in\n`data.attributes.signing_secret`, when you create the endpoint or rotate its secret with\n`POST /v1/webhook-endpoints/{webhookEndpoint}/secret`.\n\nTo check a request, compute the HMAC over the body exactly as received, before parsing the\nJSON, and compare it with the header using a constant-time comparison. Reject the request\nif they differ. In PHP:\n\n```php\n$expected = hash_hmac('sha256', $rawBody, $signingSecret);\n\nif (! hash_equals($expected, (string) $request->header('Signature'))) {\n    abort(401);\n}\n```\n\nRotating a secret replaces the old one at once, with no overlap, so update your receiver\nwhen you rotate.\n\n## Sparse fieldsets and includes\n\nEvery resource response supports two JSON:API query conventions, so you can ask for exactly\nthe data you need in a single request. They apply uniformly to every endpoint that returns a\nresource, so they are described here once rather than repeated on each operation.\n\n### Sparse fieldsets\n\n`fields[<type>]` limits the attributes returned for a given resource type to a comma separated\nlist. For example, `fields[videos]=title,status` returns only `title` and `status` on `videos`\nresources. The resource schemas mark as required every attribute a resource carries when\nyou send no `fields`; `fields[<type>]` leaves out the other attributes of that type only.\n\n### Compound includes\n\n`include` returns related resources in the same document. A comma separated list includes\nseveral relationships, for example `include=renditions,assets` on a video or\n`include=subject` on an operation. Each endpoint accepts only its own resource's\nrelationships, not nested paths such as `folder.videos`, and answers any other include\nwith a 422 `validation_failed` error on `include`."
     },
     "servers": [
@@ -100,6 +100,10 @@
             "x-displayName": "Registrations"
         },
         {
+            "name": "SendRegistrationLinks",
+            "x-displayName": "Send a registration link"
+        },
+        {
             "name": "EventFiles",
             "x-displayName": "Files"
         },
@@ -150,6 +154,10 @@
         {
             "name": "ViewerRows",
             "x-displayName": "Viewer rows"
+        },
+        {
+            "name": "Viewers",
+            "x-displayName": "Viewers"
         },
         {
             "name": "DailyRows",
@@ -717,7 +725,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -1021,7 +1029,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -1161,7 +1169,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict). The Video is still processing or a replacement Source is being processed; change its captions once it is ready (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -6768,7 +6776,7 @@
             },
             "post": {
                 "operationId": "v1.live-events.registrations.store",
-                "description": "Signs a person up for the event and returns their join link. Lakeview emails them the\nconfirmation and the reminders before the start, as it does for the sign-up page, unless\nyou send `\"notify\": false`. Adding an email already signed up returns that registration\nwith a 200 and sends nothing. An event that is open to everyone, that people join with an\nSSO login, or that is cancelled or over is a 409.",
+                "description": "Signs a person up for the event and returns their join link. Lakeview emails them the\nconfirmation and the reminders before the start, as it does for the sign-up page, unless\nyou send `\"notify\": false`. Adding an email already signed up returns that registration\nwith a 200 and sends nothing. An event that has reached its `registration_limit`, is open to everyone, that people join with an\nSSO login, or that is cancelled or over is a 409.",
                 "summary": "Add a registration",
                 "tags": [
                     "LiveEventRegistrations"
@@ -7887,7 +7895,7 @@
             },
             "patch": {
                 "operationId": "v1.live-events.update",
-                "description": "Changes a scheduled event's title, description, how people register and which room features\nare on. Fields left out keep their value. Once someone has registered, how they register can\nno longer change. A `video` event takes its room setup from the event whose replay it plays,\nso it can't be edited here. An event that is no longer scheduled is a 409.",
+                "description": "Changes a scheduled event's title, description, how people register, how many can, and which\nroom features are on. Fields left out keep their value. Once someone has registered, how they\nregister can no longer change. A `video` event takes its room setup from the event whose\nreplay it plays, so only its `title` and `registration_limit` change here. An event that is\nno longer scheduled is a 409, unless you send `registration_limit` on its own.",
                 "summary": "Edit a Live Event",
                 "tags": [
                     "LiveEvents"
@@ -10171,7 +10179,7 @@
         "/v1/live-streams/{liveStream}/prepare": {
             "post": {
                 "operationId": "v1.live-streams.prepare",
-                "description": "Asks Lakeview to prepare a scheduled stream's live server now instead of waiting for\n`preparation.prepares_at`, so the encoder can connect early. Read `preparation.state` on the stream until it\nis `ready`. Asking again is safe. A preparation that goes unused expires, and the stream\nthen reads `not_prepared` until its normal time. A stream that is not scheduled, has a\nfeed, or runs on a server that prepares itself, returns a 409.",
+                "description": "Asks Lakeview to prepare a scheduled stream's live server now instead of waiting for\n`preparation.prepares_at`, so the encoder can connect early. Read `preparation.state` on the stream until it\nis `ready`. Asking again is safe. A preparation that goes unused expires, and the stream\nthen reads `not_prepared` until its normal time. A stream that starts in more than 4 hours, is not\nscheduled, has a feed, or runs on a server that prepares itself, returns a 409.",
                 "summary": "Prepare now",
                 "tags": [
                     "LiveStreams"
@@ -11203,7 +11211,7 @@
                                         "included": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "$ref": "#/components/schemas/VideoResource"
                                             }
                                         }
                                     },
@@ -11384,7 +11392,7 @@
                                         "included": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "$ref": "#/components/schemas/VideoResource"
                                             }
                                         }
                                     },
@@ -12276,7 +12284,7 @@
             },
             "post": {
                 "operationId": "v1.live-streams.restream-destinations.store",
-                "description": "Pushes the stream's feed to another platform too, such as LinkedIn, YouTube or Facebook.\nEvery kind of live stream can have up to 5. A 6th is a 422. The change takes effect the next\ntime the feed connects.",
+                "description": "Pushes the stream's feed to another platform too, such as LinkedIn, YouTube or Facebook.\nEvery kind of live stream can have up to 5. A 6th is a 422, and so is a stream of a team with\ndedicated live machines, or of any team while Lakeview does not send live events on. A stream\nthat Lakeview Engine sends takes the change within seconds, any other the next time its feed\nconnects.",
                 "summary": "Add a restream destination",
                 "tags": [
                     "RestreamDestinations"
@@ -12458,7 +12466,7 @@
         "/v1/live-streams/{liveStream}/restream-destinations/{restreamDestination}": {
             "patch": {
                 "operationId": "v1.live-streams.restream-destinations.update",
-                "description": "Changes its label, its address or its stream key. Send only the fields that change. The\nchange takes effect the next time the feed connects.",
+                "description": "Changes its label, its address or its stream key. Send only the fields that change. A\nstream that Lakeview Engine sends takes the change within seconds, any other the next time\nits feed connects.",
                 "summary": "Change a restream destination",
                 "tags": [
                     "RestreamDestinations"
@@ -12646,7 +12654,7 @@
             },
             "delete": {
                 "operationId": "v1.live-streams.restream-destinations.destroy",
-                "description": "The feed stops going there the next time it connects. Returns no content.",
+                "description": "A stream that Lakeview Engine sends stops going there within seconds, any other the next time\nits feed connects. Returns no content.",
                 "summary": "Remove a restream destination",
                 "tags": [
                     "RestreamDestinations"
@@ -14456,6 +14464,170 @@
                 }
             }
         },
+        "/v1/live-events/{liveEvent}/registrations/{registration}/link": {
+            "post": {
+                "operationId": "v1.live-events.registrations.link",
+                "description": "Emails the person the confirmation again, with the same join link, to the address on the\nregistration. Works once a minute for each person: sooner is a 429. A person added with\n`\"notify\": false`, and an event nobody can join any more, are a 409. Returns no content.",
+                "summary": "Send a registrant their link again",
+                "tags": [
+                    "SendRegistrationLinks"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveEvent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "registration",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content",
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The plan does not include live streaming (feature_not_on_plan).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/tags": {
             "get": {
                 "operationId": "v1.tags.index",
@@ -14590,10 +14762,10 @@
             }
         },
         "/v1/tags/{tag}": {
-            "patch": {
-                "operationId": "v1.tags.update",
-                "description": "Every Video that has the tag shows the new name. The name is normalized to lowercase words\njoined by hyphens and may be at most 50 characters in that form. A name another tag of\nyour Team already has returns 422: the two tags are not merged. No `video.updated` webhook\nis sent for the Videos that have the tag, and their `updated_at` stays as it is.",
-                "summary": "Rename a tag",
+            "delete": {
+                "operationId": "v1.tags.destroy",
+                "description": "Takes the tag off every Video that has it, deleted Videos included. The Videos are not\nchanged in any other way: no `video.updated` webhook is sent for them, and their\n`updated_at` stays as it is. Find the tag's id in `GET /v1/tags`. Returns no content.",
+                "summary": "Delete a tag",
                 "tags": [
                     "Tags"
                 ],
@@ -14614,34 +14786,9 @@
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/RenameTagData"
-                            }
-                        }
-                    }
-                },
                 "responses": {
-                    "200": {
-                        "description": "The tag with its new name.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/TagResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        },
+                    "204": {
+                        "description": "No content",
                         "headers": {
                             "X-Trace-Id": {
                                 "$ref": "#/components/headers/TraceId"
@@ -14755,10 +14902,10 @@
                     }
                 }
             },
-            "delete": {
-                "operationId": "v1.tags.destroy",
-                "description": "Takes the tag off every Video that has it, deleted Videos included. The Videos are not\nchanged in any other way: no `video.updated` webhook is sent for them, and their\n`updated_at` stays as it is. Find the tag's id in `GET /v1/tags`. Returns no content.",
-                "summary": "Delete a tag",
+            "patch": {
+                "operationId": "v1.tags.update",
+                "description": "Every Video that has the tag shows the new name. The name is normalized to lowercase words\njoined by hyphens and may be at most 50 characters in that form. A name another tag of\nyour Team already has returns 422: the two tags are not merged. No `video.updated` webhook\nis sent for the Videos that have the tag, and their `updated_at` stays as it is.",
+                "summary": "Rename a tag",
                 "tags": [
                     "Tags"
                 ],
@@ -14779,9 +14926,34 @@
                         "$ref": "#/components/parameters/TraceId"
                     }
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RenameTagData"
+                            }
+                        }
+                    }
+                },
                 "responses": {
-                    "204": {
-                        "description": "No content",
+                    "200": {
+                        "description": "The tag with its new name.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TagResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
                         "headers": {
                             "X-Trace-Id": {
                                 "$ref": "#/components/headers/TraceId"
@@ -15899,7 +16071,7 @@
         "/v1/test-accounts": {
             "post": {
                 "operationId": "v1.test-accounts.store",
-                "description": "Makes a test account that lasts 12 hours and answers once with its API token. Send no\ntoken and no body. The account can upload, caption, search and embed on localhost only,\nevery Video carries a TEST mark, and the account is deleted with everything in it when\nit expires, unless a person opens `claim_url` first and keeps it as a Free account.\nMaking one accepts the acceptable use policy.",
+                "description": "Makes a test account that lasts 12 hours and answers once with its API token. Send no\ntoken and no body. The account can upload, caption, search and embed on localhost only,\nevery Video carries a TEST mark, and the account is deleted with everything in it when\nit expires, unless a person opens `claim_url` first and keeps it as a Free account.",
                 "summary": "Create a test account",
                 "tags": [
                     "TestAccounts"
@@ -18014,7 +18186,7 @@
         "/v1/videos/{video}/totals": {
             "get": {
                 "operationId": "v1.videos.totals.show",
-                "description": "Returns the Video's all-time viewing as three parts: `live` is the viewing of the Live\nStream the Video was recorded from, `on_demand` is the viewing of the Video itself, and\n`whole` is both together. Each part has viewers, plays, minutes watched, completion rate\nand average percent watched. A viewer with a `viewer_ref` counts once in a part however\nmany days they came back, and once in `whole` when they watched both live and on demand.\nA viewer without a `viewer_ref` counts once per day by the edge's daily hash of their IP\naddress and User-Agent, made with a key deleted at the end of the day, so one who came back\non another day counts again. A Play without that hash counts as one viewer. The totals are\ncounted each night for finished UTC days, so today's viewing is not in them yet, unless\nLakeview counted today early by hand. A Video that was not recorded from a live answers in\nthe same shape, with an empty `live` part.",
+                "description": "Returns the Video's all-time viewing as three parts: `live` is the viewing of the Live\nStream the Video was recorded from, `on_demand` is the viewing of the Video itself, and\n`whole` is both together. Each part has viewers, plays, minutes watched, completion rate\nand average percent watched. A viewer with a `viewer_ref` counts once in a part however\nmany days they came back, and once in `whole` when they watched both live and on demand.\nA viewer without a `viewer_ref` counts once per day by the edge's daily hash of their IP\naddress and User-Agent, made with a key deleted at the end of the day, so one who came back\non another day counts again. A Play without that hash counts as one viewer. The totals are\ncounted each night for finished UTC days, so today's viewing is not in them yet, unless\nLakeview counted today early by hand. A Video that was not recorded from a live answers in\nthe same shape, with an empty `live` part. The totals stay after the Video is deleted, and\nthis call still returns them.",
                 "summary": "Get a Video's Totals",
                 "tags": [
                     "VideoTotals"
@@ -19246,7 +19418,7 @@
             },
             "delete": {
                 "operationId": "v1.videos.destroy",
-                "description": "Deletes the Video and all its files, including the Source, and stops any processing still\nrunning. The files can't be recovered. Returns no content.",
+                "description": "The Video leaves the library at once, stops playing within about a minute, stops counting as\nstorage, and any processing still running stops. It can't be brought back. Lakeview deletes\nits files, including the Source, 7 days later, unless it must keep them as evidence. Returns\nno content.",
                 "summary": "Delete a Video",
                 "tags": [
                     "Videos"
@@ -19323,7 +19495,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -19536,7 +19708,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -19750,6 +19922,251 @@
                 }
             }
         },
+        "/v1/videos/{video}/replace-source": {
+            "post": {
+                "operationId": "v1.videos.replaceSource",
+                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions were kept: one per language, and a caption\na person uploaded or corrected before a machine translation. When two captions a person\nuploaded or corrected share a language, the replace is refused with a 422 that names the\nlanguage, and nothing changes: delete the ones you don't need and send it again. Until the\nnew Source is ready, uploading, correcting or deleting a caption can return 409. When\nthe file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost\nestimate in the error document's `meta.cost`.",
+                "summary": "Replace a Video's Source",
+                "tags": [
+                    "Videos"
+                ],
+                "parameters": [
+                    {
+                        "name": "video",
+                        "in": "path",
+                        "required": true,
+                        "description": "The video ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "subject"
+                                ]
+                            }
+                        },
+                        "example": [
+                            "subject"
+                        ],
+                        "explode": false
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReplaceVideoSourceData"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict). The Upload Session is no longer in the uploading state (conflict). Another retry, reprocess, archive or source replacement is already running for this Video (conflict).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "A background re-encode of this Video could not be told to stop; retry shortly (service_unavailable). Storage could not report the size of the uploaded file, so the Upload Session failed and nothing was billed; start a new upload (upload_size_unverified). The upload service did not answer; the file may already be put together, but the Upload Session is still uploading and nothing was billed; finalize again after the Retry-After delay (service_unavailable).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "The Operation handle.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OperationResource"
+                                        },
+                                        "included": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/VideoResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "The request was refused because it doesn't fit the User's Quota or budget. The error `code` says which, and the cost estimate is in `meta.cost`.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "errors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cost": {
+                                                    "$ref": "#/components/schemas/OperationCost"
+                                                }
+                                            },
+                                            "required": [
+                                                "cost"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "errors",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/videos/{video}/archive": {
             "post": {
                 "operationId": "v1.videos.archive",
@@ -19893,7 +20310,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Another retry, reprocess, archive or source replacement is already running for this Video (conflict).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict). Another retry, reprocess, archive or source replacement is already running for this Video (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -20261,7 +20678,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Another retry, reprocess, archive or source replacement is already running for this Video (conflict).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict). Another retry, reprocess, archive or source replacement is already running for this Video (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -20348,7 +20765,7 @@
                                         "included": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "$ref": "#/components/schemas/VideoResource"
                                             }
                                         }
                                     },
@@ -20591,7 +21008,7 @@
                                         "included": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "$ref": "#/components/schemas/VideoResource"
                                             }
                                         }
                                     },
@@ -20633,255 +21050,10 @@
                 }
             }
         },
-        "/v1/videos/{video}/replace-source": {
-            "post": {
-                "operationId": "v1.videos.replaceSource",
-                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions were kept: one per language, and a caption\na person uploaded or corrected before a machine translation. When two captions a person\nuploaded or corrected share a language, the replace is refused with a 422 that names the\nlanguage, and nothing changes: delete the ones you don't need and send it again. Until the\nnew Source is ready, uploading, correcting or deleting a caption can return 409. When\nthe file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost\nestimate in the error document's `meta.cost`.",
-                "summary": "Replace a Video's Source",
-                "tags": [
-                    "Videos"
-                ],
-                "parameters": [
-                    {
-                        "name": "video",
-                        "in": "path",
-                        "required": true,
-                        "description": "The video ID",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "$ref": "#/components/parameters/IdempotencyKey"
-                    },
-                    {
-                        "name": "include",
-                        "in": "query",
-                        "description": "The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.",
-                        "style": "form",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "type": "string",
-                                "enum": [
-                                    "subject"
-                                ]
-                            }
-                        },
-                        "example": [
-                            "subject"
-                        ],
-                        "explode": false
-                    },
-                    {
-                        "$ref": "#/components/parameters/TraceId"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/ReplaceVideoSourceData"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "404": {
-                        "description": "The requested resource does not exist.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "The principal may not perform this action.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Authentication is required or failed.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). The Upload Session is no longer in the uploading state (conflict). Another retry, reprocess, archive or source replacement is already running for this Video (conflict).",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "503": {
-                        "description": "A background re-encode of this Video could not be told to stop; retry shortly (service_unavailable). Storage could not report the size of the uploaded file, so the Upload Session failed and nothing was billed; start a new upload (upload_size_unverified). The upload service did not answer; the file may already be put together, but the Upload Session is still uploading and nothing was billed; finalize again after the Retry-After delay (service_unavailable).",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "The request failed validation.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests; retry after the Retry-After delay.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "202": {
-                        "description": "The Operation handle.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/OperationResource"
-                                        },
-                                        "included": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "402": {
-                        "description": "The request was refused because it doesn't fit the User's Quota or budget. The error `code` says which, and the cost estimate is in `meta.cost`.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "errors": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "cost": {
-                                                    "$ref": "#/components/schemas/OperationCost"
-                                                }
-                                            },
-                                            "required": [
-                                                "cost"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "errors",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/v1/videos/{video}/viewers": {
             "get": {
                 "operationId": "v1.videos.viewers.index",
-                "description": "Returns one row for each `viewer_ref` that played the Video, or the Live Stream it was\nrecorded from, with the seconds that viewer watched live and on demand, ordered by\n`viewer_ref`, in cursor pages. A part of the Video or a minute of the live counts once per\nviewer, however often and on however many devices it was played. Viewing without a\n`viewer_ref` has no row. The rows are counted each night for finished UTC days, so today's\nviewing is not in them yet, unless Lakeview counted today early by hand. Pass `filter[viewer_ref]` for one viewer, or\n`filter[changed_since]` for the rows that changed since your last read. To get a percent,\ndivide the seconds by the Video's `duration`.",
+                "description": "Returns one row for each `viewer_ref` that played the Video, or the Live Stream it was\nrecorded from, with the seconds that viewer watched live and on demand, ordered by\n`viewer_ref`, in cursor pages. A part of the Video or a minute of the live counts once per\nviewer, however often and on however many devices it was played. Viewing without a\n`viewer_ref` has no row. The rows are counted each night for finished UTC days, so today's\nviewing is not in them yet, unless Lakeview counted today early by hand. Pass `filter[viewer_ref]` for one viewer, or\n`filter[changed_since]` for the rows that changed since your last read. For a share\nof the Video, divide `on_demand_seconds_watched` by its `duration`. For a share of the live,\ndivide `live_seconds_watched` by the time the Live Stream was on air. Never add the two.\nThe rows stay after the Video is deleted, and this call still returns them.",
                 "summary": "List a Video's Viewer Rows",
                 "tags": [
                     "ViewerRows"
@@ -21091,6 +21263,147 @@
                     },
                     "500": {
                         "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/viewers/{viewerRef}": {
+            "delete": {
+                "operationId": "v1.viewers.destroy",
+                "description": "Removes one person from the record of who watched, for example when they ask you to erase\ntheir data: their Viewer Row on every Video of your Team, deleted Videos included, and\ntheir minutes of every live. Plays and minutes watched stay in the totals, without the\nperson. This cannot be undone. A viewer nobody recorded answers the same way, so the call\nis safe to repeat. If the person watches again with the same `viewer_ref`, a new row\nstarts. Returns no content.",
+                "summary": "Delete a viewer",
+                "tags": [
+                    "Viewers"
+                ],
+                "parameters": [
+                    {
+                        "name": "viewerRef",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content",
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -21509,7 +21822,7 @@
                         }
                     },
                     "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -23171,7 +23484,7 @@
             },
             "AddRestreamDestinationData": {
                 "type": "object",
-                "description": "A place the Live Stream's feed is also pushed to. The change takes effect the next time the\nfeed connects.",
+                "description": "A place the Live Stream's feed is also pushed to.",
                 "properties": {
                     "label": {
                         "type": "string",
@@ -24085,7 +24398,7 @@
             },
             "ChangeRestreamDestinationData": {
                 "type": "object",
-                "description": "Send only the fields that change. The change takes effect the next time the feed connects.",
+                "description": "Send only the fields that change.",
                 "properties": {
                     "label": {
                         "type": "string",
@@ -24409,7 +24722,7 @@
                 "properties": {
                     "url": {
                         "type": "string",
-                        "format": "uri",
+                        "format": "password",
                         "description": "The address to pull the video from: an `http` or `https` URL of at most 1024\ncharacters. An address on a private or internal network is refused.",
                         "examples": [
                             "https://example.com/videos/launch.mp4"
@@ -24436,6 +24749,7 @@
                     },
                     "meeting_url": {
                         "type": "string",
+                        "format": "password",
                         "description": "The meeting's join link: a Zoom, Microsoft Teams or Google Meet link of at most 2048\ncharacters. Any other link returns a 422.",
                         "examples": [
                             "https://zoom.us/j/1234567890"
@@ -24492,6 +24806,13 @@
                     "in_english": {
                         "type": "boolean",
                         "description": "Whether the call is in English. Live transcription only understands English, so\nonly an English call gets a transcript while it is live. Captions for any other\ncall are made from the recording afterwards, in the language spoken.",
+                        "examples": [
+                            true
+                        ]
+                    },
+                    "participants_told": {
+                        "type": "boolean",
+                        "description": "Confirms that the people in the call are told that it is\nrecorded and shown live. Lakeview keeps who confirmed it and when, and the bot also\nwrites it in the call's chat when it joins. Send `true` once you have told them, or\nwill before the call. `false` returns a 422. A booking without this field still\nworks and counts as not confirmed.",
                         "examples": [
                             true
                         ]
@@ -27309,7 +27630,7 @@
                             },
                             "failures": {
                                 "type": "array",
-                                "description": "Why files could not be imported, as one entry per reason with its count. Empty\nwhile nothing has failed. The reasons: `blocked_address` (the URL points at a\nprivate or internal address), `unreadable` (the source refused the file or has\nnone there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,\n`storage_full`, `reconnect_required` and `unexpected`.",
+                                "description": "Why files could not be imported, as one entry per reason with its count. Empty\nwhile nothing has failed. The reasons: `blocked_address` (the URL points at a\nprivate or internal address), `unreadable` (the source refused the file or has\nnone there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,\n`too_slow` (the download took almost an hour), `server_full` (Lakeview had no\nroom to receive the file; try again later), `storage_full`, `reconnect_required`,\n`vimeo_file_unavailable` and `unexpected`.",
                                 "examples": [
                                     [
                                         {
@@ -27613,6 +27934,16 @@
                                     false
                                 ]
                             },
+                            "registration_limit": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "How many people can register for the event. Null for no limit.",
+                                "examples": [
+                                    500
+                                ]
+                            },
                             "live_stream_id": {
                                 "type": [
                                     "string",
@@ -27679,6 +28010,7 @@
                             "ended_at",
                             "page_url",
                             "embed_only",
+                            "registration_limit",
                             "live_stream_id",
                             "replay_video_id",
                             "ingest"
@@ -28135,7 +28467,7 @@
                                 ]
                             },
                             "latency_tier": {
-                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is\nonly available on meeting streams and Studio streams.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
+                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` is only available on meeting streams and Studio streams. At\npresent its viewers are about 22 seconds behind.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
                                 "examples": [
                                     "normal"
                                 ],
@@ -28282,7 +28614,7 @@
                                     "object",
                                     "null"
                                 ],
-                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider` or `engine`, and null until one is picked.",
+                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider` or `engine`, and null until one is picked. `participants_told_at`\nis when you confirmed that the people in the call are told it is recorded, and\n`chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.",
                                 "examples": [
                                     {
                                         "status": "in_call",
@@ -28290,7 +28622,9 @@
                                         "failure_reason": null,
                                         "platform": "zoom",
                                         "in_english": true,
-                                        "recording_source": null
+                                        "recording_source": null,
+                                        "participants_told_at": "2026-01-20T16:45:00.000000Z",
+                                        "chat_notice": "sent"
                                     }
                                 ],
                                 "properties": {
@@ -28341,6 +28675,26 @@
                                         "examples": [
                                             "meeting_provider"
                                         ]
+                                    },
+                                    "participants_told_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "When you confirmed, with `participants_told`, that the people in the call are told\nit is recorded and shown live. Null when nobody confirmed it.",
+                                        "examples": [
+                                            "2026-01-20T16:45:00.000000Z"
+                                        ]
+                                    },
+                                    "chat_notice": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "What became of the message the bot writes in the call's chat when it joins, which\nsays that the call is recorded and shown live: `sent` or `failed`. `sent` means the\nmeeting service took it, not that everyone saw it. Null until the bot is in the call.",
+                                        "examples": [
+                                            "sent"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -28349,12 +28703,14 @@
                                     "failure_reason",
                                     "platform",
                                     "in_english",
-                                    "recording_source"
+                                    "recording_source",
+                                    "participants_told_at",
+                                    "chat_notice"
                                 ]
                             },
                             "restream_destinations": {
                                 "type": "array",
-                                "description": "Where else the stream's feed is pushed, oldest first, at most 5. Each has the same\nfields as a restream destination, with its `id`. A change takes effect the next\ntime the feed connects.",
+                                "description": "Where else the stream's feed is pushed, oldest first, at most 5. Each has the same\nfields as a restream destination, with its `id`.",
                                 "examples": [
                                     [
                                         {
@@ -28449,7 +28805,7 @@
             },
             "LiveStreamLatencyTier": {
                 "type": "string",
-                "description": "How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Studio streams, which Lakeview starts itself, may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
+                "description": "How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Studio streams, which Lakeview starts itself, may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
                 "enum": [
                     "normal",
                     "realtime"
@@ -28613,7 +28969,7 @@
                                 ]
                             },
                             "latency_tier": {
-                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is\nonly available on meeting streams and Studio streams.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, about 2 to 4 seconds behind the source. Meeting and Studio streams only. |",
+                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` is only available on meeting streams and Studio streams. At\npresent its viewers are about 22 seconds behind.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
                                 "examples": [
                                     "normal"
                                 ],
@@ -28760,7 +29116,7 @@
                                     "object",
                                     "null"
                                 ],
-                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider` or `engine`, and null until one is picked.",
+                                "description": "The Meeting Bot's status for a meeting stream. Null for an encoder stream.\n`status` is the bot's state, `status_label` says it in words, `failure_reason`\nexplains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and\n`in_english` says whether the call was booked as English, which gives it a live\ntranscript. `recording_source` says which recording the replay came from:\n`meeting_provider` or `engine`, and null until one is picked. `participants_told_at`\nis when you confirmed that the people in the call are told it is recorded, and\n`chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.",
                                 "examples": [
                                     {
                                         "status": "in_call",
@@ -28768,7 +29124,9 @@
                                         "failure_reason": null,
                                         "platform": "zoom",
                                         "in_english": true,
-                                        "recording_source": null
+                                        "recording_source": null,
+                                        "participants_told_at": "2026-01-20T16:45:00.000000Z",
+                                        "chat_notice": "sent"
                                     }
                                 ],
                                 "properties": {
@@ -28819,6 +29177,26 @@
                                         "examples": [
                                             "meeting_provider"
                                         ]
+                                    },
+                                    "participants_told_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "When you confirmed, with `participants_told`, that the people in the call are told\nit is recorded and shown live. Null when nobody confirmed it.",
+                                        "examples": [
+                                            "2026-01-20T16:45:00.000000Z"
+                                        ]
+                                    },
+                                    "chat_notice": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "What became of the message the bot writes in the call's chat when it joins, which\nsays that the call is recorded and shown live: `sent` or `failed`. `sent` means the\nmeeting service took it, not that everyone saw it. Null until the bot is in the call.",
+                                        "examples": [
+                                            "sent"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -28827,12 +29205,14 @@
                                     "failure_reason",
                                     "platform",
                                     "in_english",
-                                    "recording_source"
+                                    "recording_source",
+                                    "participants_told_at",
+                                    "chat_notice"
                                 ]
                             },
                             "restream_destinations": {
                                 "type": "array",
-                                "description": "Where else the stream's feed is pushed, oldest first, at most 5. Each has the same\nfields as a restream destination, with its `id`. A change takes effect the next\ntime the feed connects.",
+                                "description": "Where else the stream's feed is pushed, oldest first, at most 5. Each has the same\nfields as a restream destination, with its `id`.",
                                 "examples": [
                                     [
                                         {
@@ -29143,7 +29523,7 @@
                                     "string",
                                     "null"
                                 ],
-                                "description": "Why unfinished work is waiting, for example for processing capacity, so a poll that stays at 0% is not mistaken for a stuck one. Null when there is nothing to explain, and always null once the Operation has finished.",
+                                "description": "Always null: Lakeview gives no reason why work waits, and never sends the words listed here. Poll until `status` is final. The field and its words stay so that existing clients and SDKs keep working.",
                                 "enum": [
                                     "awaiting_capacity",
                                     "awaiting_source_measurement",
@@ -29151,7 +29531,7 @@
                                     null
                                 ],
                                 "examples": [
-                                    "awaiting_capacity"
+                                    null
                                 ]
                             },
                             "progress": {
@@ -29437,6 +29817,39 @@
                             "cost",
                             "preserved_caption_count"
                         ]
+                    },
+                    "relationships": {
+                        "type": "object",
+                        "properties": {
+                            "subject": {
+                                "type": "object",
+                                "description": "The Video the work is for. Only in the answer to a call with `include=subject`.",
+                                "properties": {
+                                    "data": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "id": {
+                                                "type": "string"
+                                            },
+                                            "type": {
+                                                "type": "string",
+                                                "const": "videos"
+                                            }
+                                        },
+                                        "required": [
+                                            "id",
+                                            "type"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "data"
+                                ]
+                            }
+                        }
                     }
                 },
                 "required": [
@@ -30459,7 +30872,7 @@
                     },
                     "latency_tier": {
                         "type": "string",
-                        "description": "How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20\nseconds behind, and the only tier your own encoder may use. `realtime` is WebRTC,\nabout 2 to 4 seconds behind, and only for meeting and Studio streams.",
+                        "description": "How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20\nseconds behind, and the only tier your own encoder may use. `realtime` is only\nfor meeting and Studio streams. Its viewers are about 22 seconds behind.",
                         "const": "normal",
                         "examples": [
                             "normal"
@@ -31172,7 +31585,7 @@
                     },
                     "meeting_url": {
                         "type": "string",
-                        "format": "uri",
+                        "format": "password",
                         "description": "For a `meeting` event: the meeting link the Meeting Bot joins.",
                         "examples": [
                             "https://acme.zoom.us/j/123456789"
@@ -31196,6 +31609,13 @@
                     "in_english": {
                         "type": "boolean",
                         "description": "For a `meeting` event: whether the meeting is held in English. True when left out."
+                    },
+                    "participants_told": {
+                        "type": "boolean",
+                        "description": "For a `meeting` event: confirms that the people in the call are told that it is\nrecorded and shown live. Lakeview keeps who confirmed it and when, and the bot also\nwrites it in the call's chat when it joins. Send `true` once you have told them, or\nwill before the call. `false` returns a 422. A booking without this field still\nworks and counts as not confirmed.",
+                        "examples": [
+                            true
+                        ]
                     },
                     "keep_recording": {
                         "type": "boolean",
@@ -31957,7 +32377,7 @@
                 "properties": {
                     "title": {
                         "type": "string",
-                        "description": "The event's name, shown on its page.",
+                        "description": "The event's name, shown on its page, in its emails and on its replay. Registrants are\nnot told of a new one.",
                         "examples": [
                             "Product launch webinar"
                         ],
@@ -31985,6 +32405,18 @@
                         "examples": [
                             "form"
                         ]
+                    },
+                    "registration_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How many people can register, or null for no limit. Once that many are registered, the\nsign-up page says that all places are taken, and adding a registration is a 409. A\nplace comes free when somebody cancels or you remove a registration. A limit below\nthe number already registered removes nobody. Sent on its own, it can be changed in\nevery state.",
+                        "examples": [
+                            500
+                        ],
+                        "minimum": 1,
+                        "maximum": 1000000
                     },
                     "sso_connections": {
                         "type": "array",
@@ -33195,7 +33627,7 @@
                             },
                             "live_seconds_watched": {
                                 "type": "integer",
-                                "description": "The seconds this viewer watched of the Live Stream the Video was recorded from: 60\nfor each minute of the live they watched, a minute counted once. 0 for a Video that\nwas not recorded from a live."
+                                "description": "The seconds this viewer watched of the Live Stream the Video was recorded from. Each\nminute of the live they watched any part of counts as 60 seconds, once. 0 for a Video\nthat was not recorded from a live. Do not add it to `on_demand_seconds_watched`: the\nsame part can be in both."
                             },
                             "on_demand_seconds_watched": {
                                 "type": "integer",
@@ -34002,6 +34434,7 @@
             "tags": [
                 "LiveEvents",
                 "LiveEventRegistrations",
+                "SendRegistrationLinks",
                 "EventFiles"
             ]
         },
@@ -34025,6 +34458,7 @@
             "tags": [
                 "VideoTotals",
                 "ViewerRows",
+                "Viewers",
                 "DailyRows",
                 "LiveRows",
                 "Exports"

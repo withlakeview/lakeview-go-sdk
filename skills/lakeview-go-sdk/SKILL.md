@@ -20,7 +20,7 @@ client := lakeview.New(os.Getenv("LAKEVIEW_API_TOKEN"))
 //   lakeview.WithStorageHTTPClient(c)   *http.Client for the parts of an upload
 ```
 
-The client's services are fields: `APITokens`, `Assets`, `AudioTracks`, `Capabilities`, `Exports`, `FieldSchemas`, `Folders`, `Imports`, `LiveEvents`, `LiveStreams`, `Operations`, `Renditions`, `Screenings`, `Search`, `Stats`, `Team`, `TestAccounts`, `Uploads`, `Videos`, `WebhookEndpoints`. Names follow Go spelling: `APITokens`, `HLSLinks`, `CreateFromURL`.
+The client's services are fields: `APITokens`, `Assets`, `AudioTracks`, `Capabilities`, `Exports`, `FieldSchemas`, `Folders`, `Imports`, `LiveEvents`, `LiveStreams`, `Operations`, `Renditions`, `Screenings`, `Search`, `Stats`, `Team`, `TestAccounts`, `Uploads`, `Videos`, `Viewers`, `WebhookEndpoints`. Names follow Go spelling: `APITokens`, `HLSLinks`, `CreateFromURL`.
 
 Rules that hold everywhere:
 
@@ -180,7 +180,7 @@ fmt.Println(video.Title)
 ## Retries, trace ids and idempotency
 
 - A request is sent up to 3 times: again when the API marks the error retryable (a 429, or a 5xx that says nothing) or no answer arrives. Waits are 250 ms, then 500 ms, plus what the server asks (at most 300 s) and, when it asks, up to 1 s more at random. Only the last failure is returned. Do not wrap calls in your own retry loop.
-- Every write gets a fresh idempotency key shared by its tries, so a retry never applies a change twice. The key cannot be set by the caller.
+- Every write gets a fresh idempotency key shared by its tries, so a retry never applies a change twice. To repeat a write safely from a new call or another process, give it your own: `client.Videos.Delete(lakeview.WithIdempotencyKey(ctx, "remove-"+videoID), videoID)` (1 to 255 printable ASCII characters). One key is for one write; the uploads in parts are several and refuse it.
 - The SDK sends no trace id. A failed call has the answer's `X-Trace-Id` in `Error.TraceID` and in its message: quote it to support.
 
 ```go
@@ -266,7 +266,8 @@ if err != nil {
 - Videos: `Get(ctx, id, VideosGetParams{Include: ...})` (related records arrive in `VideoDocument.Included`), `List`, `ListPage`, `Create`, `Update`, `Delete`, `Archive`, `MoveToFolder`, `Playback`, `Renditions`, `ReplaceSource`, `Reprocess`, `RetryFailed`, `Retranscribe`, `TranscribeAnyway`, `Transcript`, `CorrectTranscript`, `ExportTranscript`, `RequestCaptionTranslations`, `ReplaceChapters`, `PublicLink`/`TurnOnPublicLink`/`TurnOffPublicLink`, `WatchLinks`/`CreateWatchLink`/`RevokeWatchLink`, `Tags`/`RenameTag`/`DeleteTag`.
 - Folders: `List`, `ListPage`, `Get`, `Create`, `Update`, `Move`, `Delete`, `ShareLinks`, `CreateShareLink`, `RevokeShareLink`.
 - Live: `LiveStreams.Reserve` (returns `Ingest.ServerURL`, `Ingest.StreamKey` once only, and `WatchURL`), `Prepare` (Prepare now: readies a scheduled stream for its encoder early; read `Preparation["state"]` until it is `ready`), `GoLive`, `End`, `Get`, `List`, `Playback`, restream destinations.
-- Live Events (webinars): `LiveEvents.Create` (returns the event, and for an `encoder` event its `Ingest` once only), `Get`, `List`, `Update`, `Reschedule`, `Cancel`; registrations with `CreateRegistration` (its `JoinURL` is shown only in this answer), `GetRegistration`, `Registrations`, `DeleteRegistration`; Studio guest link with `CreateGuestLink`, `RevokeGuestLink`; PDFs for the viewers with `AddFile`, `Files`, `ShareFile` (once the event is live), `ReplaceFile`, `DeleteFile`. Webhook events `live_event.*` and `registration.created`.
+- Live Events (webinars): `LiveEvents.Create` (returns the event, and for an `encoder` event its `Ingest` once only), `Get`, `List`, `Update`, `Reschedule`, `Cancel`; registrations with `CreateRegistration` (its `JoinURL` is shown only in this answer), `GetRegistration`, `Registrations`, `DeleteRegistration`, `SendRegistrationLink` (emails the join link again); Studio guest link with `CreateGuestLink`, `RevokeGuestLink`; PDFs for the viewers with `AddFile`, `Files`, `ShareFile` (once the event is live), `ReplaceFile`, `DeleteFile`. Webhook events `live_event.*` and `registration.created`.
+- `Viewers.Delete(ctx, viewerRef)` removes one person from the record of who watched. It cannot be undone.
 - Exports: `Exports.ManifestForVideo(ctx, videoID, params)` lists a video's files with a download URL each (`Objects[i].Key`, `.URL`); `Exports.Create` starts a library export and `Exports.Get(ctx, id)` reads it. Download the URLs yourself.
 - Also: `Screenings`, `Search.Query`, `Stats`, `Team` (usage, storage, overage budget, embed origins), `Assets`, `Capabilities.List`, `FieldSchemas.List`, `APITokens`.
 

@@ -364,5 +364,88 @@
         "status": 503
       }
     }
+  },
+  {
+    "id": "idempotency/the-callers-own-key",
+    "about": "A key the caller gives goes out as it is, on every try, so a second call with it is no second change.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "delete",
+      "args": {
+        "video_id": "vid-1",
+        "idempotency_key": "remove vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "DELETE",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json",
+            "Idempotency-Key": "remove vid-1"
+          },
+          "idempotency_key": "write"
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "DELETE",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json",
+            "Idempotency-Key": "remove vid-1"
+          },
+          "idempotency_key": "write"
+        },
+        "wait_before_ms": 250,
+        "response": {
+          "status": 503,
+          "json": {
+            "errors": [
+              {
+                "status": "503"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "DELETE",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json",
+            "Idempotency-Key": "remove vid-1"
+          },
+          "idempotency_key": "write"
+        },
+        "wait_before_ms": 500,
+        "response": {
+          "status": 204
+        }
+      }
+    ],
+    "expect": {
+      "result": null
+    }
   }
 ]
