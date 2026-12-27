@@ -48,10 +48,11 @@ type Client struct {
 	baseURL string
 	// token returns the API token. It is a function and not a string so that
 	// printing a Client, by pointer or by value, can never show the token.
-	token    func() string
-	api      *http.Client
-	apiFiles *http.Client // api, with more time for a request that carries a file
-	storage  *http.Client
+	token     func() string
+	api       *http.Client
+	apiFiles  *http.Client // api, with more time for a request that carries a file
+	apiFinish *http.Client // api, with more time for a call that finishes an upload
+	storage   *http.Client
 
 	// Tests replace these two so that no test really waits.
 	sleep  func(ctx context.Context, d time.Duration) error
@@ -68,9 +69,11 @@ func WithBaseURL(baseURL string) Option {
 }
 
 // WithHTTPClient sets the HTTP client for requests to the API. The default
-// allows 3 seconds to connect and 8 seconds for the whole answer, or 300
+// allows 3 seconds to connect and 8 seconds for the whole answer, 30 seconds
+// when the call finalizes an upload or replaces a Video's Source, or 300
 // seconds when the request carries a file. Your client's own time limit holds
-// for both. An API request never follows a redirect, whatever the client's CheckRedirect
+// for all of them, so allow at least 30 seconds if you upload: Lakeview can
+// take 25 seconds to finalize a large file. An API request never follows a redirect, whatever the client's CheckRedirect
 // says: the answer that redirects is returned as an [*Error]. Your client
 // itself is not changed.
 func WithHTTPClient(client *http.Client) Option {
@@ -107,11 +110,12 @@ func New(token string, options ...Option) *Client {
 	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	api := *c.api
 	api.CheckRedirect = stay
-	apiFiles := api
+	apiFiles, apiFinish := api, api
 	if c.api == defaultAPI {
 		apiFiles.Timeout = 300 * time.Second
+		apiFinish.Timeout = 30 * time.Second
 	}
-	c.api, c.apiFiles = &api, &apiFiles
+	c.api, c.apiFiles, c.apiFinish = &api, &apiFiles, &apiFinish
 	storage := *c.storage
 	storage.CheckRedirect = stay
 	c.storage = &storage
@@ -119,14 +123,19 @@ func New(token string, options ...Option) *Client {
 	return c
 }
 
-// httpClientFor returns the HTTP client for an API request with this content
-// type. A request that carries a file has more time: the file has to travel,
-// and Lakeview may check it before it answers.
-func (c *Client) httpClientFor(contentType string) *http.Client {
-	if strings.HasPrefix(contentType, "multipart/form-data") {
+// httpClientFor returns the HTTP client for an API request. A request that
+// carries a file has more time: the file has to travel, and Lakeview may check
+// it before it answers. So has a call that finishes an upload: Lakeview answers
+// it when storage has put the parts together, which it waits up to 25 seconds for.
+func (c *Client) httpClientFor(r *request) *http.Client {
+	switch {
+	case strings.HasPrefix(r.contentType, "multipart/form-data"):
 		return c.apiFiles
+	case r.method == http.MethodPost && (strings.HasSuffix(r.path, "/finalize") || strings.HasSuffix(r.path, "/replace-source")):
+		return c.apiFinish
+	default:
+		return c.api
 	}
-	return c.api
 }
 
 func httpClient(connect, total time.Duration) *http.Client {

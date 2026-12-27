@@ -16,7 +16,7 @@ metadata:
 client := lakeview.New(os.Getenv("LAKEVIEW_API_TOKEN"))
 // Options come after the token:
 //   lakeview.WithBaseURL("http://localhost:8000/api/v1")  API address, version included
-//   lakeview.WithHTTPClient(c)          *http.Client for API calls (default: 8 s per answer, no redirects)
+//   lakeview.WithHTTPClient(c)          *http.Client for API calls (default: 8 s per answer, 30 s to finalize an upload or replace a Source, no redirects)
 //   lakeview.WithStorageHTTPClient(c)   *http.Client for the parts of an upload
 ```
 

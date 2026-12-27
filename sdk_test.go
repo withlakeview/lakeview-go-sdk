@@ -339,12 +339,56 @@ func TestAnEventFileGoesUpWholeOnEveryTry(t *testing.T) {
 }
 
 func TestARequestWithAFileHasMoreTime(t *testing.T) {
+	withFile := &request{method: http.MethodPost, path: "/live-events/event-1/files", contentType: "multipart/form-data; boundary=b"}
 	client := New("t")
-	if json, file := client.httpClientFor(""), client.httpClientFor("multipart/form-data; boundary=b"); json.Timeout != 8*time.Second || file.Timeout != 300*time.Second {
+	if json, file := client.httpClientFor(&request{method: http.MethodGet, path: "/videos/vid-1"}), client.httpClientFor(withFile); json.Timeout != 8*time.Second || file.Timeout != 300*time.Second {
 		t.Errorf("time limits are %v and %v, want 8s and 300s", json.Timeout, file.Timeout)
 	}
 	own := New("t", WithHTTPClient(&http.Client{Timeout: time.Minute}))
-	if limit := own.httpClientFor("multipart/form-data; boundary=b").Timeout; limit != time.Minute {
+	if limit := own.httpClientFor(withFile).Timeout; limit != time.Minute {
+		t.Errorf("a caller's own client got the time limit %v", limit)
+	}
+}
+
+func TestOnlyACallThatFinishesAnUploadWaitsForASlowAnswer(t *testing.T) {
+	video := `{"data":{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
+		"custom_fields":{},"not_matching_fields":[],"status":"pending","origin":"uploaded","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"},"meta":{"available_actions":[]}}}`
+	asked := 0
+	// Lakeview needs 25 seconds for every answer, so a try with less time gets none.
+	slow := roundTrip(func(r *http.Request) (*http.Response, error) {
+		asked++
+		if deadline, limited := r.Context().Deadline(); limited && time.Until(deadline) < 25*time.Second {
+			return nil, context.DeadlineExceeded
+		}
+		return answer(200, nil, video), nil
+	})
+	// The default client, so its own time limits hold. Only what sends the request is replaced.
+	client := New("t")
+	client.api.Transport, client.apiFinish.Transport = slow, slow
+	client.sleep = func(context.Context, time.Duration) error { return nil }
+
+	finalized, err := client.Uploads.Finalize(context.Background(), "u-1", UploadsFinalizeParams{Parts: []UploadsFinalizeParamsPart{{PartNumber: 1, ETag: `"a"`}}})
+	if err != nil || finalized.ID != "vid-1" || asked != 1 {
+		t.Errorf("finalize gave %v after %d tries, want the Video on the first", err, asked)
+	}
+	// The answer is no Audio Track, so reading it may fail. That it arrived on the first try is the point.
+	asked = 0
+	if _, err := client.AudioTracks.FinalizeUpload(context.Background(), "vid-1", "u-2", AudioTracksFinalizeUploadParams{}); errors.Is(err, ErrTransport) || asked != 1 {
+		t.Errorf("the finalize of an audio track gave %v after %d tries, want an answer on the first", err, asked)
+	}
+	asked = 0
+	if _, err := client.Videos.ReplaceSource(context.Background(), "vid-1", VideosReplaceSourceParams{UploadSessionID: "u-3"}); errors.Is(err, ErrTransport) || asked != 1 {
+		t.Errorf("replacing the Source gave %v after %d tries, want an answer on the first", err, asked)
+	}
+	asked = 0
+	if _, err := client.Videos.Get(context.Background(), "vid-1", VideosGetParams{}); !errors.Is(err, ErrTransport) || asked != 3 {
+		t.Errorf("another call gave %v after %d tries, want ErrTransport after 3", err, asked)
+	}
+}
+
+func TestACallersOwnTimeLimitHoldsForAFinalizeCall(t *testing.T) {
+	own := New("t", WithHTTPClient(&http.Client{Timeout: 5 * time.Second}))
+	if limit := own.httpClientFor(&request{method: http.MethodPost, path: "/uploads/u-1/finalize"}).Timeout; limit != 5*time.Second {
 		t.Errorf("a caller's own client got the time limit %v", limit)
 	}
 }
