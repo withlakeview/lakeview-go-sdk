@@ -20,7 +20,7 @@ client := lakeview.New(os.Getenv("LAKEVIEW_API_TOKEN"))
 //   lakeview.WithStorageHTTPClient(c)   *http.Client for the parts of an upload
 ```
 
-The client's services are fields: `APITokens`, `Assets`, `AudioTracks`, `Capabilities`, `Exports`, `FieldSchemas`, `Folders`, `Imports`, `LiveEvents`, `LiveStreams`, `Operations`, `Renditions`, `Screenings`, `Search`, `Stats`, `Team`, `TestAccounts`, `Uploads`, `Videos`, `WebhookEndpoints`. Names follow Go spelling: `APITokens`, `HLSLinks`, `CreateFromURL`.
+The client's services are fields: `APITokens`, `Assets`, `AudioTracks`, `Capabilities`, `Exports`, `FieldSchemas`, `Folders`, `Imports`, `LiveEvents`, `LiveStreams`, `Operations`, `Renditions`, `Screenings`, `Search`, `Stats`, `Team`, `TestAccounts`, `Uploads`, `Videos`, `Viewers`, `WebhookEndpoints`. Names follow Go spelling: `APITokens`, `HLSLinks`, `CreateFromURL`.
 
 Rules that hold everywhere:
 
@@ -180,7 +180,7 @@ fmt.Println(video.Title)
 ## Retries, trace ids and idempotency
 
 - A request is sent up to 3 times: again when the API marks the error retryable (a 429, or a 5xx that says nothing) or no answer arrives. Waits are 250 ms, then 500 ms, plus what the server asks (at most 300 s) and, when it asks, up to 1 s more at random. Only the last failure is returned. Do not wrap calls in your own retry loop.
-- Every write gets a fresh idempotency key shared by its tries, so a retry never applies a change twice. The key cannot be set by the caller.
+- Every write gets a fresh idempotency key shared by its tries, so a retry never applies a change twice. To repeat a write safely from a new call or another process, give it your own: `client.Videos.Delete(lakeview.WithIdempotencyKey(ctx, "remove-"+videoID), videoID)` (1 to 255 printable ASCII characters). One key is for one write; the uploads in parts are several and refuse it.
 - The SDK sends no trace id. A failed call has the answer's `X-Trace-Id` in `Error.TraceID` and in its message: quote it to support.
 
 ```go

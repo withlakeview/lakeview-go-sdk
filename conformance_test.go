@@ -348,6 +348,9 @@ func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (an
 		}
 		return map[string]any{"id": video.ID}, nil
 	case "videos.delete":
+		if key, ok := c.Call.Args["idempotency_key"].(string); ok {
+			ctx = WithIdempotencyKey(ctx, key)
+		}
 		return nil, client.Videos.Delete(ctx, text("video_id"))
 	case "videos.renditions":
 		renditions, err := client.Videos.Renditions(ctx, text("video_id"))
@@ -387,6 +390,12 @@ func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (an
 		return uploaded(client.Uploads.Start(ctx, filepath.Join(in, text("file")), uploadOptions))
 	case "uploads.resume":
 		return uploaded(client.Uploads.Resume(ctx, text("upload_session_id"), filepath.Join(in, text("file")), uploadOptions))
+	case "audioTracks.upload":
+		track, err := client.AudioTracks.Upload(ctx, text("video_id"), filepath.Join(in, text("file")), int64(number("duration_seconds")))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": track.ID}, nil
 	case "liveEvents.list":
 		list := []string{}
 		for event, err := range client.LiveEvents.List(ctx, LiveEventsListParams{}) {

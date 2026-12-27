@@ -68,7 +68,10 @@ func (c *Client) send(ctx context.Context, r *request) (int, []byte, error) {
 	}
 	key := ""
 	if r.method != http.MethodGet {
-		key = newUUID()
+		var err error
+		if key, err = keyFor(ctx); err != nil {
+			return 0, nil, err
+		}
 	}
 
 	var failure error
@@ -139,6 +142,44 @@ func (c *Client) sendOnce(ctx context.Context, r *request, address, key string) 
 		return 0, nil, nil, err
 	}
 	return resp.StatusCode, resp.Header, answer, nil
+}
+
+type idempotencyKey struct{}
+
+// WithIdempotencyKey returns a context that sends key with a write, in place of
+// the one the SDK makes for each call. Make the same call with the same key
+// again, from another process too, and Lakeview does not apply it twice:
+//
+//	client.Videos.Reprocess(lakeview.WithIdempotencyKey(ctx, "reprocess-"+id), id, params)
+//
+// A key is 1 to 255 printable ASCII characters; any other is refused with
+// [ErrInvalidArgument]. Use it for one write: two different ones cannot share a
+// key. An upload in parts is more than one write, so it takes none. A read
+// ignores it, and so do the few writes that Lakeview reads no key for, such as
+// making a test account.
+func WithIdempotencyKey(ctx context.Context, key string) context.Context {
+	return context.WithValue(ctx, idempotencyKey{}, key)
+}
+
+// keyFor is the idempotency key of a write: the caller's own or a new one.
+func keyFor(ctx context.Context) (string, error) {
+	key, given := ctx.Value(idempotencyKey{}).(string)
+	if !given {
+		return newUUID(), nil
+	}
+	unprintable := func(r rune) bool { return r < ' ' || r > '~' }
+	if len(key) > 255 || strings.TrimSpace(key) == "" || strings.ContainsFunc(key, unprintable) {
+		return "", invalidArgument("an idempotency key is 1 to 255 printable ASCII characters")
+	}
+	return key, nil
+}
+
+// refuseOwnKey is for what sends several writes in one call.
+func refuseOwnKey(ctx context.Context) error {
+	if ctx.Value(idempotencyKey{}) == nil {
+		return nil
+	}
+	return invalidArgument("an upload is more than one write, and one key cannot stand for them all; call it without WithIdempotencyKey")
 }
 
 // newUUID returns a random version 4 UUID.

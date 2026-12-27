@@ -64,6 +64,46 @@ func TestTwoCallsNeverShareAnIdempotencyKey(t *testing.T) {
 	}
 }
 
+func TestAKeyOfTheCallersOwnThatCannotBeSentIsRefusedBeforeSending(t *testing.T) {
+	sent := 0
+	client := testClient(func(*http.Request) (*http.Response, error) {
+		sent++
+		return answer(204, nil, ""), nil
+	})
+	for _, key := range []string{"", "  ", "a\nb", "clé", strings.Repeat("k", 256)} {
+		if err := client.Videos.Delete(WithIdempotencyKey(context.Background(), key), "vid-1"); !errors.Is(err, ErrInvalidArgument) {
+			t.Errorf("the key %q gave %v, want ErrInvalidArgument", key, err)
+		}
+	}
+	if sent != 0 {
+		t.Errorf("%d requests were sent", sent)
+	}
+	if err := client.Videos.Delete(WithIdempotencyKey(context.Background(), strings.Repeat("k", 255)), "vid-1"); err != nil || sent != 1 {
+		t.Errorf("a key of 255 characters gave %v after %d requests", err, sent)
+	}
+}
+
+// An upload is two writes, and the API refuses one key for two different ones.
+func TestAnUploadTakesNoKeyOfTheCallersOwn(t *testing.T) {
+	client := testClient(func(*http.Request) (*http.Response, error) {
+		t.Error("a request was sent")
+		return answer(500, nil, ""), nil
+	})
+	file := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(file, []byte("0123456789"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx := WithIdempotencyKey(context.Background(), "my-key")
+	_, start := client.Uploads.Start(ctx, file, UploadOptions{})
+	_, resume := client.Uploads.Resume(ctx, "u-1", file, UploadOptions{})
+	_, track := client.AudioTracks.Upload(ctx, "vid-1", file, 142)
+	for name, err := range map[string]error{"Start": start, "Resume": resume, "AudioTracks.Upload": track} {
+		if !errors.Is(err, ErrInvalidArgument) || !strings.Contains(err.Error(), "one key") {
+			t.Errorf("%s gave %v", name, err)
+		}
+	}
+}
+
 func TestAnAPIErrorCarriesTheTraceID(t *testing.T) {
 	header := map[string]string{"X-Trace-Id": "from-the-server"}
 	var sent []string
