@@ -244,7 +244,8 @@ These hold for every SDK, but no case here can show them:
 - Without a token, or with an empty one, an API request carries no `Authorization` header. The cases always have a token.
 - Each of the six writes the API can estimate has a dry run, which sends the same request with `Prefer: dry-run` and returns the cost as one `cost-estimates` record: `uploads.createSession`, and `retranscribe`, `transcribeAnyway`, `reprocess`, `retryFailed` and `requestCaptionTranslations` on `videos`. `api.json` names the answer as `dry_run_answer`.
 - A quota or budget error carries the cost estimate from the document's top-level `meta.cost`, when it can be read.
-- Time limits: 3 seconds to connect to the API and 8 seconds for its answer; 10 seconds to connect to storage. A part upload has 300 seconds for the whole transfer, and so has an API request that carries a file (a `multipart/form-data` body): the file has to travel, and Lakeview may check it before it answers.
+- Time limits, for each try: 3 seconds to connect to the API and 8 seconds for its answer; 10 seconds to connect to storage. A call that finishes an upload (a POST whose path ends in `/finalize` or `/replace-source`) has 30 seconds for its answer: Lakeview waits up to 25 seconds for storage to put the parts together. A time limit the caller sets, where an SDK takes one, holds for every call. A part upload has 300 seconds for the whole transfer, and so has an API request that carries a file (a `multipart/form-data` body): the file has to travel, and Lakeview may check it before it answers.
+- The PHP SDK is the exception for a call that finishes an upload: 26 seconds for one try and 29 in all, tries and waits included, because PHP may end a web request after 30. It leaves out a try that no longer fits.
 - A write that carries a file sends the whole file again on every try.
 
 ## Adding a case
