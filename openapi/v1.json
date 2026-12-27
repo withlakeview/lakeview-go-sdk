@@ -28114,7 +28114,7 @@
                                     "null"
                                 ],
                                 "format": "password",
-                                "description": "The short-lived HLS playback URL. For a `normal` stream it is set while the\nstream is live and for a short time after it ends, so players can finish the last\nsegments. For a `realtime` stream it is a low-latency HLS URL, set only while the\nstream is live. When a `realtime` stream is at its limit of people watching, it is\nthe stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url`\nnull. Ask again at the next renewal: a viewer gets low latency once a place frees.",
+                                "description": "The short-lived HLS playback URL. For a `normal` stream it is set while the\nstream is live and for a short time after it ends, so players can finish the last\nsegments. For a `realtime` stream it is a low-latency HLS URL, set only while the\nstream is live. When a `realtime` stream is at its limit of people watching, it is\nthe stream's normal-latency HLS instead (about 20 seconds behind), with `whep_url`\nnull. Ask again at the next renewal: a viewer gets low latency once a place frees.",
                                 "examples": [
                                     "https://play.withlakeview.com/eyJhbGciOiJFZERTQSJ9.eyJsaWQiOiIwMWpoOHI3czl0MHYxdzJ4M3k0ejVhNmI3YyJ9.4f2a9c/hls/master.m3u8"
                                 ]
@@ -28467,7 +28467,7 @@
                                 ]
                             },
                             "latency_tier": {
-                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` is only available on meeting streams and Studio streams. At\npresent its viewers are about 22 seconds behind.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
+                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 20\nseconds behind. `realtime` is only available on meeting streams and Studio streams. At\npresent its viewers are about 22 seconds behind.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
                                 "examples": [
                                     "normal"
                                 ],
@@ -28805,7 +28805,7 @@
             },
             "LiveStreamLatencyTier": {
                 "type": "string",
-                "description": "How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Studio streams, which Lakeview starts itself, may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
+                "description": "How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Studio streams, which Lakeview starts itself, may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
                 "enum": [
                     "normal",
                     "realtime"
@@ -28969,7 +28969,7 @@
                                 ]
                             },
                             "latency_tier": {
-                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 15 to 20\nseconds behind. `realtime` is only available on meeting streams and Studio streams. At\npresent its viewers are about 22 seconds behind.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
+                                "description": "How far behind the source viewers are. `normal` plays over HLS, about 20\nseconds behind. `realtime` is only available on meeting streams and Studio streams. At\npresent its viewers are about 22 seconds behind.\n\n| |\n|---|\n| `normal` <br/> HLS in 6-second segments, about 20 seconds behind the source. The default. |\n| `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |",
                                 "examples": [
                                     "normal"
                                 ],
@@ -30872,7 +30872,7 @@
                     },
                     "latency_tier": {
                         "type": "string",
-                        "description": "How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20\nseconds behind, and the only tier your own encoder may use. `realtime` is only\nfor meeting and Studio streams. Its viewers are about 22 seconds behind.",
+                        "description": "How far behind the source viewers are. `normal`, the default, is HLS, about 20 seconds\nbehind, and the only tier your own encoder may use. `realtime` is only for\nmeeting and Studio streams. Its viewers are about 22 seconds behind.",
                         "const": "normal",
                         "examples": [
                             "normal"
