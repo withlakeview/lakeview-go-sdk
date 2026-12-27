@@ -350,7 +350,7 @@ func TestARequestWithAFileHasMoreTime(t *testing.T) {
 	}
 }
 
-func TestOnlyAFinalizeCallWaitsForASlowAnswer(t *testing.T) {
+func TestOnlyACallThatFinishesAnUploadWaitsForASlowAnswer(t *testing.T) {
 	video := `{"data":{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
 		"custom_fields":{},"not_matching_fields":[],"status":"pending","origin":"uploaded","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"},"meta":{"available_actions":[]}}}`
 	var asked atomic.Int32
@@ -381,6 +381,10 @@ func TestOnlyAFinalizeCallWaitsForASlowAnswer(t *testing.T) {
 	asked.Store(0)
 	if _, err := client.AudioTracks.FinalizeUpload(context.Background(), "vid-1", "u-2", AudioTracksFinalizeUploadParams{}); errors.Is(err, ErrTransport) || asked.Load() != 1 {
 		t.Errorf("the finalize of an audio track gave %v after %d tries, want an answer on the first", err, asked.Load())
+	}
+	asked.Store(0)
+	if _, err := client.Videos.ReplaceSource(context.Background(), "vid-1", VideosReplaceSourceParams{UploadSessionID: "u-3"}); errors.Is(err, ErrTransport) || asked.Load() != 1 {
+		t.Errorf("replacing the Source gave %v after %d tries, want an answer on the first", err, asked.Load())
 	}
 	asked.Store(0)
 	if _, err := client.Videos.Get(context.Background(), "vid-1", VideosGetParams{}); !errors.Is(err, ErrTransport) || asked.Load() != 3 {

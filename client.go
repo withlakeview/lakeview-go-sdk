@@ -51,7 +51,7 @@ type Client struct {
 	token       func() string
 	api         *http.Client
 	apiFiles    *http.Client // api, with more time for a request that carries a file
-	apiFinalize *http.Client // api, with more time for a finalize call
+	apiFinalize *http.Client // api, with more time for a call that finishes an upload
 	storage     *http.Client
 
 	// Tests replace these two so that no test really waits.
@@ -70,10 +70,10 @@ func WithBaseURL(baseURL string) Option {
 
 // WithHTTPClient sets the HTTP client for requests to the API. The default
 // allows 3 seconds to connect and 8 seconds for the whole answer, 30 seconds
-// when the call finalizes an upload, or 300 seconds when the request carries a
-// file. Your client's own time limit holds for all of them, so allow at least
-// 30 seconds if you upload: Lakeview can take 25 seconds to finalize a large
-// file. An API request never follows a redirect, whatever the client's CheckRedirect
+// when the call finalizes an upload or replaces a Video's Source, or 300
+// seconds when the request carries a file. Your client's own time limit holds
+// for all of them, so allow at least 30 seconds if you upload: Lakeview can
+// take 25 seconds to finalize a large file. An API request never follows a redirect, whatever the client's CheckRedirect
 // says: the answer that redirects is returned as an [*Error]. Your client
 // itself is not changed.
 func WithHTTPClient(client *http.Client) Option {
@@ -125,13 +125,13 @@ func New(token string, options ...Option) *Client {
 
 // httpClientFor returns the HTTP client for an API request. A request that
 // carries a file has more time: the file has to travel, and Lakeview may check
-// it before it answers. So has a finalize call: Lakeview answers it when
-// storage has put the parts together, which it waits up to 25 seconds for.
+// it before it answers. So has a call that finishes an upload: Lakeview answers
+// it when storage has put the parts together, which it waits up to 25 seconds for.
 func (c *Client) httpClientFor(r *request) *http.Client {
 	switch {
 	case strings.HasPrefix(r.contentType, "multipart/form-data"):
 		return c.apiFiles
-	case r.method == http.MethodPost && strings.HasSuffix(r.path, "/finalize"):
+	case r.method == http.MethodPost && (strings.HasSuffix(r.path, "/finalize") || strings.HasSuffix(r.path, "/replace-source")):
 		return c.apiFinalize
 	default:
 		return c.api

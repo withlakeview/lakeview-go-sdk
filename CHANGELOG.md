@@ -13,7 +13,7 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 ### Fixed
 
-- A call that finalizes an upload now has 30 seconds for its answer instead of 8. Lakeview can take 25 seconds to finalize a large file, and the SDK could report a failure although the Video was made. The time limit of a client you set with `WithHTTPClient` still holds for every call.
+- A call that finalizes an upload or replaces a Video's Source now has 30 seconds for its answer instead of 8. Lakeview can take 25 seconds to finalize a large file, and the SDK could report a failure although the Video was made. The time limit of a client you set with `WithHTTPClient` still holds for every call.
 
 ### Changed
 
