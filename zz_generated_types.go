@@ -1593,8 +1593,9 @@ type LiveEvent struct {
 	// When the event is set to start.
 	ScheduledStartAt string `json:"scheduled_start_at"`
 	// How long the event is planned to last, in minutes. It sets the end of the entry in
-	// registrants' calendars. Null when no length was set: the entry then lasts an hour.
-	// The event doesn't stop at that time.
+	// registrants' calendars. Null when no length was set, for example for an event that
+	// started at once: the entry then lasts an hour. An `encoder`, `meeting` or `studio`
+	// event booked for later is cut off 2 hours after its planned end.
 	PlannedMinutes *int64 `json:"planned_minutes"`
 	// The time zone the event's page shows its times in.
 	Timezone string `json:"timezone"`
@@ -1739,9 +1740,10 @@ type LiveEventsCreateParams struct {
 	Title string `json:"title"`
 	// When the event starts, in the future, as an ISO 8601 time.
 	ScheduledStartAt string `json:"scheduled_start_at"`
-	// How long you plan the event to last, in minutes. It sets the end of the entry in
-	// your registrants' calendars, which is an hour after the start when left out.
-	// Nothing stops or closes at that time.
+	// How long you plan the event to last, in minutes, up to the longest your plan allows.
+	// 60 when left out. It sets the end of the entry in your registrants' calendars. An
+	// `encoder`, `meeting` or `studio` event can run up to 2 hours past its planned end,
+	// and is then cut off. A `video` event ends when its Video does.
 	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
 	// The time zone the event's page shows its times in. UTC when left out.
 	Timezone *string `json:"timezone,omitzero"`
@@ -1843,9 +1845,10 @@ type LiveEventsReplaceFileParams struct {
 type LiveEventsRescheduleParams struct {
 	// The new start, in the future, as an ISO 8601 time.
 	ScheduledStartAt string `json:"scheduled_start_at"`
-	// How long you plan the event to last, in minutes. Omit to keep the length, or send
-	// null to clear it: calendar entries then last an hour. When the length changes, each
-	// registrant gets an email that updates their calendar entry.
+	// How long you plan the event to last, in minutes, up to the longest your plan allows.
+	// Omit to keep the length, or send null for the default of 60. The new length also
+	// moves the time the event is cut off, 2 hours after its planned end. When the length
+	// changes, each registrant gets an email that updates their calendar entry.
 	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
 	// The time zone the event's page shows its times in. The event keeps its own when left out.
 	Timezone *string `json:"timezone,omitzero"`
@@ -2112,8 +2115,8 @@ type LiveStream struct {
 	// can tell which planned start failed.
 	ScheduledStartAt *string `json:"scheduled_start_at"`
 	// How long the stream is planned to run, in minutes, from its scheduled start. A
-	// stream booked for later holds room on a live server for this long. Null for a
-	// stream with no scheduled start.
+	// stream booked for later holds room on a live server for this long and 2 hours more, and is then
+	// cut off. Null for a stream with no scheduled start.
 	PlannedMinutes *int64 `json:"planned_minutes"`
 	// Whether the stream's live server is ready for the encoder. `state` is `not_prepared`,
 	// `preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is
@@ -2265,8 +2268,8 @@ type LiveStreamCredential struct {
 	// can tell which planned start failed.
 	ScheduledStartAt *string `json:"scheduled_start_at"`
 	// How long the stream is planned to run, in minutes, from its scheduled start. A
-	// stream booked for later holds room on a live server for this long. Null for a
-	// stream with no scheduled start.
+	// stream booked for later holds room on a live server for this long and 2 hours more, and is then
+	// cut off. Null for a stream with no scheduled start.
 	PlannedMinutes *int64 `json:"planned_minutes"`
 	// Whether the stream's live server is ready for the encoder. `state` is `not_prepared`,
 	// `preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is
@@ -2530,9 +2533,10 @@ type LiveStreamsMeetingParams struct {
 	// `scheduled`.
 	ScheduledStartAt Nullable[string] `json:"scheduled_start_at,omitzero"`
 	// How long you plan to stream, in minutes, from `scheduled_start_at`, when `start` is `scheduled`. A booking holds
-	// room on a live server for this long, and moving or lengthening it checks that room
+	// room on a live server for this long and 2 hours more, and moving or lengthening it checks that room
 	// again. Defaults to 60, and can be no longer than the longest recording your plan
-	// keeps. A stream that runs past it carries on.
+	// keeps. A stream still live after those 2 hours, or after that longest
+	// recording, is cut off.
 	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
 	// Expected concurrent viewers for a scheduled meeting, up to your Team's realtime limit.
 	ExpectedViewers Nullable[int64] `json:"expected_viewers,omitzero"`
@@ -2599,9 +2603,10 @@ type LiveStreamsReserveParams struct {
 	// live when you press Go Live, earlier or later.
 	ScheduledStartAt Nullable[string] `json:"scheduled_start_at,omitzero"`
 	// How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds
-	// room on a live server for this long, and moving or lengthening it checks that room
+	// room on a live server for this long and 2 hours more, and moving or lengthening it checks that room
 	// again. Defaults to 60, and can be no longer than the longest recording your plan
-	// keeps. A stream that runs past it carries on.
+	// keeps. A stream still live after those 2 hours, or after that longest
+	// recording, is cut off.
 	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
 }
 
@@ -2624,9 +2629,10 @@ type LiveStreamsUpdateScheduledStartParams struct {
 	// change it: a meeting stream's bot is booked for its planned time.
 	ScheduledStartAt *string `json:"scheduled_start_at"`
 	// How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds
-	// room on a live server for this long, and moving or lengthening it checks that room
+	// room on a live server for this long and 2 hours more, and moving or lengthening it checks that room
 	// again. Leave it out to keep the current length. It can be no longer than the longest
-	// recording your plan keeps. A stream that runs past it carries on.
+	// recording your plan keeps. A stream still live after those 2 hours, or after that longest
+	// recording, is cut off.
 	PlannedMinutes Nullable[int64] `json:"planned_minutes,omitzero"`
 }
 
