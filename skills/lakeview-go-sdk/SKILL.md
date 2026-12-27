@@ -96,7 +96,7 @@ if err != nil {
 fmt.Println(video.Status) // ready, failed, rejected, ...
 ```
 
-Webhooks (`upload.completed`, `video.updated`) avoid the polling in a server.
+In a server, the `video.updated` webhook avoids the polling: the video is ready when `data.attributes.status` is `ready`, and `data.id` is its ID. Every later change to the video sends `video.updated` too, so handle repeats. `processing.completed` carries the processing job, not the video's ID.
 
 ## Operations
 
