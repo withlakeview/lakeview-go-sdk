@@ -11,6 +11,10 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 - `Operation.Relationships`: with `Include: []string{"subject"}`, the id of the Video the work is for.
 - `RegistrationLimit` on a Live Event, and `ParticipantsTold` when a meeting is booked: you confirm that the people in the call know that it is recorded and shown live.
 
+### Fixed
+
+- A call that finalizes an upload now has 30 seconds for its answer instead of 8. Lakeview can take 25 seconds to finalize a large file, and the SDK could report a failure although the Video was made. The time limit of a client you set with `WithHTTPClient` still holds for every call.
+
 ### Changed
 
 - Breaking: `OperationDocument.Included` is a `[]Video` instead of a list of maps.

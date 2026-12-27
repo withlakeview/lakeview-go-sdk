@@ -132,7 +132,7 @@ func (c *Client) sendOnce(ctx context.Context, r *request, address, key string) 
 	if r.dryRun {
 		req.Header.Set("Prefer", "dry-run")
 	}
-	resp, err := c.httpClientFor(r.contentType).Do(req)
+	resp, err := c.httpClientFor(r).Do(req)
 	if err != nil {
 		return 0, nil, nil, err
 	}
