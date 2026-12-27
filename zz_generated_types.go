@@ -1978,7 +1978,7 @@ type LivePlayback struct {
 	// stream is live and for a short time after it ends, so players can finish the last
 	// segments. For a `realtime` stream it is a low-latency HLS URL, set only while the
 	// stream is live. When a `realtime` stream is at its limit of people watching, it is
-	// the stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url`
+	// the stream's normal-latency HLS instead (about 20 seconds behind), with `whep_url`
 	// null. Ask again at the next renewal: a viewer gets low latency once a place frees.
 	MasterURL *string `json:"master_url"`
 	// The WebRTC (WHEP) playback URL for a live `realtime` stream. Play this first and
@@ -2120,13 +2120,13 @@ type LiveStream struct {
 	// `livestream.archived` or `livestream.archive_failed` webhook, or with `video.deleted`
 	// for a Video deleted before the stream was archived, so there is no need to poll it.
 	RecordingPending bool `json:"recording_pending"`
-	// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
+	// How far behind the source viewers are. `normal` plays over HLS, about 20
 	// seconds behind. `realtime` is only available on meeting streams and Studio streams. At
 	// present its viewers are about 22 seconds behind.
 	//
 	// | |
 	// |---|
-	// | `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |
+	// | `normal` <br/> HLS in 6-second segments, about 20 seconds behind the source. The default. |
 	// | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |
 	LatencyTier LiveStreamLatencyTier `json:"latency_tier"`
 	// Whether the feed is arriving right now. Losing the feed does not change `status`,
@@ -2283,13 +2283,13 @@ type LiveStreamCredential struct {
 	// `livestream.archived` or `livestream.archive_failed` webhook, or with `video.deleted`
 	// for a Video deleted before the stream was archived, so there is no need to poll it.
 	RecordingPending bool `json:"recording_pending"`
-	// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
+	// How far behind the source viewers are. `normal` plays over HLS, about 20
 	// seconds behind. `realtime` is only available on meeting streams and Studio streams. At
 	// present its viewers are about 22 seconds behind.
 	//
 	// | |
 	// |---|
-	// | `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |
+	// | `normal` <br/> HLS in 6-second segments, about 20 seconds behind the source. The default. |
 	// | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |
 	LatencyTier LiveStreamLatencyTier `json:"latency_tier"`
 	// Whether the feed is arriving right now. Losing the feed does not change `status`,
@@ -2462,7 +2462,7 @@ const (
 //
 // | |
 // |---|
-// | `normal` <br/> HLS in 6-second segments, about 15 to 20 seconds behind the source. The default. |
+// | `normal` <br/> HLS in 6-second segments, about 20 seconds behind the source. The default. |
 // | `realtime` <br/> WebRTC (WHEP), with low-latency HLS as a fallback, measured at about 22 seconds behind the source. Meeting and Studio streams only. |
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -2646,9 +2646,9 @@ type LiveStreamsReserveParams struct {
 	// | `encoder` <br/> Your own encoder, such as OBS. The default. |
 	// | `studio` <br/> The Studio's server-side picture, which Lakeview starts itself. |
 	Source *LiveStreamReserveSource `json:"source,omitzero"`
-	// How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20
-	// seconds behind, and the only tier your own encoder may use. `realtime` is only
-	// for meeting and Studio streams. Its viewers are about 22 seconds behind.
+	// How far behind the source viewers are. `normal`, the default, is HLS, about 20 seconds
+	// behind, and the only tier your own encoder may use. `realtime` is only for
+	// meeting and Studio streams. Its viewers are about 22 seconds behind.
 	LatencyTier *string `json:"latency_tier,omitzero"`
 	// The id of the field schema the Live Stream's custom fields follow, from
 	// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
