@@ -10179,7 +10179,7 @@
         "/v1/live-streams/{liveStream}/prepare": {
             "post": {
                 "operationId": "v1.live-streams.prepare",
-                "description": "Asks Lakeview to prepare a scheduled stream's live server now instead of waiting for\n`preparation.prepares_at`, so the encoder can connect early. Read `preparation.state` on the stream until it\nis `ready`. Asking again is safe. A preparation that goes unused expires, and the stream\nthen reads `not_prepared` until its normal time. A stream that is not scheduled, has a\nfeed, or runs on a server that prepares itself, returns a 409.",
+                "description": "Asks Lakeview to prepare a scheduled stream's live server now instead of waiting for\n`preparation.prepares_at`, so the encoder can connect early. Read `preparation.state` on the stream until it\nis `ready`. Asking again is safe. A preparation that goes unused expires, and the stream\nthen reads `not_prepared` until its normal time. A stream that starts in more than 4 hours, is not\nscheduled, has a feed, or runs on a server that prepares itself, returns a 409.",
                 "summary": "Prepare now",
                 "tags": [
                     "LiveStreams"
