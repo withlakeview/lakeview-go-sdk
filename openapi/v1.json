@@ -100,6 +100,10 @@
             "x-displayName": "Registrations"
         },
         {
+            "name": "SendRegistrationLinks",
+            "x-displayName": "Send a registration link"
+        },
+        {
             "name": "EventFiles",
             "x-displayName": "Files"
         },
@@ -34430,6 +34434,7 @@
             "tags": [
                 "LiveEvents",
                 "LiveEventRegistrations",
+                "SendRegistrationLinks",
                 "EventFiles"
             ]
         },
