@@ -48,11 +48,11 @@ type Client struct {
 	baseURL string
 	// token returns the API token. It is a function and not a string so that
 	// printing a Client, by pointer or by value, can never show the token.
-	token       func() string
-	api         *http.Client
-	apiFiles    *http.Client // api, with more time for a request that carries a file
-	apiFinalize *http.Client // api, with more time for a call that finishes an upload
-	storage     *http.Client
+	token     func() string
+	api       *http.Client
+	apiFiles  *http.Client // api, with more time for a request that carries a file
+	apiFinish *http.Client // api, with more time for a call that finishes an upload
+	storage   *http.Client
 
 	// Tests replace these two so that no test really waits.
 	sleep  func(ctx context.Context, d time.Duration) error
@@ -110,12 +110,12 @@ func New(token string, options ...Option) *Client {
 	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	api := *c.api
 	api.CheckRedirect = stay
-	apiFiles, apiFinalize := api, api
+	apiFiles, apiFinish := api, api
 	if c.api == defaultAPI {
 		apiFiles.Timeout = 300 * time.Second
-		apiFinalize.Timeout = 30 * time.Second
+		apiFinish.Timeout = 30 * time.Second
 	}
-	c.api, c.apiFiles, c.apiFinalize = &api, &apiFiles, &apiFinalize
+	c.api, c.apiFiles, c.apiFinish = &api, &apiFiles, &apiFinish
 	storage := *c.storage
 	storage.CheckRedirect = stay
 	c.storage = &storage
@@ -132,7 +132,7 @@ func (c *Client) httpClientFor(r *request) *http.Client {
 	case strings.HasPrefix(r.contentType, "multipart/form-data"):
 		return c.apiFiles
 	case r.method == http.MethodPost && (strings.HasSuffix(r.path, "/finalize") || strings.HasSuffix(r.path, "/replace-source")):
-		return c.apiFinalize
+		return c.apiFinish
 	default:
 		return c.api
 	}

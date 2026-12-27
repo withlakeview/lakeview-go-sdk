@@ -353,42 +353,36 @@ func TestARequestWithAFileHasMoreTime(t *testing.T) {
 func TestOnlyACallThatFinishesAnUploadWaitsForASlowAnswer(t *testing.T) {
 	video := `{"data":{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
 		"custom_fields":{},"not_matching_fields":[],"status":"pending","origin":"uploaded","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"},"meta":{"available_actions":[]}}}`
-	var asked atomic.Int32
-	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked.Add(1)
-		_, _ = io.Copy(io.Discard, r.Body)
-		select {
-		case <-time.After(300 * time.Millisecond):
-		case <-r.Context().Done():
-			return
+	asked := 0
+	// Lakeview needs 25 seconds for every answer, so a try with less time gets none.
+	slow := roundTrip(func(r *http.Request) (*http.Response, error) {
+		asked++
+		if deadline, limited := r.Context().Deadline(); limited && time.Until(deadline) < 25*time.Second {
+			return nil, context.DeadlineExceeded
 		}
-		_, _ = io.WriteString(w, video)
-	}))
-	defer api.Close()
-	client := New("t", WithBaseURL(api.URL))
+		return answer(200, nil, video), nil
+	})
+	// The default client, so its own time limits hold. Only what sends the request is replaced.
+	client := New("t")
+	client.api.Transport, client.apiFinish.Transport = slow, slow
 	client.sleep = func(context.Context, time.Duration) error { return nil }
-	if client.apiFinalize.Timeout != 30*time.Second {
-		t.Errorf("a finalize call has %v, want 30s: Lakeview may take 25", client.apiFinalize.Timeout)
-	}
-	// The same two limits, shorter, so the test does not wait for the real ones.
-	client.api.Timeout, client.apiFinalize.Timeout = 50*time.Millisecond, 20*time.Second
 
 	finalized, err := client.Uploads.Finalize(context.Background(), "u-1", UploadsFinalizeParams{Parts: []UploadsFinalizeParamsPart{{PartNumber: 1, ETag: `"a"`}}})
-	if err != nil || finalized.ID != "vid-1" || asked.Load() != 1 {
-		t.Errorf("finalize gave %v after %d tries, want the Video on the first", err, asked.Load())
+	if err != nil || finalized.ID != "vid-1" || asked != 1 {
+		t.Errorf("finalize gave %v after %d tries, want the Video on the first", err, asked)
 	}
 	// The answer is no Audio Track, so reading it may fail. That it arrived on the first try is the point.
-	asked.Store(0)
-	if _, err := client.AudioTracks.FinalizeUpload(context.Background(), "vid-1", "u-2", AudioTracksFinalizeUploadParams{}); errors.Is(err, ErrTransport) || asked.Load() != 1 {
-		t.Errorf("the finalize of an audio track gave %v after %d tries, want an answer on the first", err, asked.Load())
+	asked = 0
+	if _, err := client.AudioTracks.FinalizeUpload(context.Background(), "vid-1", "u-2", AudioTracksFinalizeUploadParams{}); errors.Is(err, ErrTransport) || asked != 1 {
+		t.Errorf("the finalize of an audio track gave %v after %d tries, want an answer on the first", err, asked)
 	}
-	asked.Store(0)
-	if _, err := client.Videos.ReplaceSource(context.Background(), "vid-1", VideosReplaceSourceParams{UploadSessionID: "u-3"}); errors.Is(err, ErrTransport) || asked.Load() != 1 {
-		t.Errorf("replacing the Source gave %v after %d tries, want an answer on the first", err, asked.Load())
+	asked = 0
+	if _, err := client.Videos.ReplaceSource(context.Background(), "vid-1", VideosReplaceSourceParams{UploadSessionID: "u-3"}); errors.Is(err, ErrTransport) || asked != 1 {
+		t.Errorf("replacing the Source gave %v after %d tries, want an answer on the first", err, asked)
 	}
-	asked.Store(0)
-	if _, err := client.Videos.Get(context.Background(), "vid-1", VideosGetParams{}); !errors.Is(err, ErrTransport) || asked.Load() != 3 {
-		t.Errorf("another call gave %v after %d tries, want ErrTransport after 3", err, asked.Load())
+	asked = 0
+	if _, err := client.Videos.Get(context.Background(), "vid-1", VideosGetParams{}); !errors.Is(err, ErrTransport) || asked != 3 {
+		t.Errorf("another call gave %v after %d tries, want ErrTransport after 3", err, asked)
 	}
 }
 
