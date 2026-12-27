@@ -24472,7 +24472,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "How long you plan to stream, in minutes, from `scheduled_start_at`, when `start` is `scheduled`. A booking holds\nroom on a live server for this long, and moving or lengthening it checks that room\nagain. Defaults to 60, and can be no longer than the longest recording your plan\nkeeps. A stream that runs past it carries on.",
+                        "description": "How long you plan to stream, in minutes, from `scheduled_start_at`, when `start` is `scheduled`. A booking holds\nroom on a live server for this long and 2 hours more, and moving or lengthening it checks that room\nagain. Defaults to 60, and can be no longer than the longest recording your plan\nkeeps. A stream still live after those 2 hours, or after that longest\nrecording, is cut off.",
                         "examples": [
                             90
                         ],
@@ -27564,7 +27564,7 @@
                                     "integer",
                                     "null"
                                 ],
-                                "description": "How long the event is planned to last, in minutes. It sets the end of the entry in\nregistrants' calendars. Null when no length was set: the entry then lasts an hour.\nThe event doesn't stop at that time.",
+                                "description": "How long the event is planned to last, in minutes. It sets the end of the entry in\nregistrants' calendars. Null when no length was set, for example for an event that\nstarted at once: the entry then lasts an hour. An `encoder`, `meeting` or `studio`\nevent booked for later is cut off 2 hours after its planned end.",
                                 "examples": [
                                     30
                                 ]
@@ -28173,7 +28173,7 @@
                                     "integer",
                                     "null"
                                 ],
-                                "description": "How long the stream is planned to run, in minutes, from its scheduled start. A\nstream booked for later holds room on a live server for this long. Null for a\nstream with no scheduled start.",
+                                "description": "How long the stream is planned to run, in minutes, from its scheduled start. A\nstream booked for later holds room on a live server for this long and 2 hours more, and is then\ncut off. Null for a stream with no scheduled start.",
                                 "examples": [
                                     60
                                 ]
@@ -28651,7 +28651,7 @@
                                     "integer",
                                     "null"
                                 ],
-                                "description": "How long the stream is planned to run, in minutes, from its scheduled start. A\nstream booked for later holds room on a live server for this long. Null for a\nstream with no scheduled start.",
+                                "description": "How long the stream is planned to run, in minutes, from its scheduled start. A\nstream booked for later holds room on a live server for this long and 2 hours more, and is then\ncut off. Null for a stream with no scheduled start.",
                                 "examples": [
                                     60
                                 ]
@@ -30403,7 +30403,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "How long you plan the event to last, in minutes. Omit to keep the length, or send\nnull to clear it: calendar entries then last an hour. When the length changes, each\nregistrant gets an email that updates their calendar entry.",
+                        "description": "How long you plan the event to last, in minutes, up to the longest your plan allows.\nOmit to keep the length, or send null for the default of 60. The new length also\nmoves the time the event is cut off, 2 hours after its planned end. When the length\nchanges, each registrant gets an email that updates their calendar entry.",
                         "examples": [
                             30
                         ],
@@ -30503,7 +30503,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds\nroom on a live server for this long, and moving or lengthening it checks that room\nagain. Defaults to 60, and can be no longer than the longest recording your plan\nkeeps. A stream that runs past it carries on.",
+                        "description": "How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds\nroom on a live server for this long and 2 hours more, and moving or lengthening it checks that room\nagain. Defaults to 60, and can be no longer than the longest recording your plan\nkeeps. A stream still live after those 2 hours, or after that longest\nrecording, is cut off.",
                         "examples": [
                             90
                         ],
@@ -31156,7 +31156,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "How long you plan the event to last, in minutes. It sets the end of the entry in\nyour registrants' calendars, which is an hour after the start when left out.\nNothing stops or closes at that time.",
+                        "description": "How long you plan the event to last, in minutes, up to the longest your plan allows.\n60 when left out. It sets the end of the entry in your registrants' calendars. An\n`encoder`, `meeting` or `studio` event can run up to 2 hours past its planned end,\nand is then cut off. A `video` event ends when its Video does.",
                         "examples": [
                             30
                         ],
@@ -32081,7 +32081,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds\nroom on a live server for this long, and moving or lengthening it checks that room\nagain. Leave it out to keep the current length. It can be no longer than the longest\nrecording your plan keeps. A stream that runs past it carries on.",
+                        "description": "How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds\nroom on a live server for this long and 2 hours more, and moving or lengthening it checks that room\nagain. Leave it out to keep the current length. It can be no longer than the longest\nrecording your plan keeps. A stream still live after those 2 hours, or after that longest\nrecording, is cut off.",
                         "examples": [
                             90
                         ]
