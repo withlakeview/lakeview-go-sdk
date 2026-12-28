@@ -12,6 +12,8 @@ Your own idempotency key, a registrant's link again, deleting a viewer, and more
 - `LiveEvents.SendRegistrationLink` emails a registrant their join link again. `Viewers.Delete` removes one person from the record of who watched.
 - `Operation.Relationships`: with `Include: []string{"subject"}`, the id of the Video the work is for.
 - `RegistrationLimit` on a Live Event, and `ParticipantsTold` when a meeting is booked: you confirm that the people in the call know that it is recorded and shown live.
+- `AllowsDownload` on `VideosCreateWatchLinkParams` and `FoldersCreateShareLinkParams`: anyone who has the link can also save the source file. It is off unless you set it, and needs a paid plan. Every Watch Link and Folder Share Link the API returns has the field.
+- `Videos.UpdateWatchLink` and `Folders.UpdateShareLink` turn downloads on or off for an existing link. Its address stays the same.
 
 ### Fixed
 

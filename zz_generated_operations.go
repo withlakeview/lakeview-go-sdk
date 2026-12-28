@@ -470,6 +470,32 @@ func (s *FoldersService) RevokeShareLink(ctx context.Context, shareLinkID string
 	return s.c.call(ctx, r, nil)
 }
 
+func (s *FoldersService) updateShareLinkRequest(shareLinkID string, p FoldersUpdateShareLinkParams) (*request, error) {
+	if err := checkID("shareLinkID", shareLinkID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "PATCH", path: "/folder-share-links/" + escape(shareLinkID) + "", query: url.Values{}}
+	body, err := json.Marshal(p)
+	if err != nil {
+		return nil, err
+	}
+	r.body, r.contentType = body, "application/json"
+	return r, nil
+}
+
+// UpdateShareLink sends PATCH /folder-share-links/{shareLink}: Change a Folder share link.
+func (s *FoldersService) UpdateShareLink(ctx context.Context, shareLinkID string, p FoldersUpdateShareLinkParams) (*FolderShareLink, error) {
+	r, err := s.updateShareLinkRequest(shareLinkID, p)
+	if err != nil {
+		return nil, err
+	}
+	var out FolderShareLink
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (s *FoldersService) deleteRequest(folderID string) (*request, error) {
 	if err := checkID("folderID", folderID); err != nil {
 		return nil, err
@@ -3060,6 +3086,32 @@ func (s *VideosService) RevokeWatchLink(ctx context.Context, watchLinkID string)
 		return err
 	}
 	return s.c.call(ctx, r, nil)
+}
+
+func (s *VideosService) updateWatchLinkRequest(watchLinkID string, p VideosUpdateWatchLinkParams) (*request, error) {
+	if err := checkID("watchLinkID", watchLinkID); err != nil {
+		return nil, err
+	}
+	r := &request{method: "PATCH", path: "/watch-links/" + escape(watchLinkID) + "", query: url.Values{}}
+	body, err := json.Marshal(p)
+	if err != nil {
+		return nil, err
+	}
+	r.body, r.contentType = body, "application/json"
+	return r, nil
+}
+
+// UpdateWatchLink sends PATCH /watch-links/{watchLink}: Change a watch link.
+func (s *VideosService) UpdateWatchLink(ctx context.Context, watchLinkID string, p VideosUpdateWatchLinkParams) (*WatchLink, error) {
+	r, err := s.updateWatchLinkRequest(watchLinkID, p)
+	if err != nil {
+		return nil, err
+	}
+	var out WatchLink
+	if err := s.c.call(ctx, r, &document{data: &out}); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 func (s *ViewersService) deleteRequest(viewerRefID string) (*request, error) {
