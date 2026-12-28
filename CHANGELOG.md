@@ -2,7 +2,9 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## [0.5.0] - 2026-12-28
+
+Your own idempotency key, a registrant's link again, deleting a viewer, and more time for a call that finishes an upload. One type changed; see the line that starts with "Breaking".
 
 ### Added
 
