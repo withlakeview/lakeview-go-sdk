@@ -707,6 +707,65 @@ func TestACreatedLiveEventIsTheEventWithItsIngestOnlyWhenSent(t *testing.T) {
 	}
 }
 
+func TestALinkCarriesTheChoiceToAllowDownload(t *testing.T) {
+	const link = `{"id":"link-1","type":"links","attributes":{"team_id":"7","allows_download":true,"status":"active","created_at":"2026-12-28T10:00:00.000000Z","url":"https://media.example.test/w/1"}}`
+	var sent []string
+	client := testClient(func(r *http.Request) (*http.Response, error) {
+		if r.Method == http.MethodGet {
+			return answer(200, nil, `{"data":[`+link+`]}`), nil
+		}
+		body, err := io.ReadAll(r.Body)
+		sent = append(sent, r.Method+" "+strings.TrimPrefix(r.URL.Path, "/api/v1")+" "+string(body))
+		return answer(200, nil, `{"data":`+link+`}`), err
+	})
+	ctx := context.Background()
+
+	watch, err := client.Videos.CreateWatchLink(ctx, "vid-1", VideosCreateWatchLinkParams{Expiry: "7d", AllowsDownload: Ptr(true)})
+	if err != nil || !watch.AllowsDownload {
+		t.Errorf("the created Watch Link was read as %+v, %v", watch, err)
+	}
+	share, err := client.Folders.CreateShareLink(ctx, "fol-1", FoldersCreateShareLinkParams{Expiry: "7d", AllowsDownload: Ptr(true)})
+	if err != nil || !share.AllowsDownload {
+		t.Errorf("the created Folder Share Link was read as %+v, %v", share, err)
+	}
+	_, err = client.Videos.CreateWatchLink(ctx, "vid-1", VideosCreateWatchLinkParams{Expiry: "7d"})
+	if err != nil {
+		t.Error(err)
+	}
+	_, err = client.Folders.CreateShareLink(ctx, "fol-1", FoldersCreateShareLinkParams{Expiry: "7d"})
+	if err != nil {
+		t.Error(err)
+	}
+	changedWatch, err := client.Videos.UpdateWatchLink(ctx, "link-1", VideosUpdateWatchLinkParams{AllowsDownload: true})
+	if err != nil || !changedWatch.AllowsDownload {
+		t.Errorf("the changed Watch Link was read as %+v, %v", changedWatch, err)
+	}
+	changedShare, err := client.Folders.UpdateShareLink(ctx, "link-1", FoldersUpdateShareLinkParams{AllowsDownload: false})
+	if err != nil || changedShare.ID != "link-1" {
+		t.Errorf("the changed Folder Share Link was read as %+v, %v", changedShare, err)
+	}
+	want := []string{
+		`POST /videos/vid-1/watch-links {"allows_download":true,"expiry":"7d"}`,
+		`POST /folders/fol-1/share-links {"allows_download":true,"expiry":"7d"}`,
+		`POST /videos/vid-1/watch-links {"expiry":"7d"}`,
+		`POST /folders/fol-1/share-links {"expiry":"7d"}`,
+		`PATCH /watch-links/link-1 {"allows_download":true}`,
+		`PATCH /folder-share-links/link-1 {"allows_download":false}`,
+	}
+	if got := strings.Join(sent, "\n"); got != strings.Join(want, "\n") {
+		t.Errorf("sent\n%s\nwant\n%s", got, strings.Join(want, "\n"))
+	}
+
+	watchLinks, err := client.Videos.WatchLinks(ctx, "vid-1")
+	if err != nil || len(watchLinks) != 1 || !watchLinks[0].AllowsDownload {
+		t.Errorf("the listed Watch Links were read as %+v, %v", watchLinks, err)
+	}
+	shareLinks, err := client.Folders.ShareLinks(ctx, "fol-1")
+	if err != nil || len(shareLinks) != 1 || !shareLinks[0].AllowsDownload {
+		t.Errorf("the listed Folder Share Links were read as %+v, %v", shareLinks, err)
+	}
+}
+
 func TestAResourceReadsItsOwnMeta(t *testing.T) {
 	video := func(meta string) []byte {
 		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],

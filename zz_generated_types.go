@@ -529,6 +529,11 @@ type CreatedFolderShareLink struct {
 	// The name you gave the Folder Share Link, to tell your links apart, or null if none was
 	// given.
 	Label *string `json:"label"`
+	// True when anyone who has the link may also save the source file of each Video it covers,
+	// except a recording whose file can hold more than viewers saw. False when the link is for
+	// watching only. The choice stays true after the team moves to the Free plan, but the link
+	// gives no download there.
+	AllowsDownload bool `json:"allows_download"`
 	// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
 	// once it has been revoked.
 	Status CreatedFolderShareLinkStatus `json:"status"`
@@ -547,7 +552,7 @@ type CreatedFolderShareLink struct {
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *CreatedFolderShareLink) UnmarshalJSON(b []byte) error {
 	type plain CreatedFolderShareLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "status", "created_at", "url")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "allows_download", "status", "created_at", "url")
 }
 
 // Format prints the value with URL hidden, whatever the verb, so a credential
@@ -585,6 +590,10 @@ type CreatedWatchLink struct {
 	// Text drawn over the player for everyone who watches through this link, so a leaked
 	// recording shows who the link was given to. Null when there is no watermark.
 	ViewerWatermark *string `json:"viewer_watermark"`
+	// True when anyone who has the link may also save the Video's source file. False when
+	// the link is for watching only. The choice stays true after the team moves to the Free
+	// plan, but the link gives no download there.
+	AllowsDownload bool `json:"allows_download"`
 	// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
 	// once it has been revoked.
 	Status CreatedWatchLinkStatus `json:"status"`
@@ -603,7 +612,7 @@ type CreatedWatchLink struct {
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *CreatedWatchLink) UnmarshalJSON(b []byte) error {
 	type plain CreatedWatchLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "status", "created_at", "url")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "allows_download", "status", "created_at", "url")
 }
 
 // Format prints the value with URL hidden, whatever the verb, so a credential
@@ -1278,6 +1287,11 @@ type FolderShareLink struct {
 	// The name you gave the Folder Share Link, to tell your links apart, or null if none was
 	// given.
 	Label *string `json:"label"`
+	// True when anyone who has the link may also save the source file of each Video it covers,
+	// except a recording whose file can hold more than viewers saw. False when the link is for
+	// watching only. The choice stays true after the team moves to the Free plan, but the link
+	// gives no download there.
+	AllowsDownload bool `json:"allows_download"`
 	// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
 	// once it has been revoked.
 	Status FolderShareLinkStatus `json:"status"`
@@ -1292,7 +1306,7 @@ type FolderShareLink struct {
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *FolderShareLink) UnmarshalJSON(b []byte) error {
 	type plain FolderShareLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "status", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "allows_download", "status", "created_at")
 }
 
 // FolderShareLinkStatus is one of a set of words the API uses.
@@ -1327,6 +1341,11 @@ type FoldersCreateShareLinkParams struct {
 	// A name for the Folder Share Link, to tell your links apart. At most 255 characters, or null for
 	// no name.
 	Label Nullable[string] `json:"label,omitzero"`
+	// True lets anyone who has the link also save the source file of each Video in the Folder
+	// and in the Folders inside it, with no login. Defaults to false, which is for watching
+	// only. It needs a paid plan. A recording whose file can hold more than viewers saw is for
+	// watching only through every link.
+	AllowsDownload *bool `json:"allows_download,omitzero"`
 	// How long the link keeps opening, counted from now: `1h`, `24h`, `7d` or `30d`, or
 	// `none` for a link that never expires. It is a preset choice, not a date. On the Free
 	// plan only `1h` and `24h` are accepted.
@@ -1381,6 +1400,14 @@ type FoldersUpdateParams struct {
 	// Folder's name (`Customer stories` becomes `customer-stories`), and must not match another
 	// Folder in the same place. A name with nothing left after that is refused.
 	Name string `json:"name"`
+}
+
+// FoldersUpdateShareLinkParams holds what Folders.UpdateShareLink sends besides the ids in its path.
+type FoldersUpdateShareLinkParams struct {
+	// True lets anyone who has the link also save the source file of each Video it covers,
+	// with no login. It needs a paid plan, and a link with a `viewer_watermark` cannot have
+	// it. False makes the link for watching only, and is accepted on every plan.
+	AllowsDownload bool `json:"allows_download"`
 }
 
 // HLSLink is a hls-link in the Lakeview API.
@@ -4757,6 +4784,10 @@ type VideosCreateWatchLinkParams struct {
 	// recording shows who the link was given to. At most 255 characters, or null for no
 	// watermark.
 	ViewerWatermark Nullable[string] `json:"viewer_watermark,omitzero"`
+	// True lets anyone who has the link also save the Video's source file, with no login.
+	// Defaults to false, which is for watching only. It needs a paid plan, and a link with a
+	// `viewer_watermark` cannot have it.
+	AllowsDownload *bool `json:"allows_download,omitzero"`
 	// How long the link keeps opening, counted from now: `1h`, `24h`, `7d` or `30d`, or
 	// `none` for a link that never expires. It is a preset choice, not a date. On the Free
 	// plan only `1h` and `24h` are accepted.
@@ -5170,6 +5201,14 @@ func (p VideosUpdateParams) MarshalJSON() ([]byte, error) {
 	return json.Marshal(plain(p))
 }
 
+// VideosUpdateWatchLinkParams holds what Videos.UpdateWatchLink sends besides the ids in its path.
+type VideosUpdateWatchLinkParams struct {
+	// True lets anyone who has the link also save the source file of each Video it covers,
+	// with no login. It needs a paid plan, and a link with a `viewer_watermark` cannot have
+	// it. False makes the link for watching only, and is accepted on every plan.
+	AllowsDownload bool `json:"allows_download"`
+}
+
 // ViewerRow is a viewer-row in the Lakeview API.
 type ViewerRow struct {
 	ID string `json:"-"`
@@ -5207,6 +5246,10 @@ type WatchLink struct {
 	// Text drawn over the player for everyone who watches through this link, so a leaked
 	// recording shows who the link was given to. Null when there is no watermark.
 	ViewerWatermark *string `json:"viewer_watermark"`
+	// True when anyone who has the link may also save the Video's source file. False when
+	// the link is for watching only. The choice stays true after the team moves to the Free
+	// plan, but the link gives no download there.
+	AllowsDownload bool `json:"allows_download"`
 	// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
 	// once it has been revoked.
 	Status WatchLinkStatus `json:"status"`
@@ -5221,7 +5264,7 @@ type WatchLink struct {
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *WatchLink) UnmarshalJSON(b []byte) error {
 	type plain WatchLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "status", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "allows_download", "status", "created_at")
 }
 
 // The client sends one of these presets and the server works out `expires_at`. A client can't send its own date, so a Grant never lasts longer than an offered option. A `Never` link lasts until it is revoked.

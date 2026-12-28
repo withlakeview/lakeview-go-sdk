@@ -220,6 +220,33 @@ fmt.Println(len(page.Data), "of", page.Meta.Total, "page", page.Meta.CurrentPage
 
 Page methods: `Videos.ListPage`, `Folders.ListPage`, `LiveStreams.ListPage`, `Screenings.ListPage`, `WebhookEndpoints.DeadLettersPage`, `WebhookEndpoints.DeliveryAttemptsPage`, and the cursor ones `Stats.DailyRowsPage`, `Stats.LiveRowsPage`, `Stats.ViewersPage`, `LiveEvents.ListPage`, `LiveEvents.RegistrationsPage` (take a cursor string). `VideosListParams` filters: `FolderID` (`Nullable[string]`), `IncludeSubfolders`, `Tags`, `Search`, `Status`, `Origin`, `CustomFields`, `CustomFieldsMissing`, `NotMatchingFields`. `FoldersListParams{ParentID: lakeview.Null[string]()}` lists the top level.
 
+## Links that allow downloads
+
+A Watch Link (one Video) or a Folder Share Link is for watching only, unless you set `AllowsDownload`. Then anyone who has the link can also save the source file, with no login. You can change the choice later; the link's address stays the same.
+
+```go
+link, err := client.Videos.CreateWatchLink(ctx, videoID, lakeview.VideosCreateWatchLinkParams{
+	Expiry:         "7d",
+	AllowsDownload: lakeview.Ptr(true), // left out: watching only
+})
+if err != nil {
+	return err
+}
+fmt.Println(link.URL) // shown only in this answer
+
+changed, err := client.Videos.UpdateWatchLink(ctx, link.ID, lakeview.VideosUpdateWatchLinkParams{AllowsDownload: false})
+if err != nil {
+	return err
+}
+fmt.Println(changed.AllowsDownload)
+```
+
+- For a Folder: `Folders.CreateShareLink` and `Folders.UpdateShareLink`, with the same field. The links that `Videos.WatchLinks` and `Folders.ShareLinks` list have `AllowsDownload` too.
+- Allowing downloads needs a paid plan, and a Watch Link with a `ViewerWatermark` cannot have it: both give `ErrValidationFailed`. Turning it off works on every plan.
+- A revoked or expired link cannot be changed (`ErrConflict`).
+- After you turn it off, a download address that someone already got can work for up to 24 hours.
+- A recording whose file can hold more than viewers saw stays for watching only through every link.
+
 ## Webhook verification
 
 Lakeview signs each delivery twice with the endpoint's secret: `Lakeview-Signature` (`lakeview.TimestampedSignatureHeader`, `t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) and `Signature` (`lakeview.SignatureHeader`, the HMAC-SHA256 of the raw body alone). Check the delivery before you read the event, and answer 403 when it is not valid:
@@ -263,8 +290,8 @@ if err != nil {
 }
 ```
 
-- Videos: `Get(ctx, id, VideosGetParams{Include: ...})` (related records arrive in `VideoDocument.Included`), `List`, `ListPage`, `Create`, `Update`, `Delete`, `Archive`, `MoveToFolder`, `Playback`, `Renditions`, `ReplaceSource`, `Reprocess`, `RetryFailed`, `Retranscribe`, `TranscribeAnyway`, `Transcript`, `CorrectTranscript`, `ExportTranscript`, `RequestCaptionTranslations`, `ReplaceChapters`, `PublicLink`/`TurnOnPublicLink`/`TurnOffPublicLink`, `WatchLinks`/`CreateWatchLink`/`RevokeWatchLink`, `Tags`/`RenameTag`/`DeleteTag`.
-- Folders: `List`, `ListPage`, `Get`, `Create`, `Update`, `Move`, `Delete`, `ShareLinks`, `CreateShareLink`, `RevokeShareLink`.
+- Videos: `Get(ctx, id, VideosGetParams{Include: ...})` (related records arrive in `VideoDocument.Included`), `List`, `ListPage`, `Create`, `Update`, `Delete`, `Archive`, `MoveToFolder`, `Playback`, `Renditions`, `ReplaceSource`, `Reprocess`, `RetryFailed`, `Retranscribe`, `TranscribeAnyway`, `Transcript`, `CorrectTranscript`, `ExportTranscript`, `RequestCaptionTranslations`, `ReplaceChapters`, `PublicLink`/`TurnOnPublicLink`/`TurnOffPublicLink`, `WatchLinks`/`CreateWatchLink`/`UpdateWatchLink`/`RevokeWatchLink`, `Tags`/`RenameTag`/`DeleteTag`.
+- Folders: `List`, `ListPage`, `Get`, `Create`, `Update`, `Move`, `Delete`, `ShareLinks`, `CreateShareLink`, `UpdateShareLink`, `RevokeShareLink`.
 - Live: `LiveStreams.Reserve` (returns `Ingest.ServerURL`, `Ingest.StreamKey` once only, and `WatchURL`), `Prepare` (Prepare now: readies a scheduled stream for its encoder early; read `Preparation["state"]` until it is `ready`), `GoLive`, `End`, `Get`, `List`, `Playback`, restream destinations.
 - Live Events (webinars): `LiveEvents.Create` (returns the event, and for an `encoder` event its `Ingest` once only), `Get`, `List`, `Update`, `Reschedule`, `Cancel`; registrations with `CreateRegistration` (its `JoinURL` is shown only in this answer), `GetRegistration`, `Registrations`, `DeleteRegistration`, `SendRegistrationLink` (emails the join link again); Studio guest link with `CreateGuestLink`, `RevokeGuestLink`; PDFs for the viewers with `AddFile`, `Files`, `ShareFile` (once the event is live), `ReplaceFile`, `DeleteFile`. Webhook events `live_event.*` and `registration.created`.
 - `Viewers.Delete(ctx, viewerRef)` removes one person from the record of who watched. It cannot be undone.
