@@ -4606,6 +4606,171 @@
             }
         },
         "/v1/folder-share-links/{shareLink}": {
+            "patch": {
+                "operationId": "v1.folder-share-links.update",
+                "description": "Turns `allows_download` on or off for a link that was already sent. The link's address stays\nthe same and is not in the answer. After it is turned off, a download address that someone\nalready got works for up to 24 hours. Turning it on needs a paid plan. A revoked or expired\nlink answers 409. A watch link id answers 403; change it through\n`PATCH /watch-links/{watchLink}`.",
+                "summary": "Change a Folder share link",
+                "tags": [
+                    "FolderShareLinks"
+                ],
+                "parameters": [
+                    {
+                        "name": "shareLink",
+                        "in": "path",
+                        "required": true,
+                        "description": "The share link ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AllowsDownloadData"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Folder Share Link after the change, without its URL.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FolderShareLinkResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
             "delete": {
                 "operationId": "v1.folder-share-links.destroy",
                 "description": "The link stops working at once for every Video under the Folder. People already watching\nare cut off when their current playlist expires. Revoking a link twice is harmless. A\nwatch link id returns 403; revoke it through `DELETE /watch-links/{watchLink}`. Returns no\ncontent.",
@@ -21882,6 +22047,171 @@
                         }
                     }
                 }
+            },
+            "patch": {
+                "operationId": "v1.watch-links.update",
+                "description": "Turns `allows_download` on or off for a link that was already sent. The link's address stays\nthe same and is not in the answer. After it is turned off, a download address that someone\nalready got works for up to 24 hours. Turning it on needs a paid plan, and a link with a\n`viewer_watermark` answers 422. A revoked or expired link answers 409. A Folder share link, a\nPublic Link and an HLS link answer 403.",
+                "summary": "Change a watch link",
+                "tags": [
+                    "WatchLinks"
+                ],
+                "parameters": [
+                    {
+                        "name": "watchLink",
+                        "in": "path",
+                        "required": true,
+                        "description": "The watch link ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AllowsDownloadData"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Watch Link after the change, without its URL.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/WatchLinkResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
             }
         },
         "/v1/team/webhook/dead-letters": {
@@ -23649,6 +23979,23 @@
                 ],
                 "title": "AddedLiveEventRegistrationResource"
             },
+            "AllowsDownloadData": {
+                "type": "object",
+                "description": "The Allow download choice of a link that was already made. Nothing else on a link can be changed.",
+                "properties": {
+                    "allows_download": {
+                        "type": "boolean",
+                        "description": "True lets anyone who has the link also save the source file of each Video it covers,\nwith no login. It needs a paid plan, and a link with a `viewer_watermark` cannot have\nit. False makes the link for watching only, and is accepted on every plan.",
+                        "examples": [
+                            true
+                        ]
+                    }
+                },
+                "required": [
+                    "allows_download"
+                ],
+                "title": "AllowsDownloadData"
+            },
             "ApiError": {
                 "type": "object",
                 "properties": {
@@ -24670,6 +25017,13 @@
                         ],
                         "maxLength": 255
                     },
+                    "allows_download": {
+                        "type": "boolean",
+                        "description": "True lets anyone who has the link also save the source file of each Video in the Folder\nand in the Folders inside it, with no login. Defaults to false, which is for watching\nonly. It needs a paid plan. A recording whose file can hold more than viewers saw is for\nwatching only through every link.",
+                        "examples": [
+                            false
+                        ]
+                    },
                     "expiry": {
                         "description": "How long the link keeps opening, counted from now: `1h`, `24h`, `7d` or `30d`, or\n`none` for a link that never expires. It is a preset choice, not a date. On the Free\nplan only `1h` and `24h` are accepted.",
                         "examples": [
@@ -25157,6 +25511,13 @@
                         ],
                         "maxLength": 255
                     },
+                    "allows_download": {
+                        "type": "boolean",
+                        "description": "True lets anyone who has the link also save the Video's source file, with no login.\nDefaults to false, which is for watching only. It needs a paid plan, and a link with a\n`viewer_watermark` cannot have it.",
+                        "examples": [
+                            false
+                        ]
+                    },
                     "expiry": {
                         "description": "How long the link keeps opening, counted from now: `1h`, `24h`, `7d` or `30d`, or\n`none` for a link that never expires. It is a preset choice, not a date. On the Free\nplan only `1h` and `24h` are accepted.",
                         "examples": [
@@ -25217,6 +25578,13 @@
                                     "Client review"
                                 ]
                             },
+                            "allows_download": {
+                                "type": "boolean",
+                                "description": "True when anyone who has the link may also save the source file of each Video it covers,\nexcept a recording whose file can hold more than viewers saw. False when the link is for\nwatching only. The choice stays true after the team moves to the Free plan, but the link\ngives no download there.",
+                                "examples": [
+                                    false
+                                ]
+                            },
                             "status": {
                                 "type": "string",
                                 "description": "`active` while the link opens, `expired` once `expires_at` has passed, and `revoked`\nonce it has been revoked.",
@@ -25269,6 +25637,7 @@
                             "team_id",
                             "created_by",
                             "label",
+                            "allows_download",
                             "status",
                             "expires_at",
                             "last_accessed_at",
@@ -25341,6 +25710,13 @@
                                     "jane@example.com"
                                 ]
                             },
+                            "allows_download": {
+                                "type": "boolean",
+                                "description": "True when anyone who has the link may also save the Video's source file. False when\nthe link is for watching only. The choice stays true after the team moves to the Free\nplan, but the link gives no download there.",
+                                "examples": [
+                                    false
+                                ]
+                            },
                             "status": {
                                 "type": "string",
                                 "description": "`active` while the link opens, `expired` once `expires_at` has passed, and `revoked`\nonce it has been revoked.",
@@ -25394,6 +25770,7 @@
                             "created_by",
                             "label",
                             "viewer_watermark",
+                            "allows_download",
                             "status",
                             "expires_at",
                             "last_accessed_at",
@@ -27306,6 +27683,13 @@
                                     "Client review"
                                 ]
                             },
+                            "allows_download": {
+                                "type": "boolean",
+                                "description": "True when anyone who has the link may also save the source file of each Video it covers,\nexcept a recording whose file can hold more than viewers saw. False when the link is for\nwatching only. The choice stays true after the team moves to the Free plan, but the link\ngives no download there.",
+                                "examples": [
+                                    false
+                                ]
+                            },
                             "status": {
                                 "type": "string",
                                 "description": "`active` while the link opens, `expired` once `expires_at` has passed, and `revoked`\nonce it has been revoked.",
@@ -27350,6 +27734,7 @@
                             "team_id",
                             "created_by",
                             "label",
+                            "allows_download",
                             "status",
                             "expires_at",
                             "last_accessed_at",
@@ -33725,6 +34110,13 @@
                                     "jane@example.com"
                                 ]
                             },
+                            "allows_download": {
+                                "type": "boolean",
+                                "description": "True when anyone who has the link may also save the Video's source file. False when\nthe link is for watching only. The choice stays true after the team moves to the Free\nplan, but the link gives no download there.",
+                                "examples": [
+                                    false
+                                ]
+                            },
                             "status": {
                                 "type": "string",
                                 "description": "`active` while the link opens, `expired` once `expires_at` has passed, and `revoked`\nonce it has been revoked.",
@@ -33770,6 +34162,7 @@
                             "created_by",
                             "label",
                             "viewer_watermark",
+                            "allows_download",
                             "status",
                             "expires_at",
                             "last_accessed_at",
