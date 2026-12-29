@@ -815,6 +815,68 @@
     }
   },
   {
+    "id": "errors/overage_limit_reached",
+    "about": "The code `overage_limit_reached` becomes the error kind `overage_limit_reached`, carrying every field of the error body.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "overage_limit_reached",
+                "title": "Title for overage_limit_reached.",
+                "detail": "Detail for overage_limit_reached.",
+                "meta": {
+                  "retryable": false,
+                  "remediation": "Recover from overage_limit_reached.",
+                  "category": "claimed_by_server"
+                },
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-overage_limit_reached"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "overage_limit_reached",
+        "code": "overage_limit_reached",
+        "status": 402,
+        "category": "claimed_by_server",
+        "title": "Title for overage_limit_reached.",
+        "detail": "Detail for overage_limit_reached.",
+        "remediation": "Recover from overage_limit_reached.",
+        "retryable": false,
+        "retry_after_seconds": null,
+        "docs_url": "https://withlakeview.com/docs#error-overage_limit_reached"
+      }
+    }
+  },
+  {
     "id": "errors/provider_budget_exhausted",
     "about": "The code `provider_budget_exhausted` becomes the error kind `provider_budget_exhausted`, carrying every field of the error body.",
     "kind": "call",
@@ -3187,6 +3249,60 @@
       "error": {
         "kind": "overage_budget_exceeded",
         "code": "overage_budget_exceeded",
+        "status": 402,
+        "category": "quota",
+        "remediation": null,
+        "retryable": false,
+        "retry_after_seconds": null
+      }
+    }
+  },
+  {
+    "id": "errors/overage_limit_reached-without-meta",
+    "about": "Without `meta`, `overage_limit_reached` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "get",
+      "args": {
+        "video_id": "vid-1"
+      }
+    },
+    "exchanges": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.test/api/v1/videos/vid-1",
+          "query": {},
+          "headers": {
+            "Authorization": "Bearer test-token",
+            "Accept": "application/vnd.api+json"
+          },
+          "idempotency_key": null
+        },
+        "wait_before_ms": 0,
+        "response": {
+          "status": 402,
+          "json": {
+            "errors": [
+              {
+                "status": "402",
+                "code": "overage_limit_reached",
+                "title": "Title for overage_limit_reached.",
+                "detail": "Detail for overage_limit_reached.",
+                "links": {
+                  "about": "https://withlakeview.com/docs#error-overage_limit_reached"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "kind": "overage_limit_reached",
+        "code": "overage_limit_reached",
         "status": 402,
         "category": "quota",
         "remediation": null,

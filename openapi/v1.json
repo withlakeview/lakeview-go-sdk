@@ -9690,7 +9690,7 @@
                         }
                     },
                     "402": {
-                        "description": "The plan does not include live streaming (feature_not_on_plan). The live-minutes allowance for the period is exhausted (live_allowance_exhausted). Going past the live-minutes allowance would exceed the monthly overage budget the User set (overage_budget_exceeded).",
+                        "description": "The plan does not include live streaming (feature_not_on_plan). The live-minutes allowance for the period is exhausted (live_allowance_exhausted). Going past the live-minutes allowance would exceed the monthly overage budget the User set (overage_budget_exceeded). Going past the live-minutes allowance would pass the most Overage the plan allows in a billing period; Lakeview support can raise it (overage_limit_reached).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -10032,7 +10032,7 @@
                         }
                     },
                     "402": {
-                        "description": "The plan does not include live streaming or the meeting bridge (feature_not_on_plan). The live-minutes allowance for the period is exhausted (live_allowance_exhausted). Going past the live-minutes allowance would exceed the monthly overage budget the User set (overage_budget_exceeded).",
+                        "description": "The plan does not include live streaming or the meeting bridge (feature_not_on_plan). The live-minutes allowance for the period is exhausted (live_allowance_exhausted). Going past the live-minutes allowance would exceed the monthly overage budget the User set (overage_budget_exceeded). Going past the live-minutes allowance would pass the most Overage the plan allows in a billing period; Lakeview support can raise it (overage_limit_reached).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -12985,7 +12985,7 @@
         "/v1/videos/{video}/retranscribe": {
             "post": {
                 "operationId": "v1.videos.retranscribe",
-                "description": "Runs transcription again on the primary audio track, from its audio. The new transcript\nreplaces the old one, even one a person corrected, and the captions made from it are made\nagain. Translations made from the old transcript are kept, with\n`made_from_replaced_transcript` set, until you translate them again. Captions a person\nuploaded stay. You get a 422 while processing or a transcription is still running. It\nrecords transcription cost like a first run. Returns the Video.\n\nSend `language`, a language tag such as `sq`, when the first run heard the wrong language:\nthe provider then transcribes in that language. Leave it out to let it detect the language\nagain.\n\nThis call costs money, so it supports a dry run: send `dry_run` or `Prefer: dry-run` to get\nthe cost estimate as a `cost-estimates` resource (200) without starting anything. While Lakeview's own\nspending limit with the transcription provider is reached, you get a 503\n`provider_budget_exhausted` with a Retry-After delay, and nothing changes.",
+                "description": "Runs transcription again on the primary audio track, from its audio. The new transcript\nreplaces the old one, even one a person corrected, and the captions made from it are made\nagain. Translations made from the old transcript are kept, with\n`made_from_replaced_transcript` set, until you translate them again. Captions a person\nuploaded stay. You get a 422 while processing or a transcription is still running. It\nrecords transcription cost like a first run. Returns the Video.\n\nYou can queue three runs per Video in 24 hours. Further calls, including dry runs,\nreturn 429 `rate_limited`. Retry-After gives the seconds left to wait.\nTest account keys get 403 `forbidden`. Claim the account to transcribe a Video again.\n\nSend `language`, a language tag such as `sq`, when the first run heard the wrong language:\nthe provider then transcribes in that language. Leave it out to let it detect the language\nagain.\n\nThis call costs money, so it supports a dry run: send `dry_run` or `Prefer: dry-run` to get\nthe cost estimate as a `cost-estimates` resource (200) without starting anything. While Lakeview's own\nspending limit with the transcription provider is reached, you get a 503\n`provider_budget_exhausted` with a Retry-After delay, and nothing changes.",
                 "summary": "Transcribe a Video again",
                 "tags": [
                     "Retranscribes"
@@ -18664,7 +18664,7 @@
                         }
                     },
                     "402": {
-                        "description": "Semantic search is not on the plan (feature_not_on_plan). The Team has used its semantic search Allowance (allowance_exceeded). The search would exceed the monthly overage budget the User set (overage_budget_exceeded).",
+                        "description": "Semantic search is not on the plan (feature_not_on_plan). The Team has used its semantic search Allowance (allowance_exceeded). The search would exceed the monthly overage budget the User set (overage_budget_exceeded). The search would pass the most Overage the plan allows in a billing period; Lakeview support can raise it (overage_limit_reached).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -24027,6 +24027,7 @@
                                         "provider_budget_exhausted",
                                         "allowance_exceeded",
                                         "overage_budget_exceeded",
+                                        "overage_limit_reached",
                                         "idempotency_key_reused",
                                         "idempotency_conflict_in_flight",
                                         "live_capacity_unavailable",
@@ -25318,7 +25319,7 @@
             },
             "CreateUploadSessionData": {
                 "type": "object",
-                "description": "Starts a multipart upload of a video file. The dashboard accepts the same body and applies\nthe same plan limits.\n\n`declared_frame_rate` and `declared_duration_seconds` are what your client read from the\nfile. They let a file that is clearly over your plan's limits be refused before you upload\nit. They never approve a file: Lakeview checks the real values after the upload.\n\n`content_hash` is the lowercase hex SHA-256 of the file, computed before the upload starts.\nIt is optional. When you send it, the Video keeps it, so an upload and an import of the same\nfile have the same hash.",
+                "description": "Starts a multipart upload of a video file. The dashboard accepts the same body and applies\nthe same plan limits.\n\n`declared_frame_rate` and `declared_duration_seconds` are what your client read from the\nfile. They let a file that is clearly over your plan's limits be refused before you upload\nit. They never approve a file: Lakeview checks the real values after the upload.\n\nWhen your Team cannot go past its processing allowance, an upload also holds back processing\nuntil the Video is processed: `declared_duration_seconds` plus a margin, or your plan's longest\nVideo when you send none. A file longer than what its upload held back fails processing.\n\n`content_hash` is the lowercase hex SHA-256 of the file, computed before the upload starts.\nIt is optional. When you send it, the Video keeps it, so an upload and an import of the same\nfile have the same hash.",
                 "examples": [
                     {
                         "file_name": "intro.mp4",
@@ -25369,7 +25370,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "The length your client read from the file, in whole seconds. Optional. It is used only\nto refuse a file that is clearly over your Plan's limits before you upload it, and never\napproves a file. Zero counts as not sent.",
+                        "description": "The length your client read from the file, in whole seconds. Optional. It refuses a\nfile that is clearly over your Plan's limits before you upload it, and never approves a\nfile. When your Team cannot go past its processing allowance, the upload holds back this\nlength plus a tenth (at least 30 seconds) of processing, and a longer file fails\nprocessing. Zero counts as not sent.",
                         "examples": [
                             312
                         ],

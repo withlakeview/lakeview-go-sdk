@@ -191,7 +191,7 @@ An API error, built from an error answer of the API:
 | `forbidden`, `missing_ability`, `team_blocked` | `authorization` |
 | `unauthenticated` | `authentication` |
 | `rate_limited` | `rate_limit` |
-| `storage_quota_exceeded`, `feature_not_on_plan`, `allowance_exceeded`, `overage_budget_exceeded`, `live_allowance_exhausted`, `live_concurrency_limit_reached` | `quota` |
+| `storage_quota_exceeded`, `feature_not_on_plan`, `allowance_exceeded`, `overage_budget_exceeded`, `overage_limit_reached`, `live_allowance_exhausted`, `live_concurrency_limit_reached` | `quota` |
 | `provider_budget_exhausted`, `live_capacity_unavailable`, `live_bridge_dispatch_failed` | `provider` |
 | `upload_size_unverified`, `event_file_check_unavailable`, `service_unavailable`, `server_error` | `server` |
 | `unknown` | none (`null`) |
