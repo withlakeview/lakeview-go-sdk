@@ -6283,7 +6283,7 @@
                         }
                     },
                     "402": {
-                        "description": "The Team's storage is over its Quota once uploads and imports in progress are counted (storage_quota_exceeded).",
+                        "description": "The Team's storage exceeds its Quota when uploads and imports in progress are counted (storage_quota_exceeded). Or the import would exceed the Team's plan overage limit for this billing period (overage_limit_reached).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -17898,7 +17898,7 @@
                         }
                     },
                     "402": {
-                        "description": "The upload was refused because the Team reached its processing Allowance or exceeded its storage Quota. The error `code` says which, and the cost estimate is in `meta.cost`.",
+                        "description": "The Team reached its processing Allowance (allowance_exceeded), the file would exceed its storage Quota (storage_quota_exceeded), or the work would exceed its plan overage limit (overage_limit_reached). The error `code` identifies the reason. The cost estimate is in `meta.cost`.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -20090,7 +20090,7 @@
         "/v1/videos/{video}/replace-source": {
             "post": {
                 "operationId": "v1.videos.replaceSource",
-                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions were kept: one per language, and a caption\na person uploaded or corrected before a machine translation. When two captions a person\nuploaded or corrected share a language, the replace is refused with a 422 that names the\nlanguage, and nothing changes: delete the ones you don't need and send it again. Until the\nnew Source is ready, uploading, correcting or deleting a caption can return 409. When\nthe file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost\nestimate in the error document's `meta.cost`.",
+                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions were kept: one per language, and a caption\na person uploaded or corrected before a machine translation. When two captions a person\nuploaded or corrected share a language, the replace is refused with a 422 that names the\nlanguage, and nothing changes: delete the ones you don't need and send it again. Until the\nnew Source is ready, uploading, correcting or deleting a caption can return 409. A 409\nthat says Lakeview is about to finish an update of the Video keeps the file in the Upload\nSession: send the same request again after the `Retry-After` wait, and with the same\nIdempotency-Key it runs again. When\nstorage is refused, you get `storage_quota_exceeded` or `overage_limit_reached` (402) with the cost\nestimate in the error document's `meta.cost`.",
                 "summary": "Replace a Video's Source",
                 "tags": [
                     "Videos"
@@ -20292,7 +20292,7 @@
                         }
                     },
                     "402": {
-                        "description": "The request was refused because it doesn't fit the User's Quota or budget. The error `code` says which, and the cost estimate is in `meta.cost`.",
+                        "description": "The Team reached its processing Allowance (allowance_exceeded), the file would exceed its storage Quota (storage_quota_exceeded), or the work would exceed its plan overage limit (overage_limit_reached). The error `code` identifies the reason. The cost estimate is in `meta.cost`.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -26202,7 +26202,8 @@
                                         "key": "videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4",
                                         "url": "https://storage.example.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4?X-Amz-Signature=..."
                                     }
-                                ]
+                                ],
+                                "skipped": []
                             }
                         ],
                         "properties": {
@@ -26417,13 +26418,42 @@
                                         "url"
                                     ]
                                 }
+                            },
+                            "skipped": {
+                                "type": "array",
+                                "description": "Videos for which Engine refused requested files on this read. Empty when no files were skipped.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "video_id": {
+                                            "type": "string"
+                                        },
+                                        "title": {
+                                            "type": "string"
+                                        },
+                                        "reason": {
+                                            "type": "string",
+                                            "enum": [
+                                                "video_archived",
+                                                "no_edition",
+                                                "video_deleted"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "video_id",
+                                        "title",
+                                        "reason"
+                                    ]
+                                }
                             }
                         },
                         "required": [
                             "export",
                             "counts",
                             "videos",
-                            "objects"
+                            "objects",
+                            "skipped"
                         ]
                     }
                 },
@@ -26613,7 +26643,8 @@
                                                 "key": "videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4",
                                                 "url": "https://storage.example.com/videos/01jh8z3v4w5x6y7z8a9b0c1d2e/source.mp4?X-Amz-Signature=..."
                                             }
-                                        ]
+                                        ],
+                                        "skipped": []
                                     }
                                 ],
                                 "properties": {
@@ -26828,13 +26859,42 @@
                                                 "url"
                                             ]
                                         }
+                                    },
+                                    "skipped": {
+                                        "type": "array",
+                                        "description": "Videos for which Engine refused requested files on this read. Empty when no files were skipped.",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "video_id": {
+                                                    "type": "string"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "reason": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "video_archived",
+                                                        "no_edition",
+                                                        "video_deleted"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "video_id",
+                                                "title",
+                                                "reason"
+                                            ]
+                                        }
                                     }
                                 },
                                 "required": [
                                     "export",
                                     "counts",
                                     "videos",
-                                    "objects"
+                                    "objects",
+                                    "skipped"
                                 ]
                             }
                         },
@@ -28016,7 +28076,7 @@
                             },
                             "failures": {
                                 "type": "array",
-                                "description": "Why files could not be imported, as one entry per reason with its count. Empty\nwhile nothing has failed. The reasons: `blocked_address` (the URL points at a\nprivate or internal address), `unreadable` (the source refused the file or has\nnone there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,\n`too_slow` (the download took almost an hour), `server_full` (Lakeview had no\nroom to receive the file; try again later), `storage_full`, `reconnect_required`,\n`vimeo_file_unavailable` and `unexpected`.",
+                                "description": "Why files could not be imported, as one entry per reason with its count. Empty\nwhile nothing has failed. The reasons: `blocked_address` (the URL points at a\nprivate or internal address), `unreadable` (the source refused the file or has\nnone there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,\n`too_slow` (the download took almost an hour), `server_full` (Lakeview had no\nroom to receive the file; try again later), `storage_full`, `overage_limit_reached`, `reconnect_required`,\n`vimeo_file_unavailable` and `unexpected`.",
                                 "examples": [
                                     [
                                         {
@@ -29842,7 +29902,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.",
+                        "description": "Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded`, `overage_limit_reached` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.",
                         "examples": [
                             "overage_budget_exceeded"
                         ]
