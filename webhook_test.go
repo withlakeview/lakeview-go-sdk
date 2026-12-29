@@ -29,3 +29,35 @@ func TestVerifyWebhookReadsTheSystemClockByDefault(t *testing.T) {
 		t.Error("a delivery signed six minutes ago passed")
 	}
 }
+
+func TestVerifyWebhookRequiresTimestampByDefault(t *testing.T) {
+	body := []byte(`{"event":"video.created"}`)
+	secrets := []string{"s3cret"}
+	mac := hmac.New(sha256.New, []byte(secrets[0]))
+	mac.Write(body)
+	header := http.Header{}
+	header.Set(SignatureHeader, hex.EncodeToString(mac.Sum(nil)))
+
+	if !VerifyWebhookSignature(secrets, body, header.Get(SignatureHeader)) {
+		t.Fatal("the body signature is invalid")
+	}
+	if VerifyWebhook(secrets, body, header, WebhookCheck{}) {
+		t.Error("a body-only delivery passed by default")
+	}
+	if VerifyWebhook(secrets, body, header, WebhookCheck{RequireTimestamp: true}) {
+		t.Error("a body-only delivery passed with RequireTimestamp")
+	}
+	check := WebhookCheck{AllowMissingTimestamp: true}
+	if !VerifyWebhook(secrets, body, header, check) {
+		t.Error("a body-only delivery was refused with AllowMissingTimestamp")
+	}
+	check.RequireTimestamp = true
+	if VerifyWebhook(secrets, body, header, check) {
+		t.Error("AllowMissingTimestamp overrode RequireTimestamp")
+	}
+	check.RequireTimestamp = false
+	header.Set(TimestampedSignatureHeader, "")
+	if VerifyWebhook(secrets, body, header, check) {
+		t.Error("a body signature made up for an empty Lakeview-Signature")
+	}
+}

@@ -6941,7 +6941,7 @@
             },
             "post": {
                 "operationId": "v1.live-events.registrations.store",
-                "description": "Signs a person up for the event and returns their join link. Lakeview emails them the\nconfirmation and the reminders before the start, as it does for the sign-up page, unless\nyou send `\"notify\": false`. Adding an email already signed up returns that registration\nwith a 200 and sends nothing. An event that has reached its `registration_limit`, is open to everyone, that people join with an\nSSO login, or that is cancelled or over is a 409.",
+                "description": "Signs a person up for the event and returns their join link. Lakeview emails them the\nconfirmation and the reminders before the start, as it does for the sign-up page, unless\nyou send `\"notify\": false`. Adding an email already signed up returns that registration\nwith a 200 and sends nothing. An event that has reached its `registration_limit`, is open to everyone, that people join with an\nSSO login, or that is cancelled or over is a 409. So is an event that repeats, from two\nminutes before its start.",
                 "summary": "Add a registration",
                 "tags": [
                     "LiveEventRegistrations"

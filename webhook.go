@@ -23,16 +23,22 @@ const TimestampedSignatureHeader = "Lakeview-Signature"
 // may be from the clock, earlier or later, when WebhookCheck sets no Tolerance.
 const DefaultWebhookTolerance = 5 * time.Minute
 
-// WebhookCheck says how VerifyWebhook judges a delivery. The zero value is the
-// default.
+// WebhookCheck says how VerifyWebhook judges a delivery. The zero value requires
+// TimestampedSignatureHeader and uses DefaultWebhookTolerance.
 type WebhookCheck struct {
 	// Tolerance is how far the delivery's time may be from the clock, earlier
 	// or later. Zero means DefaultWebhookTolerance.
 	Tolerance time.Duration
-	// RequireTimestamp refuses a delivery that has no TimestampedSignatureHeader.
-	// Without it such a delivery passes on its SignatureHeader alone. Turn it on
-	// to stop a replay: someone who sends a captured delivery again can leave
-	// the header out.
+	// AllowMissingTimestamp lets a delivery without TimestampedSignatureHeader
+	// pass on its SignatureHeader alone. There is no way to check its age.
+	//
+	// Deprecated: This option exists only so receivers can move over to
+	// timestamped signatures. It will be removed in a later release.
+	AllowMissingTimestamp bool
+	// RequireTimestamp requires TimestampedSignatureHeader even when
+	// AllowMissingTimestamp is set.
+	//
+	// Deprecated: The timestamp is now required by default.
 	RequireTimestamp bool
 	// Now is the clock. Nil means time.Now; set it in a test.
 	Now func() time.Time
@@ -50,23 +56,26 @@ func VerifyWebhookSignature(secrets []string, body []byte, signature string) boo
 	return matchesUnderASecret(secrets, [][]byte{body}, []string{signature})
 }
 
-// VerifyWebhook reports whether a webhook delivery came from Lakeview and is
-// fresh. Pass the raw body, exactly as received, and the request's headers.
+// VerifyWebhook reports whether a webhook delivery came from Lakeview.
+// By default it requires a fresh timestamped signature. Pass the raw body,
+// exactly as received, and the request's headers.
 //
 // A delivery with a TimestampedSignatureHeader is judged by it alone: its
 // signature must be the lower-case hex HMAC-SHA256, under one of the secrets,
 // of the time, a dot and the body, and its time at most the tolerance from the
 // clock. A good SignatureHeader never makes up for a bad one.
 //
-// A delivery without it passes on its SignatureHeader alone, as in
-// VerifyWebhookSignature, unless check.RequireTimestamp is set.
+// By default, VerifyWebhook refuses a delivery without TimestampedSignatureHeader.
+// If AllowMissingTimestamp is set and RequireTimestamp is not, it checks
+// such a delivery with VerifyWebhookSignature alone.
 //
 // A captured delivery still passes inside the tolerance, so make your handler
 // ignore an event id it has already handled.
 func VerifyWebhook(secrets []string, body []byte, header http.Header, check WebhookCheck) bool {
 	timestamped := header.Values(TimestampedSignatureHeader)
 	if len(timestamped) == 0 {
-		return !check.RequireTimestamp && VerifyWebhookSignature(secrets, body, header.Get(SignatureHeader))
+		return check.AllowMissingTimestamp && !check.RequireTimestamp &&
+			VerifyWebhookSignature(secrets, body, header.Get(SignatureHeader))
 	}
 
 	var times, signatures []string
