@@ -478,7 +478,7 @@ type CostEstimate struct {
 	WouldCrossBudget bool `json:"would_cross_budget"`
 	// Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
 	Verdict CostEstimateVerdict `json:"verdict"`
-	// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
+	// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded`, `overage_limit_reached` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
 	Reason *string `json:"reason"`
 	// The quantities in `meters` priced at overage rates, in whole cents, or null when none of the meters has a price yet. It prices the whole quantity, not only the part past the Plan, and is an estimate; the invoice sets the final amount.
 	EstimatedCost *int64 `json:"estimated_cost"`
@@ -753,12 +753,14 @@ type ExportManifest struct {
 	Videos []ExportManifestVideo `json:"videos"`
 	// One entry per stored file, each with a presigned download URL.
 	Objects []ExportManifestObject `json:"objects"`
+	// Videos for which Engine refused requested files on this read. Empty when no files were skipped.
+	Skipped []ExportManifestSkipped `json:"skipped"`
 }
 
 // UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
 func (v *ExportManifest) UnmarshalJSON(b []byte) error {
 	type plain ExportManifest
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "export", "counts", "videos", "objects")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, "export", "counts", "videos", "objects", "skipped")
 }
 
 // How many Videos and stored files the export holds.
@@ -848,6 +850,31 @@ const (
 	ExportManifestObjectKindRendition      ExportManifestObjectKind = "rendition"
 )
 
+// ExportManifestSkipped is part of the Lakeview API.
+type ExportManifestSkipped struct {
+	VideoID string                      `json:"video_id"`
+	Title   string                      `json:"title"`
+	Reason  ExportManifestSkippedReason `json:"reason"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *ExportManifestSkipped) UnmarshalJSON(b []byte) error {
+	type plain ExportManifestSkipped
+	return decodeObject(b, (*plain)(v), "video_id", "title", "reason")
+}
+
+// ExportManifestSkippedReason is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type ExportManifestSkippedReason string
+
+// The values of ExportManifestSkippedReason this version knows.
+const (
+	ExportManifestSkippedReasonVideoArchived ExportManifestSkippedReason = "video_archived"
+	ExportManifestSkippedReasonNoEdition     ExportManifestSkippedReason = "no_edition"
+	ExportManifestSkippedReasonVideoDeleted  ExportManifestSkippedReason = "video_deleted"
+)
+
 // ExportManifestVideo is part of the Lakeview API.
 type ExportManifestVideo struct {
 	// The Video's id.
@@ -918,12 +945,14 @@ type ExportOperationManifest struct {
 	Videos []ExportOperationManifestVideo `json:"videos"`
 	// One entry per stored file, each with a presigned download URL.
 	Objects []ExportOperationManifestObject `json:"objects"`
+	// Videos for which Engine refused requested files on this read. Empty when no files were skipped.
+	Skipped []ExportOperationManifestSkipped `json:"skipped"`
 }
 
 // UnmarshalJSON checks that the fields the API always sends are there.
 func (v *ExportOperationManifest) UnmarshalJSON(b []byte) error {
 	type plain ExportOperationManifest
-	return decodeObject(b, (*plain)(v), "export", "counts", "videos", "objects")
+	return decodeObject(b, (*plain)(v), "export", "counts", "videos", "objects", "skipped")
 }
 
 // How many Videos and stored files the export held when it was built. A Video deleted or taken down since still counts, so these can be higher than the lists.
@@ -1011,6 +1040,31 @@ const (
 	ExportOperationManifestObjectKindManualArtifact ExportOperationManifestObjectKind = "manual_artifact"
 	ExportOperationManifestObjectKindAsset          ExportOperationManifestObjectKind = "asset"
 	ExportOperationManifestObjectKindRendition      ExportOperationManifestObjectKind = "rendition"
+)
+
+// ExportOperationManifestSkipped is part of the Lakeview API.
+type ExportOperationManifestSkipped struct {
+	VideoID string                               `json:"video_id"`
+	Title   string                               `json:"title"`
+	Reason  ExportOperationManifestSkippedReason `json:"reason"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *ExportOperationManifestSkipped) UnmarshalJSON(b []byte) error {
+	type plain ExportOperationManifestSkipped
+	return decodeObject(b, (*plain)(v), "video_id", "title", "reason")
+}
+
+// ExportOperationManifestSkippedReason is one of a set of words the API uses.
+//
+// The API can add a value: one this version does not list is read as it is.
+type ExportOperationManifestSkippedReason string
+
+// The values of ExportOperationManifestSkippedReason this version knows.
+const (
+	ExportOperationManifestSkippedReasonVideoArchived ExportOperationManifestSkippedReason = "video_archived"
+	ExportOperationManifestSkippedReasonNoEdition     ExportOperationManifestSkippedReason = "no_edition"
+	ExportOperationManifestSkippedReasonVideoDeleted  ExportOperationManifestSkippedReason = "video_deleted"
 )
 
 // ExportOperationManifestVideo is part of the Lakeview API.
@@ -1493,7 +1547,7 @@ type ImportOperation struct {
 	// private or internal address), `unreadable` (the source refused the file or has
 	// none there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,
 	// `too_slow` (the download took almost an hour), `server_full` (Lakeview had no
-	// room to receive the file; try again later), `storage_full`, `reconnect_required`,
+	// room to receive the file; try again later), `storage_full`, `overage_limit_reached`, `reconnect_required`,
 	// `vimeo_file_unavailable` and `unexpected`.
 	Failures []ImportOperationFailure `json:"failures"`
 	// How many seconds to wait before polling again. Null once the import has succeeded or
@@ -2848,7 +2902,7 @@ type OperationCost struct {
 	WouldCrossBudget bool `json:"would_cross_budget"`
 	// Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
 	Verdict OperationCostVerdict `json:"verdict"`
-	// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
+	// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded`, `overage_limit_reached` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
 	Reason *string `json:"reason"`
 	// The quantities in `meters` priced at overage rates, in whole cents, or null when none of the meters has a price yet. It prices the whole quantity, not only the part past the Plan, and is an estimate; the invoice sets the final amount.
 	EstimatedCost *int64 `json:"estimated_cost"`
