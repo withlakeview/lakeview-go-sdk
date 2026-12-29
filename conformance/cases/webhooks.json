@@ -477,8 +477,8 @@
     }
   },
   {
-    "id": "webhooks/body-only-still-passes",
-    "about": "A delivery without `Lakeview-Signature` passes on a good `Signature` alone. It has no timestamp, so it would pass again at any later time.",
+    "id": "webhooks/body-only-refused-by-default",
+    "about": "By default a delivery without `Lakeview-Signature` is refused, whatever its `Signature`. It has no timestamp, so it would pass again at any later time.",
     "kind": "delivery",
     "secrets": [
       "test-secret"
@@ -487,6 +487,22 @@
     "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
     "timestamped_signature": null,
     "now": 1798020000,
+    "expect": {
+      "valid": false
+    }
+  },
+  {
+    "id": "webhooks/body-only-passes-when-timestamp-not-required",
+    "about": "A receiver that turns the timestamp requirement off passes a delivery without `Lakeview-Signature` on a good `Signature` alone. It has no timestamp, so it would pass again at any later time.",
+    "kind": "delivery",
+    "secrets": [
+      "test-secret"
+    ],
+    "body": "{\"event\":\"video.updated\",\"api_version\":\"v1\",\"data\":{\"type\":\"videos\",\"id\":\"vid-1\",\"attributes\":{}},\"meta\":{\"event_id\":\"evt_01jh8r7s9t0v1w2x3y4z5a6b7c\",\"created_at\":\"2026-12-23T10:00:00Z\"}}",
+    "signature": "08af078339f220525e5b43f03bf9eb5090f1f70b3a01d6a3b81cd75bc5897903",
+    "timestamped_signature": null,
+    "now": 1798020000,
+    "require_timestamp": false,
     "expect": {
       "valid": true
     }

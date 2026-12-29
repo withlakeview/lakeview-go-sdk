@@ -59,7 +59,7 @@ This is the SDK's older check, which takes the `Signature` header alone. It know
 }
 ```
 
-Call the SDK's check of a whole delivery with the list of `secrets`, the bytes of `body`, the value of the `Signature` header (`signature`) and the value of the `Lakeview-Signature` header (`timestamped_signature`). `null` means that header is absent. Give the check `now` as its clock, in seconds since 1970. `tolerance_seconds` and `require_timestamp` are passed only when the case has them; without them the SDK's defaults apply, 300 seconds and false. The check must answer `expect.valid`.
+Call the SDK's check of a whole delivery with the list of `secrets`, the bytes of `body`, the value of the `Signature` header (`signature`) and the value of the `Lakeview-Signature` header (`timestamped_signature`). `null` means that header is absent. Give the check `now` as its clock, in seconds since 1970. `tolerance_seconds` and `require_timestamp` are passed only when the case has them; without them the SDK's defaults apply, 300 seconds and true. The check must answer `expect.valid`.
 
 Lakeview makes the `Lakeview-Signature` header when it sends each try. Its value is `t=<seconds>,v1=<hex>`: `t` is the time of sending in seconds since 1970, written in digits, and the hex is the lower-case HMAC-SHA256, under the endpoint's secret, of the digits of `t`, one dot (`.`) and the body bytes. This is the layout Stripe uses for its `Stripe-Signature` header.
 
@@ -71,8 +71,8 @@ The rule:
    - one of its `v1` parts equals the hex above under any one non-empty secret, compared in constant time.
 
    Parts with any other name are ignored. An empty header is present, and not valid.
-2. When `Lakeview-Signature` is absent and the receiver requires the timestamp, the delivery is not valid.
-3. Otherwise the `webhook` rule above decides, on `Signature` alone.
+2. When `Lakeview-Signature` is absent and the receiver requires the timestamp, which is the default, the delivery is not valid.
+3. Otherwise, when the receiver has turned the requirement off, the `webhook` rule above decides, on `Signature` alone.
 
 A good `Signature` never makes up for a bad `Lakeview-Signature`: an SDK that fell back to it would pass a captured delivery whose new header was spoiled on purpose.
 

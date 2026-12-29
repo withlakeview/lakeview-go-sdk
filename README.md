@@ -279,7 +279,11 @@ Lakeview signs each delivery twice, with the same secret:
 - `Lakeview-Signature` carries the time of sending and a signature over that time and the body. `VerifyWebhook` refuses it when the time is more than 5 minutes from your server's clock, earlier or later. So a delivery that someone captured stops passing 5 minutes after Lakeview sent it. Keep your server's clock right. `WebhookCheck{Tolerance: 2 * time.Minute}` sets another limit.
 - `Signature` is a signature over the body alone. It carries no time, so it passes for ever.
 
-A delivery that has `Lakeview-Signature` is judged by it alone. A delivery without it still passes on `Signature`, and that gives no protection against a replay: someone who captured a delivery can send it again with the new header left out. Pass `WebhookCheck{RequireTimestamp: true}` to refuse such a delivery. Lakeview plans to stop sending the body-only `Signature` header. It will give notice first; no date is set.
+Lakeview sends `Lakeview-Signature` with every delivery. `VerifyWebhook` checks only `Lakeview-Signature` when present. By default, `VerifyWebhook` refuses deliveries without `Lakeview-Signature` because a signature over the body alone cannot rule out a replay.
+
+If a proxy drops `Lakeview-Signature` or your test fixtures use only `Signature`, pass `lakeview.WebhookCheck{AllowMissingTimestamp: true}` until you fix the proxy or fixtures. This option will be removed in a later release.
+
+Lakeview plans to stop sending the body-only `Signature` header. It will give notice first; no date is set.
 
 Inside the 5 minutes a captured delivery still passes, and Lakeview itself can deliver an event twice. So keep the `meta.event_id` of each event you handle, and ignore one you have seen.
 

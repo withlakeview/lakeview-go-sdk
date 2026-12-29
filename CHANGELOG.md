@@ -2,6 +2,12 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- Breaking: `VerifyWebhook` now refuses deliveries without `Lakeview-Signature` by default. `RequireTimestamp` is deprecated because the default already requires a timestamp. If a proxy drops `Lakeview-Signature` or your test fixtures use only `Signature`, pass `WebhookCheck{AllowMissingTimestamp: true}` until you fix the proxy or fixtures. This option will be removed in a later release.
+
 ## [0.5.0] - 2026-12-28
 
 Your own idempotency key, a registrant's link again, deleting a viewer, and more time for a call that finishes an upload. One type changed; see the line that starts with "Breaking".
