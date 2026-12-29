@@ -6,7 +6,7 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 ### Changed
 
-- Breaking: `VerifyWebhook` now refuses deliveries without `Lakeview-Signature` by default. If you rely on `Signature` alone, pass `WebhookCheck{AllowMissingTimestamp: true}` while you move over to `Lakeview-Signature`. This option will be removed in a later release.
+- Breaking: `VerifyWebhook` now refuses deliveries without `Lakeview-Signature` by default. `RequireTimestamp` is deprecated because the default already requires a timestamp. If a proxy drops `Lakeview-Signature` or your test fixtures use only `Signature`, pass `WebhookCheck{AllowMissingTimestamp: true}` until you fix the proxy or fixtures. This option will be removed in a later release.
 
 ## [0.5.0] - 2026-12-28
 

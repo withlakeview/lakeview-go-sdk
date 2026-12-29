@@ -3,6 +3,9 @@ package lakeview
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -288,6 +291,23 @@ func TestAQuotaErrorCarriesTheCostEstimate(t *testing.T) {
 	}
 	if errors.Is(err, ErrRateLimited) || apiError.Category != CategoryQuota {
 		t.Errorf("the error matches the wrong kind or category: %+v", apiError)
+	}
+}
+
+func TestRequireTimestampOverridesAllowMissingTimestamp(t *testing.T) {
+	body := []byte(`{"event":"video.created"}`)
+	secrets := []string{"s3cret"}
+	mac := hmac.New(sha256.New, []byte(secrets[0]))
+	mac.Write(body)
+	header := http.Header{}
+	header.Set(SignatureHeader, hex.EncodeToString(mac.Sum(nil)))
+
+	if !VerifyWebhookSignature(secrets, body, header.Get(SignatureHeader)) {
+		t.Fatal("the body signature is invalid")
+	}
+	check := WebhookCheck{AllowMissingTimestamp: true, RequireTimestamp: true}
+	if VerifyWebhook(secrets, body, header, check) {
+		t.Error("a body-only delivery passed with both options set")
 	}
 }
 

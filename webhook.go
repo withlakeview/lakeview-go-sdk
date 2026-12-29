@@ -32,13 +32,15 @@ type WebhookCheck struct {
 	// AllowMissingTimestamp lets a delivery without TimestampedSignatureHeader
 	// pass on its SignatureHeader alone. There is no way to check its age.
 	//
-	// Deprecated: This option exists only so receivers can move over to
-	// timestamped signatures. It will be removed in a later release.
+	// Deprecated: Use only until you fix a proxy that drops Lakeview-Signature
+	// or test fixtures signed with Signature alone. This option will be
+	// removed in a later release.
 	AllowMissingTimestamp bool
 	// RequireTimestamp requires TimestampedSignatureHeader even when
 	// AllowMissingTimestamp is set.
 	//
-	// Deprecated: The timestamp is now required by default.
+	// Deprecated: The zero value of WebhookCheck already requires the
+	// timestamp. This field only overrides AllowMissingTimestamp.
 	RequireTimestamp bool
 	// Now is the clock. Nil means time.Now; set it in a test.
 	Now func() time.Time
