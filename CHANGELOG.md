@@ -2,7 +2,9 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## [0.6.0] - 2026-12-29
+
+A webhook delivery without `Lakeview-Signature` is now refused by default. See the line that starts with "Breaking".
 
 ### Changed
 
