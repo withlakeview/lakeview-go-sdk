@@ -372,7 +372,7 @@ func TestARequestWithAFileHasMoreTime(t *testing.T) {
 
 func TestOnlyACallThatFinishesAnUploadWaitsForASlowAnswer(t *testing.T) {
 	video := `{"data":{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
-		"custom_fields":{},"not_matching_fields":[],"status":"pending","origin":"uploaded","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"},"meta":{"available_actions":[]}}}`
+		"custom_fields":{},"not_matching_fields":[],"status":"pending","origin":"uploaded","search_listing":false,"search_markup":null,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"},"meta":{"available_actions":[]}}}`
 	asked := 0
 	// Lakeview needs 25 seconds for every answer, so a try with less time gets none.
 	slow := roundTrip(func(r *http.Request) (*http.Response, error) {
@@ -622,7 +622,7 @@ func TestVideoFiltersTakeGoValues(t *testing.T) {
 func TestAStatusComparesWithItsConstantAndANewOneIsKept(t *testing.T) {
 	record := func(status string) []byte {
 		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
-			"custom_fields":{},"not_matching_fields":[],"status":"` + status + `","origin":"live","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"},"meta":{"available_actions":[]}}`)
+			"custom_fields":{},"not_matching_fields":[],"status":"` + status + `","origin":"live","search_listing":false,"search_markup":null,"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"},"meta":{"available_actions":[]}}`)
 	}
 	var video Video
 	if err := json.Unmarshal(record("ready"), &video); err != nil {
@@ -786,10 +786,35 @@ func TestALinkCarriesTheChoiceToAllowDownload(t *testing.T) {
 	}
 }
 
+func TestAListedVideoReadsItsSearchMarkup(t *testing.T) {
+	body := []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":null,"title":"Intro","tags":[],
+		"custom_fields":{},"not_matching_fields":[],"status":"ready","origin":"uploaded","search_listing":true,
+		"search_markup":{"video_object":{"@context":"https://schema.org","@type":"VideoObject","name":"Intro",
+		"thumbnailUrl":"https://cdn.example.test/poster.jpg","uploadDate":"2026-01-01T00:00:00Z","embedUrl":"https://example.test/embed/vid-1",
+		"contentUrl":"https://example.test/search/vid-1.m3u8"},"key_moments":[{"name":"Start","start_offset":0,"end_offset":30}]},
+		"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"},"meta":{"available_actions":[]}}`)
+
+	var got Video
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	markup := got.SearchMarkup
+	if !got.SearchListing || markup == nil {
+		t.Fatalf("a listed Video was read as listing %v with the markup %+v", got.SearchListing, markup)
+	}
+	object := markup.VideoObject
+	if object.Context != "https://schema.org" || object.Type != "VideoObject" || object.ContentURL != "https://example.test/search/vid-1.m3u8" || object.Description != nil {
+		t.Errorf("the VideoObject was read as %+v", object)
+	}
+	if len(markup.KeyMoments) != 1 || markup.KeyMoments[0] != (VideoSearchMarkupKeyMoment{Name: "Start", StartOffset: 0, EndOffset: 30}) {
+		t.Errorf("the key moments were read as %+v", markup.KeyMoments)
+	}
+}
+
 func TestAResourceReadsItsOwnMeta(t *testing.T) {
 	video := func(meta string) []byte {
 		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
-			"custom_fields":{},"not_matching_fields":[],"status":"ready","origin":"live","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}` + meta + `}`)
+			"custom_fields":{},"not_matching_fields":[],"status":"ready","origin":"live","search_listing":false,"search_markup":null,"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}` + meta + `}`)
 	}
 	folder := func(meta string) []byte {
 		return []byte(`{"id":"f-1","type":"folders","attributes":{"team_id":"1","created_by":null,"name":"Webinars","parent_id":null,"created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}` + meta + `}`)

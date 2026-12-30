@@ -33413,6 +33413,13 @@
                             }
                         ],
                         "additionalProperties": {}
+                    },
+                    "search_listing": {
+                        "type": "boolean",
+                        "description": "Whether the Video gives its `search_markup`, so search engines can find it on the\npages that embed it. Only the owner or an admin may send it, and an API Token only\nwhen the person who made it was the owner or an admin then; anyone else gets a 403.\nLeave it out to keep the switch as it is.",
+                        "examples": [
+                            true
+                        ]
                     }
                 },
                 "required": [
@@ -33724,6 +33731,187 @@
                                     "type": "string"
                                 }
                             },
+                            "search_listing": {
+                                "type": "boolean",
+                                "description": "Whether the Video gives its `search_markup`, so search engines can find it on the\npages that embed it. Off until the owner or an admin turns it on.",
+                                "examples": [
+                                    false
+                                ]
+                            },
+                            "search_markup": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "What a page that embeds the Video prints so a search engine can list it, or null\nwhen `search_listing` is off, when the Video can't play, when it is the Replay of\nan embed-only Event, and when it is deleted, taken down or archived.\n`video_object` is a schema.org `VideoObject`: print it in the page as JSON-LD, with\neach `<` written as `\\u003c`. Its `contentUrl` is the Video's Search file\naddress, which only Google's crawler can fetch. `key_moments` lists the Video's\nChapters in seconds, and is empty for a Video under 30 seconds, with no Chapters,\nor with two Chapters that start at the same second. Add each key moment to the\n`VideoObject` as a `Clip` in `hasPart`, with the address of your page and the time\nin it.",
+                                "examples": [
+                                    {
+                                        "video_object": {
+                                            "@context": "https://schema.org",
+                                            "@type": "VideoObject",
+                                            "name": "Onboarding walkthrough",
+                                            "description": "How to set up your first project in five minutes.",
+                                            "thumbnailUrl": "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y/poster?g=2",
+                                            "uploadDate": "2026-01-15T10:30:00+00:00",
+                                            "duration": "PT5M12S",
+                                            "embedUrl": "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y",
+                                            "contentUrl": "https://play.withlakeview.com/search/01jq8z5k3v9x2m4n6p8r0t1w3y/video.m3u8"
+                                        },
+                                        "key_moments": [
+                                            {
+                                                "name": "Create a project",
+                                                "start_offset": 0,
+                                                "end_offset": 95
+                                            },
+                                            {
+                                                "name": "Invite your team",
+                                                "start_offset": 95,
+                                                "end_offset": 312
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "properties": {
+                                    "video_object": {
+                                        "type": "object",
+                                        "description": "A schema.org `VideoObject` for the Video. Print it as JSON-LD, with each `<` written as `\\u003c`.",
+                                        "examples": [
+                                            {
+                                                "@context": "https://schema.org",
+                                                "@type": "VideoObject",
+                                                "name": "Onboarding walkthrough",
+                                                "thumbnailUrl": "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y/poster?g=2",
+                                                "uploadDate": "2026-01-15T10:30:00+00:00",
+                                                "duration": "PT5M12S",
+                                                "embedUrl": "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y",
+                                                "contentUrl": "https://play.withlakeview.com/search/01jq8z5k3v9x2m4n6p8r0t1w3y/video.m3u8"
+                                            }
+                                        ],
+                                        "properties": {
+                                            "@context": {
+                                                "type": "string",
+                                                "description": "Always `https://schema.org`.",
+                                                "examples": [
+                                                    "https://schema.org"
+                                                ]
+                                            },
+                                            "@type": {
+                                                "type": "string",
+                                                "description": "Always `VideoObject`.",
+                                                "examples": [
+                                                    "VideoObject"
+                                                ]
+                                            },
+                                            "name": {
+                                                "type": "string",
+                                                "description": "The Video's title.",
+                                                "examples": [
+                                                    "Onboarding walkthrough"
+                                                ]
+                                            },
+                                            "description": {
+                                                "type": "string",
+                                                "description": "The Video's description as plain text. Left out when the Video has none.",
+                                                "examples": [
+                                                    "How to set up your first project in five minutes."
+                                                ]
+                                            },
+                                            "thumbnailUrl": {
+                                                "type": "string",
+                                                "description": "The Video's poster. Unlike `thumbnail_url`, the address does not expire, so a search engine can keep it.",
+                                                "examples": [
+                                                    "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y/poster?g=2"
+                                                ]
+                                            },
+                                            "uploadDate": {
+                                                "type": "string",
+                                                "description": "When the Video was added, in ISO 8601 with a time zone.",
+                                                "examples": [
+                                                    "2026-01-15T10:30:00+00:00"
+                                                ]
+                                            },
+                                            "duration": {
+                                                "type": "string",
+                                                "description": "The Video's length in ISO 8601, in whole seconds. Left out until the length is known.",
+                                                "examples": [
+                                                    "PT5M12S"
+                                                ]
+                                            },
+                                            "embedUrl": {
+                                                "type": "string",
+                                                "description": "The Video's embed address, the one the iframe loads.",
+                                                "examples": [
+                                                    "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y"
+                                                ]
+                                            },
+                                            "contentUrl": {
+                                                "type": "string",
+                                                "description": "The Video's Search file address, an HLS playlist that Google fetches to show previews and key moments. It never expires. Only Google's crawler can fetch it, and only while the Video is listed; a request that is not from Google gets a 403. What Google fetches counts toward your monthly delivery amount, never as a view.",
+                                                "examples": [
+                                                    "https://play.withlakeview.com/search/01jq8z5k3v9x2m4n6p8r0t1w3y/video.m3u8"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "@context",
+                                            "@type",
+                                            "name",
+                                            "thumbnailUrl",
+                                            "uploadDate",
+                                            "embedUrl",
+                                            "contentUrl"
+                                        ]
+                                    },
+                                    "key_moments": {
+                                        "type": "array",
+                                        "description": "The Video's Chapters as key moments, in the order they play. Empty for a Video under 30 seconds, with no Chapters, or with two Chapters that start at the same second.",
+                                        "examples": [
+                                            [
+                                                {
+                                                    "name": "Create a project",
+                                                    "start_offset": 0,
+                                                    "end_offset": 95
+                                                }
+                                            ]
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "description": "The Chapter's title.",
+                                                    "examples": [
+                                                        "Create a project"
+                                                    ]
+                                                },
+                                                "start_offset": {
+                                                    "type": "integer",
+                                                    "description": "Where the key moment starts, in whole seconds from the start of the Video.",
+                                                    "examples": [
+                                                        0
+                                                    ]
+                                                },
+                                                "end_offset": {
+                                                    "type": "integer",
+                                                    "description": "Where the key moment ends: where the next one starts, or the end of the Video for the last one.",
+                                                    "examples": [
+                                                        95
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "name",
+                                                "start_offset",
+                                                "end_offset"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "video_object",
+                                    "key_moments"
+                                ]
+                            },
                             "created_at": {
                                 "type": "string",
                                 "description": "When the Video was created.",
@@ -33764,6 +33952,8 @@
                             "folder_id",
                             "processing_status",
                             "processing_stages",
+                            "search_listing",
+                            "search_markup",
                             "created_at",
                             "updated_at"
                         ]
