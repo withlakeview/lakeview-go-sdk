@@ -14,7 +14,10 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 
 - Standard library only. `scripts/check-module.sh` fails on any dependency.
 - Behaviour is defined by `conformance/README.md` and its cases; `TestConformance` runs every case. A case you think is wrong is reported to the hub, not skipped or bent.
-- Names come from `names.json`, spelled the Go way (`APITokens`, `HLSLinks`, `CreateFromURL`): `gen.Initialisms` holds the short forms, and a test checks every exported name. A new spec operation needs its row in the hub first; the generator fails without it.
+- Names come from `names.json`, spelled the Go way (`APITokens`, `HLSLinks`, `CreateFromURL`), and a dry run is its call's name and `DryRun`. `gen.Initialisms` is Go's spelling of short forms (`ID`, `URL`, `HLS`), the one list in the generator: it says how a word is written in Go, for any name that has the word, and names no operation, type or field. A test checks every exported name against it. A new spec operation needs its row in the hub first; the generator fails without it.
+- The generator stops when two things it prints would get one name, and on a write whose answer is a list that pages: both are settled in the hub.
+- The error kinds for the API's codes and the `Category` constants are generated from the `ApiError` schema in `api.json`. An error's category is the answer's `meta.category`; the SDK keeps none of its own.
+- An upload takes the file's content type as an argument and reads nothing from the file's name. It has no pause and no callback for its session: the result beside the error names the session.
 - The API token and the query string of a presigned URL never reach an error, a log or printed output. A storage request carries no token. No request follows a redirect, to the API or to storage, whichever HTTP client the caller gave.
 - A field `api.json` marks `secret` is hidden when the struct that holds it is printed with `fmt` (any verb): the generator writes a `Format` method from the mark, never from a field's name. `encoding/json`, and so a JSON log, still writes the real value.
 - A query parameter `api.json` marks `comma_list` is a `[]string`, sent as one comma-joined value and left out when empty.

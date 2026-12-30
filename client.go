@@ -33,12 +33,12 @@ import (
 
 // Version is this package's version. Every API request names it in its
 // User-Agent header.
-const Version = "0.7.0"
+const Version = "0.8.0"
 
 const userAgent = "lakeview-go-sdk/" + Version
 
-// DefaultBaseURL is the API address a client uses unless [WithBaseURL] sets another.
-const DefaultBaseURL = "https://withlakeview.com/api/v1"
+// defaultBaseURL is the API address a client uses unless [WithBaseURL] sets another.
+const defaultBaseURL = "https://withlakeview.com/api/v1"
 
 // Client sends requests to the Lakeview API. Make one with [New]; it is safe
 // to use from several goroutines.
@@ -94,7 +94,7 @@ func WithStorageHTTPClient(client *http.Client) Option {
 func New(token string, options ...Option) *Client {
 	defaultAPI := httpClient(3*time.Second, 8*time.Second)
 	c := &Client{
-		baseURL: DefaultBaseURL,
+		baseURL: defaultBaseURL,
 		token:   func() string { return token },
 		api:     defaultAPI,
 		storage: httpClient(10*time.Second, 300*time.Second),

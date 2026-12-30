@@ -303,11 +303,6 @@ func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (an
 	ctx := context.Background()
 	text := func(name string) string { s, _ := c.Call.Args[name].(string); return s }
 	number := func(name string) int { f, _ := c.Call.Args[name].(float64); return int(f) }
-	pauseAfter := number("pause_after")
-	keepGoing := func(event any) bool {
-		*progress = append(*progress, event)
-		return len(*progress) != pauseAfter
-	}
 	ids := func(list any, err error) (any, error) {
 		if err != nil {
 			return nil, err
@@ -315,9 +310,8 @@ func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (an
 		return map[string]any{"ids": list}, nil
 	}
 	uploadOptions := UploadOptions{
-		ContentType: VideoMimeType(text("content_type")),
-		OnProgress: func(p UploadProgress) bool {
-			return keepGoing(map[string]any{"bytes_uploaded": p.BytesUploaded, "total_bytes": p.TotalBytes, "parts_completed": p.PartsCompleted, "total_parts": p.TotalParts})
+		OnProgress: func(p UploadProgress) {
+			*progress = append(*progress, map[string]any{"bytes_uploaded": p.BytesUploaded, "total_bytes": p.TotalBytes, "parts_completed": p.PartsCompleted, "total_parts": p.TotalParts})
 		},
 	}
 	metadata, _ := c.Call.Args["source_metadata"].(map[string]any)
@@ -334,11 +328,7 @@ func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (an
 		if err != nil {
 			return nil, err
 		}
-		outcome := map[string]any{"complete": result.Video != nil, "session_id": result.Session.ID, "video_id": nil}
-		if result.Video != nil {
-			outcome["video_id"] = result.Video.ID
-		}
-		return outcome, nil
+		return map[string]any{"session_id": result.Session.ID, "video_id": result.Video.ID}, nil
 	}
 	switch c.Call.Resource + "." + c.Call.Method {
 	case "videos.get":
@@ -387,11 +377,11 @@ func makeCall(client *Client, c conformanceCase, in string, progress *[]any) (an
 		}
 		return ids(list, nil)
 	case "uploads.start":
-		return uploaded(client.Uploads.Start(ctx, filepath.Join(in, text("file")), uploadOptions))
+		return uploaded(client.Uploads.Start(ctx, filepath.Join(in, text("file")), VideoMimeType(text("content_type")), uploadOptions))
 	case "uploads.resume":
 		return uploaded(client.Uploads.Resume(ctx, text("upload_session_id"), filepath.Join(in, text("file")), uploadOptions))
 	case "audioTracks.upload":
-		track, err := client.AudioTracks.Upload(ctx, text("video_id"), filepath.Join(in, text("file")), int64(number("duration_seconds")))
+		track, err := client.AudioTracks.Upload(ctx, text("video_id"), filepath.Join(in, text("file")), AudioTrackMimeType(text("content_type")), int64(number("duration_seconds")))
 		if err != nil {
 			return nil, err
 		}

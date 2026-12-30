@@ -7,6 +7,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"reflect"
 	"slices"
@@ -115,7 +116,7 @@ func enumWith(t *testing.T, value string) []string {
 
 func TestErrorKindsAreTheSpecsErrorCodes(t *testing.T) {
 	var kinds []string
-	for kind := range kindCategories {
+	for kind := range apiKinds {
 		kinds = append(kinds, string(kind))
 	}
 	sort.Strings(kinds)
@@ -296,5 +297,94 @@ func TestEveryIDInTheSpecIsAString(t *testing.T) {
 	})
 	for name := range found {
 		t.Errorf("the spec writes the id %q as a number", name)
+	}
+}
+
+// changedAPI returns api.json after change has edited it.
+func changedAPI(t *testing.T, change func(api map[string]any)) []byte {
+	t.Helper()
+	var api map[string]any
+	if err := json.Unmarshal(readFile(t, "api.json"), &api); err != nil {
+		t.Fatal(err)
+	}
+	change(api)
+	changed, err := json.Marshal(api)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return changed
+}
+
+// operationOf returns one operation of api.json by its resource and method.
+func operationOf(t *testing.T, api map[string]any, resource, method string) map[string]any {
+	t.Helper()
+	for _, row := range api["operations"].([]any) {
+		if op := row.(map[string]any); op["resource"] == resource && op["method"] == method {
+			return op
+		}
+	}
+	t.Fatalf("api.json has no %s.%s", resource, method)
+	return nil
+}
+
+// Two things that would print under one Go name, and a write whose answer
+// pages, are for the hub to settle. The generator stops and says which.
+func TestTheGeneratorStopsOnWhatItCannotPrintAsItIs(t *testing.T) {
+	for name, c := range map[string]struct {
+		change func(t *testing.T, api map[string]any)
+		want   string
+	}{
+		"a query parameter beside its filter": {func(t *testing.T, api map[string]any) {
+			op := operationOf(t, api, "videos", "list")
+			op["query"] = append(op["query"].([]any), map[string]any{"name": "search", "required": false, "kind": "string"})
+		}, "two fields named Search"},
+		"an operation named as a dry run": {func(t *testing.T, api map[string]any) {
+			second := maps.Clone(operationOf(t, api, "videos", "delete"))
+			second["operation_id"], second["method"] = "v1.videos.second", "reprocessDryRun"
+			api["operations"] = append(api["operations"].([]any), second)
+		}, "two methods named VideosService.ReprocessDryRun"},
+		"a write that pages": {func(t *testing.T, api map[string]any) {
+			operationOf(t, api, "videos", "list")["http_method"] = "POST"
+		}, "is not a GET and answers with a list that pages"},
+		"an error code used twice": {func(t *testing.T, api map[string]any) {
+			for _, row := range api["schemas"].([]any) {
+				if schema := row.(map[string]any); schema["name"] == "ApiError" {
+					code := schema["fields"].([]any)[0].(map[string]any)["items"].(map[string]any)["fields"].([]any)[1].(map[string]any)
+					code["enum"] = append(code["enum"].([]any), "server-error")
+				}
+			}
+		}, "ErrServerError"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := gen.Generate(changedAPI(t, func(api map[string]any) { c.change(t, api) }))
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("want the generator to stop with %q, got %v", c.want, err)
+			}
+		})
+	}
+}
+
+// A field is a credential by its mark in api.json and by nothing else: the
+// same field without the mark is printed as it is, whatever its name.
+func TestOnlyTheMarkInAPIJSONHidesAField(t *testing.T) {
+	const hides = "func (v ImportsCreateFromURLParams) Format("
+	if !bytes.Contains(readFile(t, "zz_generated_types.go"), []byte(hides)) {
+		t.Fatal("the import's URL is marked secret, and its params do not hide it")
+	}
+	files, err := gen.Generate(changedAPI(t, func(api map[string]any) {
+		body := operationOf(t, api, "imports", "createFromUrl")["body"].(map[string]any)
+		for _, row := range api["schemas"].([]any) {
+			if schema := row.(map[string]any); schema["name"] == body["schema"] {
+				for _, f := range schema["fields"].([]any) {
+					delete(f.(map[string]any), "secret")
+				}
+			}
+		}
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(files["zz_generated_types.go"], []byte(hides)) {
+		t.Error("a field named url is hidden without the mark")
 	}
 }

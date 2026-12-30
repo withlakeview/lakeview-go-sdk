@@ -50,14 +50,13 @@ A test account lasts 12 hours. Its videos carry a TEST mark and play only in emb
 
 ## Uploads
 
-`Uploads.Start` creates the Upload Session, sends the parts and finalizes it. It takes a file path.
+`Uploads.Start` creates the Upload Session, sends the parts and finalizes it. It takes a file path and the file's content type; nothing is read from the file's name.
 
 ```go
-upload, err := client.Uploads.Start(ctx, "intro.mp4", lakeview.UploadOptions{
+upload, err := client.Uploads.Start(ctx, "intro.mp4", lakeview.VideoMimeTypeVideoMp4, lakeview.UploadOptions{
 	FolderID: "", // optional: the folder to put the video in
-	OnProgress: func(progress lakeview.UploadProgress) bool {
+	OnProgress: func(progress lakeview.UploadProgress) {
 		fmt.Printf("%d of %d bytes\n", progress.BytesUploaded, progress.TotalBytes)
-		return true // false pauses the upload
 	},
 })
 if err != nil {
@@ -68,17 +67,15 @@ if err != nil {
 	}
 	return err
 }
-if upload.Video == nil {
-	return nil // OnProgress paused it; resume with upload.Session.ID
-}
 fmt.Println(upload.Video.ID)
 ```
 
-- `UploadOptions` fields: `ContentType` (empty means taken from the file ending), `SourceMetadata` (a `lakeview.UploadsFinalizeParamsSourceMetadata`), `FolderID`, `OnProgress`.
-- `UploadResult` has `Session UploadSession` and `Video *Video` (nil when paused). On a failure after the session exists the result comes back beside the error, so `Uploads.Resume(ctx, sessionID, path, options)` can continue it.
+- The content type is a `lakeview.VideoMimeType` (`VideoMimeTypeVideoMp4` and the other constants), sent as it is; an empty one is `ErrInvalidArgument`.
+- `UploadOptions` fields: `SourceMetadata` (a `lakeview.UploadsFinalizeParamsSourceMetadata`), `FolderID`, `OnProgress`.
+- `UploadResult` has `Session UploadSession` and `Video *Video`. An upload runs to its end or fails; it has no pause, so cancel `ctx` to stop it. On a failure after the session exists the result comes back beside the error with `Video` nil, so `Uploads.Resume(ctx, sessionID, path, options)` can continue it. To hold the session id before any part goes up, call `Uploads.CreateSession` and then `Uploads.Resume` with its id.
 - Other upload calls: `Uploads.Get(ctx, sessionID)`, `Uploads.Cancel(ctx, sessionID)`, `Uploads.CheckDuplicate(ctx, lakeview.UploadsCheckDuplicateParams{ContentHash: sha256Hex})`. The single requests exist too: `CreateSession`, `ResumeSession`, `Finalize`; a session's `PresignedURLs` and `CompletedParts` are the plan of its parts.
 - Import from a URL instead: `Imports.CreateFromURL(ctx, lakeview.ImportsCreateFromURLParams{URL: url})`, then poll `Imports.Get(ctx, id)` (its `Status` is an `ImportOperationStatus`, its `VideoIDs` the new videos); `Imports.Retry(ctx, id)` retries one that failed.
-- An audio track: `AudioTracks.Upload(ctx, videoID, path, durationSeconds)`.
+- An audio track: `AudioTracks.Upload(ctx, videoID, path, lakeview.AudioTrackMimeTypeAudioMpeg, durationSeconds)`.
 
 ### Waiting for the video
 
@@ -130,10 +127,10 @@ if operation.Status != lakeview.OperationStatusSucceeded {
 
 ## Cost previews (dry runs)
 
-Before work that uses metered quota, ask what it would cost. A method that starts with `Preview` sends the same request as a dry run: it changes nothing and returns a `*lakeview.CostEstimate`. They are `Uploads.PreviewCreateSession`, `Videos.PreviewReprocess`, `Videos.PreviewRetryFailed`, `Videos.PreviewRetranscribe`, `Videos.PreviewTranscribeAnyway` and `Videos.PreviewRequestCaptionTranslations`, each with the arguments of the call it previews.
+Before work that uses metered quota, ask what it would cost. A method that ends in `DryRun` sends the same request as a dry run: it changes nothing and returns a `*lakeview.CostEstimate`. They are `Uploads.CreateSessionDryRun`, `Videos.ReprocessDryRun`, `Videos.RetryFailedDryRun`, `Videos.RetranscribeDryRun`, `Videos.TranscribeAnywayDryRun` and `Videos.RequestCaptionTranslationsDryRun`, each with the arguments of its call.
 
 ```go
-cost, err := client.Videos.PreviewReprocess(ctx, videoID, lakeview.VideosReprocessParams{})
+cost, err := client.Videos.ReprocessDryRun(ctx, videoID, lakeview.VideosReprocessParams{})
 if err != nil {
 	return err
 }

@@ -97,9 +97,9 @@ func TestAnUploadTakesNoKeyOfTheCallersOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := WithIdempotencyKey(context.Background(), "my-key")
-	_, start := client.Uploads.Start(ctx, file, UploadOptions{})
+	_, start := client.Uploads.Start(ctx, file, VideoMimeTypeVideoMp4, UploadOptions{})
 	_, resume := client.Uploads.Resume(ctx, "u-1", file, UploadOptions{})
-	_, track := client.AudioTracks.Upload(ctx, "vid-1", file, 142)
+	_, track := client.AudioTracks.Upload(ctx, "vid-1", file, AudioTrackMimeTypeAudioMpeg, 142)
 	for name, err := range map[string]error{"Start": start, "Resume": resume, "AudioTracks.Upload": track} {
 		if !errors.Is(err, ErrInvalidArgument) || !strings.Contains(err.Error(), "one key") {
 			t.Errorf("%s gave %v", name, err)
@@ -162,7 +162,7 @@ func TestTheTokenAndSignaturesStayOutOfOutput(t *testing.T) {
 	outputs = append(outputs, err.Error())
 	for _, noAnswer := range []bool{false, true} {
 		fail = noAnswer
-		_, err = client.Uploads.Start(ctx, file, UploadOptions{})
+		_, err = client.Uploads.Start(ctx, file, VideoMimeTypeVideoMp4, UploadOptions{})
 		if !errors.Is(err, ErrStorage) {
 			t.Fatalf("want a storage error, got %v", err)
 		}
@@ -261,7 +261,7 @@ func TestAFailedUploadStillTellsItsSession(t *testing.T) {
 	if err := os.WriteFile(file, []byte(whole.Files["clip.mp4"]), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	result, err := client.Uploads.Start(context.Background(), file, UploadOptions{})
+	result, err := client.Uploads.Start(context.Background(), file, VideoMimeTypeVideoMp4, UploadOptions{})
 	if !errors.Is(err, ErrStorage) || result == nil || result.Session.ID == "" || result.Video != nil {
 		t.Errorf("want a storage error beside a result that names the session, got %+v, %v", result, err)
 	}
@@ -453,13 +453,13 @@ func TestRequestEncoding(t *testing.T) {
 		t.Errorf("a required list left nil must be sent as an empty list: body is %s", body)
 	}
 
-	_, _ = client.Videos.PreviewReprocess(ctx, "vid-1", VideosReprocessParams{})
+	_, _ = client.Videos.ReprocessDryRun(ctx, "vid-1", VideosReprocessParams{})
 	if got.Header.Get("Prefer") != "dry-run" {
-		t.Error("a preview must ask for a dry run")
+		t.Error("a dry run must ask for one")
 	}
 	_, _ = client.Videos.Reprocess(ctx, "vid-1", VideosReprocessParams{})
 	if got.Header.Get("Prefer") != "" {
-		t.Error("only a preview may ask for a dry run")
+		t.Error("only a dry run may ask for one")
 	}
 
 	_, _ = client.Assets.Attach(ctx, "vid-1", AssetsAttachParams{Language: "en", File: File{Name: "en.vtt", Content: strings.NewReader("WEBVTT")}})
@@ -837,11 +837,14 @@ func TestPrintingAValueHidesItsCredentials(t *testing.T) {
 	playback := Playback{Captions: []PlaybackCaption{{Language: "en", URL: "https://example.test/en.vtt?token=secret-caption"}}}
 	sent := LiveStreamsChangeRestreamDestinationParams{Label: Ptr("Main"), StreamKey: Ptr("secret-key")}
 	capability := Capability{TestAccount: &CapabilityTestAccount{ClaimURL: Ptr("https://example.test/claim/secret-claim")}}
+	imported := ImportsCreateFromURLParams{URL: "https://example.test/clip.mp4?signature=secret-link"}
+	meeting := LiveStreamsMeetingParams{MeetingURL: "https://example.test/j/1?pwd=secret-passcode"}
+	booked := LiveEventsCreateParams{MeetingURL: Ptr("https://example.test/j/1?pwd=secret-passcode")}
 
 	var log bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&log, nil))
 	var outputs []string
-	for _, value := range []any{account, &account, []TestAccount{account}, event, &event, event.Ingest, *event.Ingest, playback, &playback, sent, &sent, capability, *capability.TestAccount, (*TestAccount)(nil)} {
+	for _, value := range []any{account, &account, []TestAccount{account}, event, &event, event.Ingest, *event.Ingest, playback, &playback, sent, &sent, capability, *capability.TestAccount, (*TestAccount)(nil), imported, &imported, meeting, &meeting, booked, &booked} {
 		logger.Info("value", "value", value)
 		outputs = append(outputs, fmt.Sprintf("%v %+v %#v %s %q", value, value, value, value, value), fmt.Sprint(value), fmt.Sprintln(value))
 	}
@@ -862,5 +865,40 @@ func TestPrintingAValueHidesItsCredentials(t *testing.T) {
 	}
 	if written, err := json.Marshal(sent); err != nil || !strings.Contains(string(written), `"stream_key":"secret-key"`) {
 		t.Errorf("the request body is %s (%v), want the real stream key", written, err)
+	}
+}
+
+// The file's name says nothing to the SDK: without a content type nothing is
+// sent, whatever the file ending.
+func TestAnUploadWithoutAContentTypeIsRefusedBeforeSending(t *testing.T) {
+	client := testClient(func(*http.Request) (*http.Response, error) {
+		t.Error("a request was sent")
+		return answer(500, nil, ""), nil
+	})
+	file := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(file, []byte("0123456789"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, start := client.Uploads.Start(context.Background(), file, "", UploadOptions{})
+	_, track := client.AudioTracks.Upload(context.Background(), "vid-1", file, "", 142)
+	for name, err := range map[string]error{"Start": start, "AudioTracks.Upload": track} {
+		if !errors.Is(err, ErrInvalidArgument) || !strings.Contains(err.Error(), "content type") {
+			t.Errorf("%s gave %v", name, err)
+		}
+	}
+}
+
+// A write is sent once, so a list it answers with comes back whole, as a
+// slice, and never as a list that asks for more pages.
+func TestAWriteThatAnswersWithAListReturnsItWhole(t *testing.T) {
+	sent := 0
+	client := testClient(func(r *http.Request) (*http.Response, error) {
+		sent++
+		return answer(202, nil, `{"data":[]}`), nil
+	})
+	var translations []CaptionTranslation
+	translations, err := client.Videos.RequestCaptionTranslations(context.Background(), "vid-1", VideosRequestCaptionTranslationsParams{})
+	if err != nil || len(translations) != 0 || sent != 1 {
+		t.Errorf("got %v, %v after %d requests", translations, err, sent)
 	}
 }

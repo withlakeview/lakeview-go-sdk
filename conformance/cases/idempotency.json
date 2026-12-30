@@ -447,5 +447,43 @@
     "expect": {
       "result": null
     }
+  },
+  {
+    "id": "idempotency/a-key-lakeview-does-not-take",
+    "about": "The caller's own key is 1 to 255 printable ASCII characters. Any other is refused before anything is sent.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "delete",
+      "args": {
+        "video_id": "vid-1",
+        "idempotency_key": "clé-1"
+      }
+    },
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
+  },
+  {
+    "id": "idempotency/a-key-that-is-too-long",
+    "about": "A caller's key of 256 characters is one too long, and is refused before anything is sent.",
+    "kind": "call",
+    "call": {
+      "resource": "videos",
+      "method": "delete",
+      "args": {
+        "video_id": "vid-1",
+        "idempotency_key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+      }
+    },
+    "exchanges": [],
+    "expect": {
+      "error": {
+        "kind": "invalid_argument"
+      }
+    }
   }
 ]
