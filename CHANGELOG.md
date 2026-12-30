@@ -6,6 +6,8 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 One rule in every Lakeview SDK for dry runs, uploads and error categories. Five lines start with "Breaking"; each says what to change.
 
+This version needs a Lakeview that sends a Video's `search_listing` and `search_markup`, and Lakeview does not send them yet. Until it does, every read and write that returns a Video, including `Videos.Get` and `Videos.Update`, fails with error kind `lakeview.ErrMissingField` for `search_listing`; a write may still have taken effect. Stay on 0.6.0 until then (0.7.0 also needs a field Lakeview does not send yet, see below).
+
 ### Changed
 
 - Breaking: a dry run is named after its call. `Uploads.PreviewCreateSession` is `Uploads.CreateSessionDryRun`, and on `Videos`, `PreviewReprocess`, `PreviewRetranscribe`, `PreviewTranscribeAnyway`, `PreviewRetryFailed` and `PreviewRequestCaptionTranslations` are `ReprocessDryRun`, `RetranscribeDryRun`, `TranscribeAnywayDryRun`, `RetryFailedDryRun` and `RequestCaptionTranslationsDryRun`. The arguments and the answer are the same.
@@ -23,7 +25,9 @@ One rule in every Lakeview SDK for dry runs, uploads and error categories. Five 
 
 ## [0.7.0] - 2026-12-30
 
-The videos an Export skipped, and the error kind for the Overage limit. Nothing needs a change in your code.
+The videos an Export skipped, and the error kind for the Overage limit.
+
+This version needs a Lakeview that sends `skipped` in an Export Manifest, and Lakeview does not send it yet. Until it does, `Exports.Get` for a finished Export and `Exports.ManifestForVideo` fail with error kind `lakeview.ErrMissingField`. Stay on 0.6.0 for exports until then.
 
 ### Added
 
