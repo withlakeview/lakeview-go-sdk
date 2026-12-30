@@ -13,6 +13,10 @@ One rule in every Lakeview SDK for dry runs, uploads and error categories. Five 
 - Breaking: `UploadOptions.OnProgress` returns nothing (was `bool`), and an upload can no longer be paused from it. Cancel the context to stop an upload. `Uploads.Resume` continues it with the session id from the result beside the error, or from `Uploads.CreateSession` when you need the id before the first part goes up.
 - Breaking: `Error.Category` is the answer's `meta.category` and nothing else. An error answer without it has an empty `Category`; before, the SDK filled in a category of its own for the code. Lakeview sends the category on every error.
 
+### Added
+
+- A Video has `SearchListing`, the switch that lets search engines list it, and `SearchMarkup`, the schema.org `VideoObject` and the key moments a page that embeds the Video prints, or `nil` while the Video is not listed. `Videos.Update` takes `SearchListing`; only the owner or an admin may send it.
+
 ### Removed
 
 - Breaking: `DefaultBaseURL`. A client without `WithBaseURL` still uses Lakeview's address; write the address yourself if you need it.

@@ -4557,6 +4557,20 @@ type Video struct {
 	// If several jobs report the same stage, the newest one wins. Returns null when no
 	// jobs qualify and an empty object when the jobs have no stages.
 	ProcessingStages map[string]string `json:"processing_stages"`
+	// Whether the Video gives its `search_markup`, so search engines can find it on the
+	// pages that embed it. Off until the owner or an admin turns it on.
+	SearchListing bool `json:"search_listing"`
+	// What a page that embeds the Video prints so a search engine can list it, or null
+	// when `search_listing` is off, when the Video can't play, when it is the Replay of
+	// an embed-only Event, and when it is deleted, taken down or archived.
+	// `video_object` is a schema.org `VideoObject`: print it in the page as JSON-LD, with
+	// each `<` written as `\u003c`. Its `contentUrl` is the Video's Search file
+	// address, which only Google's crawler can fetch. `key_moments` lists the Video's
+	// Chapters in seconds, and is empty for a Video under 30 seconds, with no Chapters,
+	// or with two Chapters that start at the same second. Add each key moment to the
+	// `VideoObject` as a `Clip` in `hasPart`, with the address of your page and the time
+	// in it.
+	SearchMarkup *VideoSearchMarkup `json:"search_markup"`
 	// When the Video was created.
 	CreatedAt string `json:"created_at"`
 	// When the Video was last changed.
@@ -4573,7 +4587,7 @@ func (v *Video) UnmarshalJSON(b []byte) error {
 	if err := decodeResourceMeta(b, &v.Meta, true); err != nil {
 		return err
 	}
-	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "team_id", "title", "tags", "custom_fields", "not_matching_fields", "status", "origin", "created_at", "updated_at")
+	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "team_id", "title", "tags", "custom_fields", "not_matching_fields", "status", "origin", "search_listing", "created_at", "updated_at")
 }
 
 // VideoDocument is an answer of the API: its data, with what the API sends beside it.
@@ -4764,6 +4778,73 @@ type VideoRelationshipsRenditionsData struct {
 func (v *VideoRelationshipsRenditionsData) UnmarshalJSON(b []byte) error {
 	type plain VideoRelationshipsRenditionsData
 	return decodeObject(b, (*plain)(v), "id", "type")
+}
+
+// What a page that embeds the Video prints so a search engine can list it, or null
+// when `search_listing` is off, when the Video can't play, when it is the Replay of
+// an embed-only Event, and when it is deleted, taken down or archived.
+// `video_object` is a schema.org `VideoObject`: print it in the page as JSON-LD, with
+// each `<` written as `\u003c`. Its `contentUrl` is the Video's Search file
+// address, which only Google's crawler can fetch. `key_moments` lists the Video's
+// Chapters in seconds, and is empty for a Video under 30 seconds, with no Chapters,
+// or with two Chapters that start at the same second. Add each key moment to the
+// `VideoObject` as a `Clip` in `hasPart`, with the address of your page and the time
+// in it.
+type VideoSearchMarkup struct {
+	// A schema.org `VideoObject` for the Video. Print it as JSON-LD, with each `<` written as `\u003c`.
+	VideoObject VideoSearchMarkupVideoObject `json:"video_object"`
+	// The Video's Chapters as key moments, in the order they play. Empty for a Video under 30 seconds, with no Chapters, or with two Chapters that start at the same second.
+	KeyMoments []VideoSearchMarkupKeyMoment `json:"key_moments"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *VideoSearchMarkup) UnmarshalJSON(b []byte) error {
+	type plain VideoSearchMarkup
+	return decodeObject(b, (*plain)(v), "video_object", "key_moments")
+}
+
+// VideoSearchMarkupKeyMoment is part of the Lakeview API.
+type VideoSearchMarkupKeyMoment struct {
+	// The Chapter's title.
+	Name string `json:"name"`
+	// Where the key moment starts, in whole seconds from the start of the Video.
+	StartOffset int64 `json:"start_offset"`
+	// Where the key moment ends: where the next one starts, or the end of the Video for the last one.
+	EndOffset int64 `json:"end_offset"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *VideoSearchMarkupKeyMoment) UnmarshalJSON(b []byte) error {
+	type plain VideoSearchMarkupKeyMoment
+	return decodeObject(b, (*plain)(v), "name", "start_offset", "end_offset")
+}
+
+// A schema.org `VideoObject` for the Video. Print it as JSON-LD, with each `<` written as `\u003c`.
+type VideoSearchMarkupVideoObject struct {
+	// Always `https://schema.org`.
+	Context string `json:"@context"`
+	// Always `VideoObject`.
+	Type string `json:"@type"`
+	// The Video's title.
+	Name string `json:"name"`
+	// The Video's description as plain text. Left out when the Video has none.
+	Description *string `json:"description"`
+	// The Video's poster. Unlike `thumbnail_url`, the address does not expire, so a search engine can keep it.
+	ThumbnailURL string `json:"thumbnailUrl"`
+	// When the Video was added, in ISO 8601 with a time zone.
+	UploadDate string `json:"uploadDate"`
+	// The Video's length in ISO 8601, in whole seconds. Left out until the length is known.
+	Duration *string `json:"duration"`
+	// The Video's embed address, the one the iframe loads.
+	EmbedURL string `json:"embedUrl"`
+	// The Video's Search file address, an HLS playlist that Google fetches to show previews and key moments. It never expires. Only Google's crawler can fetch it, and only while the Video is listed; a request that is not from Google gets a 403. What Google fetches counts toward your monthly delivery amount, never as a view.
+	ContentURL string `json:"contentUrl"`
+}
+
+// UnmarshalJSON checks that the fields the API always sends are there.
+func (v *VideoSearchMarkupVideoObject) UnmarshalJSON(b []byte) error {
+	type plain VideoSearchMarkupVideoObject
+	return decodeObject(b, (*plain)(v), "@context", "@type", "name", "thumbnailUrl", "uploadDate", "embedUrl", "contentUrl")
 }
 
 // VideoStatus is one of a set of words the API uses.
@@ -5336,6 +5417,11 @@ type VideosUpdateParams struct {
 	// 422 that names the field. A value the Video already holds is accepted unchanged.
 	// Required when you send `field_schema_id`.
 	CustomFields map[string]any `json:"custom_fields,omitzero"`
+	// Whether the Video gives its `search_markup`, so search engines can find it on the
+	// pages that embed it. Only the owner or an admin may send it, and an API Token only
+	// when the person who made it was the owner or an admin then; anyone else gets a 403.
+	// Leave it out to keep the switch as it is.
+	SearchListing *bool `json:"search_listing,omitzero"`
 }
 
 // MarshalJSON sends a required list that is nil as an empty list.

@@ -47,6 +47,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -126,6 +128,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -244,6 +248,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -323,6 +329,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -441,6 +449,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -582,6 +592,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -661,6 +673,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -854,6 +868,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -933,6 +949,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1051,6 +1069,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1130,6 +1150,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1248,6 +1270,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1327,6 +1351,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1445,6 +1471,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1524,6 +1552,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1664,6 +1694,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1743,6 +1775,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1861,6 +1895,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -1940,6 +1976,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2058,6 +2096,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2137,6 +2177,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2255,6 +2297,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2334,6 +2378,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2452,6 +2498,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2531,6 +2579,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2649,6 +2699,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2728,6 +2780,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2864,6 +2918,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -2943,6 +2999,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3061,6 +3119,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3140,6 +3200,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3279,6 +3341,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3358,6 +3422,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3476,6 +3542,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3555,6 +3623,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3673,6 +3743,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3752,6 +3824,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3892,6 +3966,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -3971,6 +4047,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4089,6 +4167,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4168,6 +4248,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4286,6 +4368,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4404,6 +4488,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4483,6 +4569,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4601,6 +4689,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4680,6 +4770,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4798,6 +4890,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -4939,6 +5033,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5018,6 +5114,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5136,6 +5234,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5215,6 +5315,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5333,6 +5435,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5412,6 +5516,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5530,6 +5636,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5609,6 +5717,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5745,6 +5855,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -5824,6 +5936,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -6521,6 +6635,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
@@ -6600,6 +6716,8 @@
                   "mime_type": "video/mp4",
                   "processing_status": "completed",
                   "processing_stages": null,
+                  "search_listing": false,
+                  "search_markup": null,
                   "folder_id": null,
                   "thumbnail_url": "https://media.example.test/thumbnails/thumbnail.jpg?X-Amz-Signature=abc",
                   "tags": [
