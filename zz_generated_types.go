@@ -4220,14 +4220,15 @@ type Video struct {
 	UpdatedAt string `json:"updated_at"`
 	// Relationships names the resources sent along with this one.
 	Relationships *VideoRelationships `json:"-"`
-	// Meta is what the API says about this resource beside its attributes. It is nil when the answer has none.
+	// Meta is what the API says about this resource beside its attributes. It is empty when the answer has none.
 	Meta *VideoMeta `json:"-"`
 }
 
 // UnmarshalJSON reads the JSON:API resource.
 func (v *Video) UnmarshalJSON(b []byte) error {
 	type plain Video
-	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, &v.Meta)
+	v.Meta = new(VideoMeta)
+	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, v.Meta)
 }
 
 // VideoDocument is an answer of the API: its data, with what the API sends beside it.

@@ -22,8 +22,9 @@ const ErrUnknown Kind = "unknown"
 
 // The kinds of the errors this package raises itself.
 const (
-	// ErrMissingField means a successful answer lacks required data, a
-	// resource id or a paging field. The SDK does not retry the call.
+	// ErrMissingField means a successful answer lacks required data or has
+	// a resource without id or attributes, a list page without its paging
+	// fields or a field of the wrong type. The SDK does not retry the call.
 	ErrMissingField Kind = "missing_field"
 	// ErrListPaging: a list could not be read whole.
 	ErrListPaging Kind = "list_paging"

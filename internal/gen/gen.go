@@ -492,13 +492,19 @@ func (g *generator) resource(s *apiType) string {
 		relationships = "&v.Relationships"
 	}
 	// The meta the resource carries itself, beside its attributes.
-	meta := "nil"
+	meta, initMeta := "nil", ""
 	if own := s.field("meta"); own != nil {
 		t, _ := g.typ(own, []string{name + "Meta"}, inAnswer)
-		fmt.Fprintf(&b, "// Meta is what the API says about this resource beside its attributes. It is nil when the answer has none.\nMeta *%s `json:\"-\"`\n", t)
 		meta = "&v.Meta"
+		absent := "nil"
+		if own.Required {
+			absent = "empty"
+			initMeta = fmt.Sprintf("v.Meta = new(%s)\n", t)
+			meta = "v.Meta"
+		}
+		fmt.Fprintf(&b, "// Meta is what the API says about this resource beside its attributes. It is %s when the answer has none.\nMeta *%s `json:\"-\"`\n", absent, t)
 	}
-	fmt.Fprintf(&b, "}\n\n// UnmarshalJSON reads the JSON:API resource.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\nreturn decodeResource(b, &v.ID, (*plain)(v), %s, %s)\n}\n", name, name, relationships, meta)
+	fmt.Fprintf(&b, "}\n\n// UnmarshalJSON reads the JSON:API resource.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\n%sreturn decodeResource(b, &v.ID, (*plain)(v), %s, %s)\n}\n", name, name, initMeta, relationships, meta)
 	b.WriteString(hiding(name, fields))
 	g.types[name] = b.String()
 	return name

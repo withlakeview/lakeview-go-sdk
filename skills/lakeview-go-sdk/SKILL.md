@@ -171,7 +171,7 @@ fmt.Println(video.Title)
 
 - `*Error` fields: `Kind`, `Code` (the API's error code as sent, known or not), `Status`, `Category`, `Title`, `Detail`, `Remediation`, `DocsURL`, `Retryable`, `RetryAfterSeconds *int`, `Cost *OperationCost`, `TraceID`, `Errors []ErrorEntry`, `Field`, `Err`.
 - API kinds include `ErrValidationFailed`, `ErrResourceNotFound`, `ErrUnauthenticated`, `ErrForbidden`, `ErrMissingAbility`, `ErrRateLimited`, `ErrConflict`, `ErrIdempotencyKeyReused`, `ErrIdempotencyConflictInFlight`, `ErrStorageQuotaExceeded`, `ErrFeatureNotOnPlan`, `ErrAllowanceExceeded`, `ErrOverageBudgetExceeded`, `ErrOverageLimitReached`, `ErrServiceUnavailable`, `ErrServerError`, and `ErrUnknown` for a code this version does not know.
-- SDK kinds: `ErrTransport` (no answer from the API), `ErrStorage` (a part of an upload failed for good), `ErrListPaging`, `ErrMissingField` (`Field` names the missing `data`, resource `id` or paging field), `ErrInvalidArgument`.
+- SDK kinds: `ErrTransport` (no answer from the API), `ErrStorage` (a part of an upload failed for good), `ErrListPaging`, `ErrMissingField` (`Field` names the missing `data`, resource `id`, resource `attributes` or paging field), `ErrInvalidArgument`.
 - Categories: `lakeview.CategoryInvalidRequest`, `CategoryAuthentication`, `CategoryAuthorization`, `CategoryRateLimit`, `CategoryQuota`, `CategoryProvider`, `CategoryServer`.
 - A cancelled context comes back as the context's own error, with no Kind.
 
