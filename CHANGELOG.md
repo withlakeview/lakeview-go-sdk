@@ -2,7 +2,9 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## [0.7.0] - 2026-12-30
+
+The videos an Export skipped, and the error kind for the Overage limit. Nothing needs a change in your code.
 
 ### Added
 
