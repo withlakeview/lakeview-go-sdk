@@ -20,10 +20,10 @@ type APIToken struct {
 	CreatedAt string `json:"created_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *APIToken) UnmarshalJSON(b []byte) error {
 	type plain APIToken
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "name", "abilities", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // AddedLiveEventRegistration is a registration in the Lakeview API.
@@ -59,10 +59,10 @@ type AddedLiveEventRegistration struct {
 	JoinURL string `json:"join_url"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *AddedLiveEventRegistration) UnmarshalJSON(b []byte) error {
 	type plain AddedLiveEventRegistration
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "live_event_id", "registered_at", "attended", "minutes_watched", "join_url")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Format prints the value with JoinURL hidden, whatever the verb, so a credential
@@ -93,10 +93,10 @@ type Asset struct {
 	Origin AssetOrigin `json:"origin"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Asset) UnmarshalJSON(b []byte) error {
 	type plain Asset
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "type", "status", "origin")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // AssetOrigin is one of a set of words the API uses.
@@ -185,10 +185,10 @@ type AudioTrack struct {
 	IsPlayable bool `json:"is_playable"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *AudioTrack) UnmarshalJSON(b []byte) error {
 	type plain AudioTrack
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "key", "is_primary", "is_playable")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // The MIME types an Audio Track upload may declare: the audio types the encoder accepts.
@@ -277,10 +277,10 @@ type Capability struct {
 	TestAccount *CapabilityTestAccount `json:"test_account"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Capability) UnmarshalJSON(b []byte) error {
 	type plain Capability
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "actions", "plan")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // CapabilityAction is part of the Lakeview API.
@@ -295,12 +295,6 @@ type CapabilityAction struct {
 	CostModel CapabilityActionCostModel `json:"cost_model"`
 	// The request that performs the action: the HTTP method in lowercase and the path as this document writes it.
 	Operation CapabilityActionOperation `json:"operation"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CapabilityAction) UnmarshalJSON(b []byte) error {
-	type plain CapabilityAction
-	return decodeObject(b, (*plain)(v), "name", "ability", "cost_model", "operation")
 }
 
 // CapabilityActionAbility is one of a set of words the API uses.
@@ -335,24 +329,12 @@ type CapabilityActionCostModel struct {
 	Meters []CapabilityActionCostModelMeter `json:"meters"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CapabilityActionCostModel) UnmarshalJSON(b []byte) error {
-	type plain CapabilityActionCostModel
-	return decodeObject(b, (*plain)(v), "meters")
-}
-
 // CapabilityActionCostModelMeter is part of the Lakeview API.
 type CapabilityActionCostModelMeter struct {
 	// The name of the usage meter the action counts against.
 	Meter string `json:"meter"`
 	// What the meter counts in, such as `seconds`, `bytes`, or `count` for one each.
 	Unit string `json:"unit"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CapabilityActionCostModelMeter) UnmarshalJSON(b []byte) error {
-	type plain CapabilityActionCostModelMeter
-	return decodeObject(b, (*plain)(v), "meter", "unit")
 }
 
 // CapabilityActionFeature is one of a set of words the API uses.
@@ -377,12 +359,6 @@ type CapabilityActionOperation struct {
 	Path string `json:"path"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CapabilityActionOperation) UnmarshalJSON(b []byte) error {
-	type plain CapabilityActionOperation
-	return decodeObject(b, (*plain)(v), "method", "path")
-}
-
 // What your Team's Plan includes.
 type CapabilityPlan struct {
 	// Whether your Plan has webinars (Live events).
@@ -391,24 +367,12 @@ type CapabilityPlan struct {
 	Studio bool `json:"studio"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CapabilityPlan) UnmarshalJSON(b []byte) error {
-	type plain CapabilityPlan
-	return decodeObject(b, (*plain)(v), "webinars", "studio")
-}
-
 // For a test account's key, when the account is deleted and how a person keeps it. Null for any other key.
 type CapabilityTestAccount struct {
 	// When the test account is deleted, with its Videos.
 	ExpiresAt string `json:"expires_at"`
 	// The link a person opens to keep the account. Null when the account has no such link.
 	ClaimURL *string `json:"claim_url"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CapabilityTestAccount) UnmarshalJSON(b []byte) error {
-	type plain CapabilityTestAccount
-	return decodeObject(b, (*plain)(v), "expires_at")
 }
 
 // CaptionTranslation is a caption-translation in the Lakeview API.
@@ -422,10 +386,10 @@ type CaptionTranslation struct {
 	Detail *string `json:"detail"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *CaptionTranslation) UnmarshalJSON(b []byte) error {
 	type plain CaptionTranslation
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "language", "status")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // CaptionTranslationStatus is one of a set of words the API uses.
@@ -447,10 +411,10 @@ type Chapters struct {
 	Chapters []ChaptersChapter `json:"chapters"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Chapters) UnmarshalJSON(b []byte) error {
 	type plain Chapters
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "chapters")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // ChaptersChapter is part of the Lakeview API.
@@ -459,12 +423,6 @@ type ChaptersChapter struct {
 	End         float64 `json:"end"`
 	Title       string  `json:"title"`
 	Description *string `json:"description"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ChaptersChapter) UnmarshalJSON(b []byte) error {
-	type plain ChaptersChapter
-	return decodeObject(b, (*plain)(v), "start", "end", "title")
 }
 
 // CostEstimate is a cost-estimate in the Lakeview API.
@@ -484,10 +442,10 @@ type CostEstimate struct {
 	EstimatedCost *int64 `json:"estimated_cost"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *CostEstimate) UnmarshalJSON(b []byte) error {
 	type plain CostEstimate
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "meters", "would_incur_overage", "would_cross_budget", "verdict")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // CostEstimateMeter is part of the Lakeview API.
@@ -498,12 +456,6 @@ type CostEstimateMeter struct {
 	EstimatedQuantity int64 `json:"estimated_quantity"`
 	// What `estimated_quantity` counts, which depends on the Meter: `seconds` for `processing_seconds`, `bytes` for `storage_bytes`, and `count` for `caption_translations`.
 	Unit string `json:"unit"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CostEstimateMeter) UnmarshalJSON(b []byte) error {
-	type plain CostEstimateMeter
-	return decodeObject(b, (*plain)(v), "meter", "estimated_quantity", "unit")
 }
 
 // CostEstimateVerdict is one of a set of words the API uses.
@@ -549,10 +501,10 @@ type CreatedFolderShareLink struct {
 	URL string `json:"url"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *CreatedFolderShareLink) UnmarshalJSON(b []byte) error {
 	type plain CreatedFolderShareLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "allows_download", "status", "created_at", "url")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Format prints the value with URL hidden, whatever the verb, so a credential
@@ -609,10 +561,10 @@ type CreatedWatchLink struct {
 	URL string `json:"url"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *CreatedWatchLink) UnmarshalJSON(b []byte) error {
 	type plain CreatedWatchLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "allows_download", "status", "created_at", "url")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Format prints the value with URL hidden, whatever the verb, so a credential
@@ -648,12 +600,6 @@ type CursorMeta struct {
 	PrevCursor *string `json:"prev_cursor"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *CursorMeta) UnmarshalJSON(b []byte) error {
-	type plain CursorMeta
-	return decodeObject(b, (*plain)(v), "per_page")
-}
-
 // DailyRow is a daily-row in the Lakeview API.
 type DailyRow struct {
 	ID      string `json:"-"`
@@ -677,10 +623,10 @@ type DailyRow struct {
 	CustomFields map[string]any `json:"custom_fields"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *DailyRow) UnmarshalJSON(b []byte) error {
 	type plain DailyRow
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "video_id", "date", "plays", "loads", "viewers", "minutes_watched", "completion_rate", "average_percent_watched", "video_deleted", "custom_fields")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // DuplicateContent is a content-dedup-check in the Lakeview API.
@@ -693,10 +639,10 @@ type DuplicateContent struct {
 	Video *DuplicateContentVideo `json:"video"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *DuplicateContent) UnmarshalJSON(b []byte) error {
 	type plain DuplicateContent
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "duplicate")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // The `id` and `title` of the Video that matches, or null when there is no match.
@@ -705,12 +651,6 @@ type DuplicateContentVideo struct {
 	ID string `json:"id"`
 	// The matching Video's title.
 	Title string `json:"title"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *DuplicateContentVideo) UnmarshalJSON(b []byte) error {
-	type plain DuplicateContentVideo
-	return decodeObject(b, (*plain)(v), "id", "title")
 }
 
 // The kinds of an error answer: one for each error code of the API. A code
@@ -820,10 +760,10 @@ type EventFile struct {
 	OpensCount int64 `json:"opens_count"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *EventFile) UnmarshalJSON(b []byte) error {
 	type plain EventFile
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "live_event_id", "name", "size_bytes", "is_shared", "opens_count")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // ExportManifest is a export-manifest in the Lakeview API.
@@ -841,10 +781,10 @@ type ExportManifest struct {
 	Skipped []ExportManifestSkipped `json:"skipped"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *ExportManifest) UnmarshalJSON(b []byte) error {
 	type plain ExportManifest
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "export", "counts", "videos", "objects", "skipped")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // How many Videos and stored files the export holds.
@@ -855,12 +795,6 @@ type ExportManifestCounts struct {
 	Objects int64 `json:"objects"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportManifestCounts) UnmarshalJSON(b []byte) error {
-	type plain ExportManifestCounts
-	return decodeObject(b, (*plain)(v), "videos", "objects")
-}
-
 // What the export covers and how long its URLs last.
 type ExportManifestExport struct {
 	// What was exported: `video` for a single Video, `library` for every Video of the Team.
@@ -869,12 +803,6 @@ type ExportManifestExport struct {
 	Tiers []ExportManifestExportTier `json:"tiers"`
 	// How long the download URLs stay valid, in seconds. Fetch the manifest again for fresh URLs.
 	ExpiresInSeconds int64 `json:"expires_in_seconds"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportManifestExport) UnmarshalJSON(b []byte) error {
-	type plain ExportManifestExport
-	return decodeObject(b, (*plain)(v), "scope", "tiers", "expires_in_seconds")
 }
 
 // ExportManifestExportScope is one of a set of words the API uses.
@@ -915,12 +843,6 @@ type ExportManifestObject struct {
 	URL string `json:"url"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportManifestObject) UnmarshalJSON(b []byte) error {
-	type plain ExportManifestObject
-	return decodeObject(b, (*plain)(v), "video_id", "kind", "key", "url")
-}
-
 // ExportManifestObjectKind is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -944,12 +866,6 @@ type ExportManifestSkipped struct {
 	Reason ExportManifestSkippedReason `json:"reason"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportManifestSkipped) UnmarshalJSON(b []byte) error {
-	type plain ExportManifestSkipped
-	return decodeObject(b, (*plain)(v), "video_id", "title", "reason")
-}
-
 // ExportManifestSkippedReason is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -970,12 +886,6 @@ type ExportManifestVideo struct {
 	Title string `json:"title"`
 	// The Video's description, or null if it has none.
 	Description *string `json:"description"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportManifestVideo) UnmarshalJSON(b []byte) error {
-	type plain ExportManifestVideo
-	return decodeObject(b, (*plain)(v), "id", "title")
 }
 
 // ExportOperation is a export in the Lakeview API.
@@ -1004,10 +914,10 @@ type ExportOperation struct {
 	Manifest *ExportOperationManifest `json:"manifest"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *ExportOperation) UnmarshalJSON(b []byte) error {
 	type plain ExportOperation
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "type", "status", "rollup")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Why the export failed, in the same shape as an Operation's `error`. Null unless it
@@ -1036,24 +946,12 @@ type ExportOperationManifest struct {
 	Skipped []ExportOperationManifestSkipped `json:"skipped"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportOperationManifest) UnmarshalJSON(b []byte) error {
-	type plain ExportOperationManifest
-	return decodeObject(b, (*plain)(v), "export", "counts", "videos", "objects", "skipped")
-}
-
 // How many Videos and stored files the export held when it was built. A Video deleted or taken down since still counts, so these can be higher than the lists.
 type ExportOperationManifestCounts struct {
 	// How many Videos the export holds.
 	Videos int64 `json:"videos"`
 	// How many stored files the export holds.
 	Objects int64 `json:"objects"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportOperationManifestCounts) UnmarshalJSON(b []byte) error {
-	type plain ExportOperationManifestCounts
-	return decodeObject(b, (*plain)(v), "videos", "objects")
 }
 
 // What the export covers and how long its URLs last.
@@ -1064,12 +962,6 @@ type ExportOperationManifestExport struct {
 	Tiers []ExportOperationManifestExportTier `json:"tiers"`
 	// How long the download URLs stay valid, in seconds. Fetch the manifest again for fresh URLs.
 	ExpiresInSeconds int64 `json:"expires_in_seconds"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportOperationManifestExport) UnmarshalJSON(b []byte) error {
-	type plain ExportOperationManifestExport
-	return decodeObject(b, (*plain)(v), "scope", "tiers", "expires_in_seconds")
 }
 
 // ExportOperationManifestExportScope is one of a set of words the API uses.
@@ -1110,12 +1002,6 @@ type ExportOperationManifestObject struct {
 	URL string `json:"url"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportOperationManifestObject) UnmarshalJSON(b []byte) error {
-	type plain ExportOperationManifestObject
-	return decodeObject(b, (*plain)(v), "video_id", "kind", "key", "url")
-}
-
 // ExportOperationManifestObjectKind is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -1137,12 +1023,6 @@ type ExportOperationManifestSkipped struct {
 	Title string `json:"title"`
 	// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
 	Reason ExportOperationManifestSkippedReason `json:"reason"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportOperationManifestSkipped) UnmarshalJSON(b []byte) error {
-	type plain ExportOperationManifestSkipped
-	return decodeObject(b, (*plain)(v), "video_id", "title", "reason")
 }
 
 // ExportOperationManifestSkippedReason is one of a set of words the API uses.
@@ -1167,12 +1047,6 @@ type ExportOperationManifestVideo struct {
 	Description *string `json:"description"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportOperationManifestVideo) UnmarshalJSON(b []byte) error {
-	type plain ExportOperationManifestVideo
-	return decodeObject(b, (*plain)(v), "id", "title")
-}
-
 // How much the export holds: the number of `videos` and of stored `objects` in it. Both
 // are 0 until the export has been built. They are as built: a Video deleted since
 // still counts.
@@ -1182,12 +1056,6 @@ type ExportOperationRollup struct {
 	// How many stored files the export holds, across its Videos and only of the kinds you
 	// asked to include. 0 until the export has been built.
 	Objects int64 `json:"objects"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ExportOperationRollup) UnmarshalJSON(b []byte) error {
-	type plain ExportOperationRollup
-	return decodeObject(b, (*plain)(v), "videos", "objects")
 }
 
 // ExportOperationStatus is one of a set of words the API uses.
@@ -1257,10 +1125,10 @@ type FieldSchema struct {
 	Fields []FieldSchemaField `json:"fields"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *FieldSchema) UnmarshalJSON(b []byte) error {
 	type plain FieldSchema
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "name", "is_default", "fields")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // FieldSchemaField is part of the Lakeview API.
@@ -1271,12 +1139,6 @@ type FieldSchemaField struct {
 	Required bool     `json:"required"`
 	Multiple bool     `json:"multiple"`
 	Choices  []string `json:"choices"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FieldSchemaField) UnmarshalJSON(b []byte) error {
-	type plain FieldSchemaField
-	return decodeObject(b, (*plain)(v), "key", "label", "type", "required", "multiple", "choices")
 }
 
 // Folder is a folder in the Lakeview API.
@@ -1297,17 +1159,14 @@ type Folder struct {
 	UpdatedAt string `json:"updated_at"`
 	// Relationships names the resources sent along with this one.
 	Relationships *FolderRelationships `json:"-"`
-	// Meta is what the API says about this resource beside its attributes; nil when the answer has none.
+	// Meta is what the API says about this resource beside its attributes. It is nil when the answer has none.
 	Meta *FolderMeta `json:"-"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Folder) UnmarshalJSON(b []byte) error {
 	type plain Folder
-	if err := decodeResourceMeta(b, &v.Meta, false); err != nil {
-		return err
-	}
-	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "team_id", "name", "created_at", "updated_at")
+	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, &v.Meta)
 }
 
 // FolderDocument is an answer of the API: its data, with what the API sends beside it.
@@ -1342,12 +1201,6 @@ type FolderMeta struct {
 	SubfoldersCount *int64 `json:"subfolders_count"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FolderMeta) UnmarshalJSON(b []byte) error {
-	type plain FolderMeta
-	return decodeObject(b, (*plain)(v), "videos_count")
-}
-
 // FolderRelationships is part of the Lakeview API.
 type FolderRelationships struct {
 	Parent *FolderRelationshipsParent `json:"parent"`
@@ -1368,21 +1221,9 @@ type FolderRelationshipsParentData struct {
 	Type string `json:"type"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FolderRelationshipsParentData) UnmarshalJSON(b []byte) error {
-	type plain FolderRelationshipsParentData
-	return decodeObject(b, (*plain)(v), "id", "type")
-}
-
 // Only the Folders directly inside this one.
 type FolderRelationshipsSubfolders struct {
 	Data []FolderRelationshipsSubfoldersData `json:"data"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FolderRelationshipsSubfolders) UnmarshalJSON(b []byte) error {
-	type plain FolderRelationshipsSubfolders
-	return decodeObject(b, (*plain)(v), "data")
 }
 
 // FolderRelationshipsSubfoldersData is part of the Lakeview API.
@@ -1391,33 +1232,15 @@ type FolderRelationshipsSubfoldersData struct {
 	Type string `json:"type"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FolderRelationshipsSubfoldersData) UnmarshalJSON(b []byte) error {
-	type plain FolderRelationshipsSubfoldersData
-	return decodeObject(b, (*plain)(v), "id", "type")
-}
-
 // Only the Videos directly in this Folder, not in Folders inside it.
 type FolderRelationshipsVideos struct {
 	Data []FolderRelationshipsVideosData `json:"data"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FolderRelationshipsVideos) UnmarshalJSON(b []byte) error {
-	type plain FolderRelationshipsVideos
-	return decodeObject(b, (*plain)(v), "data")
 }
 
 // FolderRelationshipsVideosData is part of the Lakeview API.
 type FolderRelationshipsVideosData struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *FolderRelationshipsVideosData) UnmarshalJSON(b []byte) error {
-	type plain FolderRelationshipsVideosData
-	return decodeObject(b, (*plain)(v), "id", "type")
 }
 
 // FolderShareLink is a folder-share-link in the Lakeview API.
@@ -1447,10 +1270,10 @@ type FolderShareLink struct {
 	CreatedAt string `json:"created_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *FolderShareLink) UnmarshalJSON(b []byte) error {
 	type plain FolderShareLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "allows_download", "status", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // FolderShareLinkStatus is one of a set of words the API uses.
@@ -1513,7 +1336,7 @@ type FoldersListPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *FoldersListPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true, included: &d.Included}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "pages", included: &d.Included}).UnmarshalJSON(b)
 }
 
 // FoldersListParams holds what Folders.List sends besides the ids in its path.
@@ -1585,10 +1408,10 @@ type HLSLink struct {
 	CreatedAt string `json:"created_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *HLSLink) UnmarshalJSON(b []byte) error {
 	type plain HLSLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "screening_id", "url", "status", "plays", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Format prints the value with URL hidden, whatever the verb, so a credential
@@ -1645,10 +1468,10 @@ type ImportOperation struct {
 	PollAfterSeconds *int64 `json:"poll_after_seconds"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *ImportOperation) UnmarshalJSON(b []byte) error {
 	type plain ImportOperation
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "type", "status", "rollup", "video_ids", "failures")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // ImportOperationFailure is part of the Lakeview API.
@@ -1657,12 +1480,6 @@ type ImportOperationFailure struct {
 	Reason string `json:"reason"`
 	// How many files failed for this reason.
 	Count int64 `json:"count"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ImportOperationFailure) UnmarshalJSON(b []byte) error {
-	type plain ImportOperationFailure
-	return decodeObject(b, (*plain)(v), "reason", "count")
 }
 
 // The import's Videos counted by outcome: `total`, and how many have `landed` in your
@@ -1677,12 +1494,6 @@ type ImportOperationRollup struct {
 	Failed int64 `json:"failed"`
 	// How many of them were skipped because they are already in your library.
 	Skipped int64 `json:"skipped"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ImportOperationRollup) UnmarshalJSON(b []byte) error {
-	type plain ImportOperationRollup
-	return decodeObject(b, (*plain)(v), "total", "landed", "failed", "skipped")
 }
 
 // ImportOperationStatus is one of a set of words the API uses.
@@ -1808,10 +1619,10 @@ type LiveEvent struct {
 	Ingest *LiveEventIngest `json:"ingest"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *LiveEvent) UnmarshalJSON(b []byte) error {
 	type plain LiveEvent
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "title", "source", "state", "scheduled_start_at", "timezone", "embed_only")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Where your encoder sends: the server address and the stream key. Set only on the
@@ -1823,12 +1634,6 @@ type LiveEventIngest struct {
 	// The secret key your encoder sends with the feed. Anyone with the key can
 	// broadcast to the event.
 	StreamKey string `json:"stream_key"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveEventIngest) UnmarshalJSON(b []byte) error {
-	type plain LiveEventIngest
-	return decodeObject(b, (*plain)(v), "server_url", "stream_key")
 }
 
 // Format prints the value with StreamKey hidden, whatever the verb, so a credential
@@ -1868,10 +1673,10 @@ type LiveEventRegistration struct {
 	MinutesWatched float64 `json:"minutes_watched"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *LiveEventRegistration) UnmarshalJSON(b []byte) error {
 	type plain LiveEventRegistration
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "live_event_id", "registered_at", "attended", "minutes_watched")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // LiveEventSource is one of a set of words the API uses.
@@ -1981,7 +1786,7 @@ type LiveEventsListPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *LiveEventsListPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "cursor"}).UnmarshalJSON(b)
 }
 
 // LiveEventsListParams holds what LiveEvents.List sends besides the ids in its path.
@@ -2021,7 +1826,7 @@ type LiveEventsRegistrationsPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *LiveEventsRegistrationsPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "cursor"}).UnmarshalJSON(b)
 }
 
 // LiveEventsReplaceFileParams holds what LiveEvents.ReplaceFile sends besides the ids in its path.
@@ -2111,10 +1916,10 @@ type LiveHostPreviewGrant struct {
 	PassURL string `json:"pass_url"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *LiveHostPreviewGrant) UnmarshalJSON(b []byte) error {
 	type plain LiveHostPreviewGrant
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "grant", "exp", "pass_url")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Format prints the value with Grant hidden, whatever the verb, so a credential
@@ -2166,10 +1971,10 @@ type LivePlayback struct {
 	Transcript *LivePlaybackTranscript `json:"transcript"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *LivePlayback) UnmarshalJSON(b []byte) error {
 	type plain LivePlayback
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "playable", "full", "overflow")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Where to listen for the live transcript of a meeting stream: the public
@@ -2188,12 +1993,6 @@ type LivePlaybackTranscript struct {
 	Connection LivePlaybackTranscriptConnection `json:"connection"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LivePlaybackTranscript) UnmarshalJSON(b []byte) error {
-	type plain LivePlaybackTranscript
-	return decodeObject(b, (*plain)(v), "channel", "event", "connection")
-}
-
 // What a Pusher client needs to connect to the socket server.
 type LivePlaybackTranscriptConnection struct {
 	// The public app key to give the Pusher client. It is not a secret.
@@ -2204,12 +2003,6 @@ type LivePlaybackTranscriptConnection struct {
 	Port int64 `json:"port"`
 	// `https` for a secure connection (wss), or `http` for a plain one (ws).
 	Scheme string `json:"scheme"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LivePlaybackTranscriptConnection) UnmarshalJSON(b []byte) error {
-	type plain LivePlaybackTranscriptConnection
-	return decodeObject(b, (*plain)(v), "key", "host", "port", "scheme")
 }
 
 // LiveRow is a live-row in the Lakeview API.
@@ -2233,10 +2026,10 @@ type LiveRow struct {
 	ChangedAt *string `json:"changed_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *LiveRow) UnmarshalJSON(b []byte) error {
 	type plain LiveRow
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "live_stream_id", "date", "plays", "loads", "viewers", "minutes_watched")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // LiveStream is a live-stream in the Lakeview API.
@@ -2356,10 +2149,10 @@ type LiveStream struct {
 	RestreamDestinations []map[string]any `json:"restream_destinations"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *LiveStream) UnmarshalJSON(b []byte) error {
 	type plain LiveStream
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "title", "custom_fields", "not_matching_fields", "status", "feeder_kind", "watch_url", "dvr_mode", "recording_pending", "latency_tier", "feed_connected", "created_at", "updated_at", "restream_destinations")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // The Meeting Bot's status for a meeting stream. Null for an encoder stream.
@@ -2394,12 +2187,6 @@ type LiveStreamBridge struct {
 	// says that the call is recorded and shown live: `sent` or `failed`. `sent` means the
 	// meeting service took it, not that everyone saw it. Null until the bot is in the call.
 	ChatNotice *string `json:"chat_notice"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveStreamBridge) UnmarshalJSON(b []byte) error {
-	type plain LiveStreamBridge
-	return decodeObject(b, (*plain)(v), "status", "status_label", "platform", "in_english")
 }
 
 // LiveStreamCredential is a live-stream in the Lakeview API.
@@ -2522,10 +2309,10 @@ type LiveStreamCredential struct {
 	Ingest LiveStreamCredentialIngest `json:"ingest"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *LiveStreamCredential) UnmarshalJSON(b []byte) error {
 	type plain LiveStreamCredential
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "title", "custom_fields", "not_matching_fields", "status", "feeder_kind", "watch_url", "dvr_mode", "recording_pending", "latency_tier", "feed_connected", "created_at", "updated_at", "restream_destinations", "ingest")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // The Meeting Bot's status for a meeting stream. Null for an encoder stream.
@@ -2562,12 +2349,6 @@ type LiveStreamCredentialBridge struct {
 	ChatNotice *string `json:"chat_notice"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveStreamCredentialBridge) UnmarshalJSON(b []byte) error {
-	type plain LiveStreamCredentialBridge
-	return decodeObject(b, (*plain)(v), "status", "status_label", "platform", "in_english")
-}
-
 // LiveStreamCredentialFeederKind is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -2587,12 +2368,6 @@ type LiveStreamCredentialIngest struct {
 	// The secret key your encoder sends with the feed, so Lakeview knows which stream
 	// it is for. Anyone with the key can broadcast to the stream.
 	StreamKey string `json:"stream_key"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *LiveStreamCredentialIngest) UnmarshalJSON(b []byte) error {
-	type plain LiveStreamCredentialIngest
-	return decodeObject(b, (*plain)(v), "server_url", "stream_key")
 }
 
 // Format prints the value with StreamKey hidden, whatever the verb, so a credential
@@ -2725,7 +2500,7 @@ type LiveStreamsListPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *LiveStreamsListPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "pages"}).UnmarshalJSON(b)
 }
 
 // LiveStreamsMeetingParams holds what LiveStreams.Meeting sends besides the ids in its path.
@@ -2876,12 +2651,6 @@ type Maker struct {
 	ID string `json:"id"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *Maker) UnmarshalJSON(b []byte) error {
-	type plain Maker
-	return decodeObject(b, (*plain)(v), "type", "id")
-}
-
 // MakerType is one of a set of words the API uses.
 //
 // The API can add a value: one this version does not list is read as it is.
@@ -2976,10 +2745,10 @@ type Operation struct {
 	Relationships *OperationRelationships `json:"-"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Operation) UnmarshalJSON(b []byte) error {
 	type plain Operation
-	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "type", "status", "progress", "partial")
+	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, nil)
 }
 
 // OperationCost is part of the Lakeview API.
@@ -2998,12 +2767,6 @@ type OperationCost struct {
 	EstimatedCost *int64 `json:"estimated_cost"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *OperationCost) UnmarshalJSON(b []byte) error {
-	type plain OperationCost
-	return decodeObject(b, (*plain)(v), "meters", "would_incur_overage", "would_cross_budget", "verdict")
-}
-
 // OperationCostMeter is part of the Lakeview API.
 type OperationCostMeter struct {
 	// The usage Meter, such as `processing_seconds`, `storage_bytes` or `caption_translations`.
@@ -3012,12 +2775,6 @@ type OperationCostMeter struct {
 	EstimatedQuantity int64 `json:"estimated_quantity"`
 	// What `estimated_quantity` counts, which depends on the Meter: `seconds` for `processing_seconds`, `bytes` for `storage_bytes`, and `count` for `caption_translations`.
 	Unit string `json:"unit"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *OperationCostMeter) UnmarshalJSON(b []byte) error {
-	type plain OperationCostMeter
-	return decodeObject(b, (*plain)(v), "meter", "estimated_quantity", "unit")
 }
 
 // OperationCostVerdict is one of a set of words the API uses.
@@ -3062,24 +2819,12 @@ type OperationProgress struct {
 	Stages map[string]OperationProgressStages `json:"stages"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *OperationProgress) UnmarshalJSON(b []byte) error {
-	type plain OperationProgress
-	return decodeObject(b, (*plain)(v), "percentage", "stages")
-}
-
 // OperationProgressStages is part of the Lakeview API.
 type OperationProgressStages struct {
 	// Where the stage stands: `queued`, `running`, `completed` or `failed`.
 	Status string `json:"status"`
 	// How far the stage has got, from 0 to 100. When the worker sends no live figure, for example after the work has finished, it is 100 for a completed stage and 0 for any other.
 	Percentage int64 `json:"percentage"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *OperationProgressStages) UnmarshalJSON(b []byte) error {
-	type plain OperationProgressStages
-	return decodeObject(b, (*plain)(v), "status", "percentage")
 }
 
 // OperationRelationships is part of the Lakeview API.
@@ -3099,12 +2844,6 @@ type OperationRelationshipsSubjectData struct {
 	Type string `json:"type"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *OperationRelationshipsSubjectData) UnmarshalJSON(b []byte) error {
-	type plain OperationRelationshipsSubjectData
-	return decodeObject(b, (*plain)(v), "id", "type")
-}
-
 // What the work produced, or null until the Operation has succeeded.
 type OperationResult struct {
 	// Whether some stages did not complete. They are listed in `stages.incomplete`.
@@ -3117,24 +2856,12 @@ type OperationResult struct {
 	Assets int64 `json:"assets"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *OperationResult) UnmarshalJSON(b []byte) error {
-	type plain OperationResult
-	return decodeObject(b, (*plain)(v), "partial", "stages", "renditions", "assets")
-}
-
 // The stages the work ran, split into those that completed and those that did not.
 type OperationResultStages struct {
 	// The names of the stages that completed.
 	Completed []string `json:"completed"`
 	// The names of the stages that did not complete, for example because they failed.
 	Incomplete []string `json:"incomplete"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *OperationResultStages) UnmarshalJSON(b []byte) error {
-	type plain OperationResultStages
-	return decodeObject(b, (*plain)(v), "completed", "incomplete")
 }
 
 // OperationStatus is one of a set of words the API uses.
@@ -3194,23 +2921,11 @@ type PagesMeta struct {
 	Total int64 `json:"total"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *PagesMeta) UnmarshalJSON(b []byte) error {
-	type plain PagesMeta
-	return decodeObject(b, (*plain)(v), "current_page", "last_page", "links", "per_page", "total")
-}
-
 // PagesMetaLink is part of the Lakeview API.
 type PagesMetaLink struct {
 	URL    *string `json:"url"`
 	Label  string  `json:"label"`
 	Active bool    `json:"active"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *PagesMetaLink) UnmarshalJSON(b []byte) error {
-	type plain PagesMetaLink
-	return decodeObject(b, (*plain)(v), "label", "active")
 }
 
 // Playback is a playback in the Lakeview API.
@@ -3235,10 +2950,10 @@ type Playback struct {
 	Token string `json:"token"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Playback) UnmarshalJSON(b []byte) error {
 	type plain Playback
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "playable", "captions", "audio_tracks", "token")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Format prints the value with Token hidden, whatever the verb, so a credential
@@ -3264,12 +2979,6 @@ type PlaybackAudioTrack struct {
 	IsDefault bool `json:"is_default"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *PlaybackAudioTrack) UnmarshalJSON(b []byte) error {
-	type plain PlaybackAudioTrack
-	return decodeObject(b, (*plain)(v), "id", "key", "is_default")
-}
-
 // PlaybackCaption is part of the Lakeview API.
 type PlaybackCaption struct {
 	// The Caption's language code.
@@ -3278,12 +2987,6 @@ type PlaybackCaption struct {
 	Label string `json:"label"`
 	// The WebVTT file. It carries the same Playback Token as the other URLs, so it expires with them.
 	URL string `json:"url"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *PlaybackCaption) UnmarshalJSON(b []byte) error {
-	type plain PlaybackCaption
-	return decodeObject(b, (*plain)(v), "language", "label", "url")
 }
 
 // Format prints the value with URL hidden, whatever the verb, so a credential
@@ -3313,10 +3016,10 @@ type ProcessingJob struct {
 	Stages map[string]string `json:"stages"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *ProcessingJob) UnmarshalJSON(b []byte) error {
 	type plain ProcessingJob
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "kind", "status", "stages")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // ProcessingJobKind is one of a set of words the API uses.
@@ -3364,10 +3067,10 @@ type PublicLink struct {
 	CreatedAt string `json:"created_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *PublicLink) UnmarshalJSON(b []byte) error {
 	type plain PublicLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "url", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Rendition is a rendition in the Lakeview API.
@@ -3384,10 +3087,10 @@ type Rendition struct {
 	Status RenditionStatus `json:"status"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Rendition) UnmarshalJSON(b []byte) error {
 	type plain Rendition
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "kind", "status")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // RenditionKind is one of a set of words the API uses.
@@ -3445,10 +3148,10 @@ type RestreamDestination struct {
 	StateChangedAt string `json:"state_changed_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *RestreamDestination) UnmarshalJSON(b []byte) error {
 	type plain RestreamDestination
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "label", "platform", "url", "state", "delivery", "state_changed_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // RestreamDestinationDelivery is one of a set of words the API uses.
@@ -3537,22 +3240,16 @@ type Screening struct {
 	Clock bool `json:"clock"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Screening) UnmarshalJSON(b []byte) error {
 	type plain Screening
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "title", "status", "starts_at", "loops", "items", "clock")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // ScreeningItem is part of the Lakeview API.
 type ScreeningItem struct {
 	VideoID    string `json:"video_id"`
 	DurationMs int64  `json:"duration_ms"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *ScreeningItem) UnmarshalJSON(b []byte) error {
-	type plain ScreeningItem
-	return decodeObject(b, (*plain)(v), "video_id", "duration_ms")
 }
 
 // ScreeningPlayback is a screening-playback in the Lakeview API.
@@ -3565,10 +3262,10 @@ type ScreeningPlayback struct {
 	PassURL string `json:"pass_url"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *ScreeningPlayback) UnmarshalJSON(b []byte) error {
 	type plain ScreeningPlayback
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "screening_id", "pass_url")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // ScreeningStatus is one of a set of words the API uses.
@@ -3632,7 +3329,7 @@ type ScreeningsListPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *ScreeningsListPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "pages"}).UnmarshalJSON(b)
 }
 
 // ScreeningsUpdateParams holds what Screenings.Update sends besides the ids in its path.
@@ -3674,10 +3371,10 @@ type Search struct {
 	Moments []SearchMoment `json:"moments"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Search) UnmarshalJSON(b []byte) error {
 	type plain Search
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "index_status", "overage", "moments")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // SearchIndexStatus is one of a set of words the API uses.
@@ -3715,12 +3412,6 @@ type SearchMoment struct {
 	DeepLink string `json:"deep_link"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *SearchMoment) UnmarshalJSON(b []byte) error {
-	type plain SearchMoment
-	return decodeObject(b, (*plain)(v), "video_id", "video_title", "start_seconds", "end_seconds", "text", "score", "deep_link")
-}
-
 // SearchQueryParams holds what Search.Query sends besides the ids in its path.
 type SearchQueryParams struct {
 	Q           string   `json:"-"`
@@ -3743,7 +3434,7 @@ type StatsDailyRowsPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *StatsDailyRowsPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "cursor"}).UnmarshalJSON(b)
 }
 
 // StatsDailyRowsParams holds what Stats.DailyRows sends besides the ids in its path.
@@ -3767,7 +3458,7 @@ type StatsLiveRowsPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *StatsLiveRowsPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "cursor"}).UnmarshalJSON(b)
 }
 
 // StatsLiveRowsParams holds what Stats.LiveRows sends besides the ids in its path.
@@ -3792,7 +3483,7 @@ type StatsViewersPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *StatsViewersPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "cursor"}).UnmarshalJSON(b)
 }
 
 // StatsViewersParams holds what Stats.Viewers sends besides the ids in its path.
@@ -3822,10 +3513,10 @@ type StorageSyncStatus struct {
 	SyncedAt *string `json:"synced_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *StorageSyncStatus) UnmarshalJSON(b []byte) error {
 	type plain StorageSyncStatus
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "level_bytes", "ledger_bytes", "drift_bytes", "in_sync")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // StudioGuestLink is a studio-guest-link in the Lakeview API.
@@ -3837,10 +3528,10 @@ type StudioGuestLink struct {
 	ExpiresAt *string `json:"expires_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *StudioGuestLink) UnmarshalJSON(b []byte) error {
 	type plain StudioGuestLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "url")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Format prints the value with URL hidden, whatever the verb, so a credential
@@ -3865,10 +3556,10 @@ type Tag struct {
 	Name string `json:"name"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Tag) UnmarshalJSON(b []byte) error {
 	type plain Tag
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "name")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // TeamAddEmbedOriginParams holds what Team.AddEmbedOrigin sends besides the ids in its path.
@@ -3884,10 +3575,10 @@ type TeamEmbedOrigins struct {
 	Origins []string `json:"origins"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *TeamEmbedOrigins) UnmarshalJSON(b []byte) error {
 	type plain TeamEmbedOrigins
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "origins")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // TeamOverageBudget is a team-overage-budget in the Lakeview API.
@@ -3906,10 +3597,10 @@ type TeamOverageBudget struct {
 	State TeamOverageBudgetState `json:"state"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *TeamOverageBudget) UnmarshalJSON(b []byte) error {
 	type plain TeamOverageBudget
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "projected_overage_cents", "state")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // TeamOverageBudgetState is one of a set of words the API uses.
@@ -3970,10 +3661,10 @@ type TeamUsage struct {
 	Live *TeamUsageLive `json:"live"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *TeamUsage) UnmarshalJSON(b []byte) error {
 	type plain TeamUsage
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "meters", "entitlements", "budget")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // The monthly overage budget, in whole cents. `budget_cents` is the budget,
@@ -3994,12 +3685,6 @@ type TeamUsageBudget struct {
 	// `critical` at 90% and `paused` at 100%. While `paused`, work that would add more
 	// Overage is not started. `off` when no budget is set.
 	State TeamUsageBudgetState `json:"state"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *TeamUsageBudget) UnmarshalJSON(b []byte) error {
-	type plain TeamUsageBudget
-	return decodeObject(b, (*plain)(v), "projected_overage_cents", "state")
 }
 
 // TeamUsageBudgetState is one of a set of words the API uses.
@@ -4025,12 +3710,6 @@ type TeamUsageEntitlements struct {
 	LiveStreaming bool `json:"live_streaming"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *TeamUsageEntitlements) UnmarshalJSON(b []byte) error {
-	type plain TeamUsageEntitlements
-	return decodeObject(b, (*plain)(v), "live_streaming")
-}
-
 // The Live plan's levels, or null on a plan without webinars. `guests_on_stage` is how
 // many guests can be on a Studio Stage at once. `room_level` is how many people can be
 // in a webinar's room at once before Lakeview gets in touch; nobody is turned away.
@@ -4049,12 +3728,6 @@ type TeamUsageLive struct {
 	WebinarEmails TeamUsageLiveWebinarEmails `json:"webinar_emails"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *TeamUsageLive) UnmarshalJSON(b []byte) error {
-	type plain TeamUsageLive
-	return decodeObject(b, (*plain)(v), "webinar_emails")
-}
-
 // The webinar emails (registration confirmations and reminders) sent this calendar
 // month, against the plan's monthly level. None are held back past it.
 type TeamUsageLiveWebinarEmails struct {
@@ -4064,12 +3737,6 @@ type TeamUsageLiveWebinarEmails struct {
 	Sent int64 `json:"sent"`
 	// The plan's monthly webinar email level, or null when the plan sets none.
 	Level *int64 `json:"level"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *TeamUsageLiveWebinarEmails) UnmarshalJSON(b []byte) error {
-	type plain TeamUsageLiveWebinarEmails
-	return decodeObject(b, (*plain)(v), "month", "sent")
 }
 
 // TeamUsageMeter is part of the Lakeview API.
@@ -4092,12 +3759,6 @@ type TeamUsageMeter struct {
 	ProjectedOverage bool `json:"projected_overage"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *TeamUsageMeter) UnmarshalJSON(b []byte) error {
-	type plain TeamUsageMeter
-	return decodeObject(b, (*plain)(v), "label", "meter", "unit", "used", "unlimited", "projected_overage")
-}
-
 // TestAccount is a test-account in the Lakeview API.
 type TestAccount struct {
 	ID string `json:"-"`
@@ -4116,10 +3777,10 @@ type TestAccount struct {
 	ClaudeMCPAdd string `json:"claude_mcp_add"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *TestAccount) UnmarshalJSON(b []byte) error {
 	type plain TestAccount
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "token", "expires_at", "claim_url", "mcp_url", "claude_mcp_add")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Format prints the value with Token, ClaimURL, ClaudeMCPAdd hidden, whatever the verb, so a credential
@@ -4149,10 +3810,10 @@ type Transcript struct {
 	Segments []TranscriptSegment `json:"segments"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Transcript) UnmarshalJSON(b []byte) error {
 	type plain Transcript
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "language", "version", "rebuilds_captions", "segments")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // TranscriptExport is a transcript-export in the Lakeview API.
@@ -4173,10 +3834,10 @@ type TranscriptExport struct {
 	Content string `json:"content"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *TranscriptExport) UnmarshalJSON(b []byte) error {
 	type plain TranscriptExport
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "format", "filename", "content")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // The file formats a Transcript can be exported in. The value is also the file extension.
@@ -4207,12 +3868,6 @@ type TranscriptSegment struct {
 	Text        string  `json:"text"`
 	Speaker     *string `json:"speaker"`
 	SpeakerName *string `json:"speaker_name"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *TranscriptSegment) UnmarshalJSON(b []byte) error {
-	type plain TranscriptSegment
-	return decodeObject(b, (*plain)(v), "id", "start", "end", "text")
 }
 
 // UploadInclude is one of a set of words the API uses.
@@ -4272,10 +3927,10 @@ type UploadSession struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *UploadSession) UnmarshalJSON(b []byte) error {
 	type plain UploadSession
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "file_name", "content_type", "file_size", "part_size", "total_parts", "status", "purpose", "created_at", "updated_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // UploadSessionCompletedPart is part of the Lakeview API.
@@ -4286,24 +3941,12 @@ type UploadSessionCompletedPart struct {
 	ETag string `json:"etag"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *UploadSessionCompletedPart) UnmarshalJSON(b []byte) error {
-	type plain UploadSessionCompletedPart
-	return decodeObject(b, (*plain)(v), "part_number", "etag")
-}
-
 // UploadSessionPresignedURL is part of the Lakeview API.
 type UploadSessionPresignedURL struct {
 	// Which part of the file to send to this URL, starting at 1.
 	PartNumber int64 `json:"part_number"`
 	// The presigned URL to `PUT` the part's bytes to.
 	URL string `json:"url"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *UploadSessionPresignedURL) UnmarshalJSON(b []byte) error {
-	type plain UploadSessionPresignedURL
-	return decodeObject(b, (*plain)(v), "part_number", "url")
 }
 
 // UploadSessionPurpose is one of a set of words the API uses.
@@ -4577,17 +4220,14 @@ type Video struct {
 	UpdatedAt string `json:"updated_at"`
 	// Relationships names the resources sent along with this one.
 	Relationships *VideoRelationships `json:"-"`
-	// Meta is what the API says about this resource beside its attributes; the API always sends it.
+	// Meta is what the API says about this resource beside its attributes. It is nil when the answer has none.
 	Meta *VideoMeta `json:"-"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *Video) UnmarshalJSON(b []byte) error {
 	type plain Video
-	if err := decodeResourceMeta(b, &v.Meta, true); err != nil {
-		return err
-	}
-	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, "team_id", "title", "tags", "custom_fields", "not_matching_fields", "status", "origin", "search_listing", "created_at", "updated_at")
+	return decodeResource(b, &v.ID, (*plain)(v), &v.Relationships, &v.Meta)
 }
 
 // VideoDocument is an answer of the API: its data, with what the API sends beside it.
@@ -4620,12 +4260,6 @@ const (
 type VideoMeta struct {
 	// The actions you can run on this Video in its current state, each named by the `name` of an action from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
 	AvailableActions []string `json:"available_actions"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoMeta) UnmarshalJSON(b []byte) error {
-	type plain VideoMeta
-	return decodeObject(b, (*plain)(v), "available_actions")
 }
 
 // The MIME types a video upload may declare. The browser checks a file against the same list before it starts an upload.
@@ -4682,22 +4316,10 @@ type VideoRelationshipsAssets struct {
 	Data []VideoRelationshipsAssetsData `json:"data"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoRelationshipsAssets) UnmarshalJSON(b []byte) error {
-	type plain VideoRelationshipsAssets
-	return decodeObject(b, (*plain)(v), "data")
-}
-
 // VideoRelationshipsAssetsData is part of the Lakeview API.
 type VideoRelationshipsAssetsData struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoRelationshipsAssetsData) UnmarshalJSON(b []byte) error {
-	type plain VideoRelationshipsAssetsData
-	return decodeObject(b, (*plain)(v), "id", "type")
 }
 
 // The Video's audio tracks, each with whether it can play.
@@ -4705,22 +4327,10 @@ type VideoRelationshipsAudioTracks struct {
 	Data []VideoRelationshipsAudioTracksData `json:"data"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoRelationshipsAudioTracks) UnmarshalJSON(b []byte) error {
-	type plain VideoRelationshipsAudioTracks
-	return decodeObject(b, (*plain)(v), "data")
-}
-
 // VideoRelationshipsAudioTracksData is part of the Lakeview API.
 type VideoRelationshipsAudioTracksData struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoRelationshipsAudioTracksData) UnmarshalJSON(b []byte) error {
-	type plain VideoRelationshipsAudioTracksData
-	return decodeObject(b, (*plain)(v), "id", "type")
 }
 
 // The Folder the Video is filed in.
@@ -4734,12 +4344,6 @@ type VideoRelationshipsFolderData struct {
 	Type string `json:"type"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoRelationshipsFolderData) UnmarshalJSON(b []byte) error {
-	type plain VideoRelationshipsFolderData
-	return decodeObject(b, (*plain)(v), "id", "type")
-}
-
 // VideoRelationshipsLatestProcessingJob is part of the Lakeview API.
 type VideoRelationshipsLatestProcessingJob struct {
 	Data *VideoRelationshipsLatestProcessingJobData `json:"data"`
@@ -4751,33 +4355,15 @@ type VideoRelationshipsLatestProcessingJobData struct {
 	Type string `json:"type"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoRelationshipsLatestProcessingJobData) UnmarshalJSON(b []byte) error {
-	type plain VideoRelationshipsLatestProcessingJobData
-	return decodeObject(b, (*plain)(v), "id", "type")
-}
-
 // VideoRelationshipsRenditions is part of the Lakeview API.
 type VideoRelationshipsRenditions struct {
 	Data []VideoRelationshipsRenditionsData `json:"data"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoRelationshipsRenditions) UnmarshalJSON(b []byte) error {
-	type plain VideoRelationshipsRenditions
-	return decodeObject(b, (*plain)(v), "data")
 }
 
 // VideoRelationshipsRenditionsData is part of the Lakeview API.
 type VideoRelationshipsRenditionsData struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoRelationshipsRenditionsData) UnmarshalJSON(b []byte) error {
-	type plain VideoRelationshipsRenditionsData
-	return decodeObject(b, (*plain)(v), "id", "type")
 }
 
 // What a page that embeds the Video prints so a search engine can list it, or null
@@ -4797,12 +4383,6 @@ type VideoSearchMarkup struct {
 	KeyMoments []VideoSearchMarkupKeyMoment `json:"key_moments"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoSearchMarkup) UnmarshalJSON(b []byte) error {
-	type plain VideoSearchMarkup
-	return decodeObject(b, (*plain)(v), "video_object", "key_moments")
-}
-
 // VideoSearchMarkupKeyMoment is part of the Lakeview API.
 type VideoSearchMarkupKeyMoment struct {
 	// The Chapter's title.
@@ -4811,12 +4391,6 @@ type VideoSearchMarkupKeyMoment struct {
 	StartOffset int64 `json:"start_offset"`
 	// Where the key moment ends: where the next one starts, or the end of the Video for the last one.
 	EndOffset int64 `json:"end_offset"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoSearchMarkupKeyMoment) UnmarshalJSON(b []byte) error {
-	type plain VideoSearchMarkupKeyMoment
-	return decodeObject(b, (*plain)(v), "name", "start_offset", "end_offset")
 }
 
 // A schema.org `VideoObject` for the Video. Print it as JSON-LD, with each `<` written as `\u003c`.
@@ -4839,12 +4413,6 @@ type VideoSearchMarkupVideoObject struct {
 	EmbedURL string `json:"embedUrl"`
 	// The Video's Search file address, an HLS playlist that Google fetches to show previews and key moments. It never expires. Only Google's crawler can fetch it, and only while the Video is listed; a request that is not from Google gets a 403. What Google fetches counts toward your monthly delivery amount, never as a view.
 	ContentURL string `json:"contentUrl"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoSearchMarkupVideoObject) UnmarshalJSON(b []byte) error {
-	type plain VideoSearchMarkupVideoObject
-	return decodeObject(b, (*plain)(v), "@context", "@type", "name", "thumbnailUrl", "uploadDate", "embedUrl", "contentUrl")
 }
 
 // VideoStatus is one of a set of words the API uses.
@@ -4885,10 +4453,10 @@ type VideoTotals struct {
 	OnDemand VideoTotalsOnDemand `json:"on_demand"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *VideoTotals) UnmarshalJSON(b []byte) error {
 	type plain VideoTotals
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "whole", "live", "on_demand")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // The viewing of the Live Stream the Video was recorded from. `completion_rate` and
@@ -4901,12 +4469,6 @@ type VideoTotalsLive struct {
 	MinutesWatched        float64  `json:"minutes_watched"`
 	CompletionRate        *float64 `json:"completion_rate"`
 	AveragePercentWatched *float64 `json:"average_percent_watched"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoTotalsLive) UnmarshalJSON(b []byte) error {
-	type plain VideoTotalsLive
-	return decodeObject(b, (*plain)(v), "viewers", "plays", "minutes_watched")
 }
 
 // The viewing of the Video itself. `viewers` is each distinct `viewer_ref` that played
@@ -4923,12 +4485,6 @@ type VideoTotalsOnDemand struct {
 	AveragePercentWatched float64 `json:"average_percent_watched"`
 }
 
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoTotalsOnDemand) UnmarshalJSON(b []byte) error {
-	type plain VideoTotalsOnDemand
-	return decodeObject(b, (*plain)(v), "viewers", "plays", "minutes_watched", "completion_rate", "average_percent_watched")
-}
-
 // Live and on demand together. `viewers` counts a `viewer_ref` that watched both
 // once. The two percents are over the sessions of both parts; while the live part's
 // are null they are the on-demand part's alone.
@@ -4938,12 +4494,6 @@ type VideoTotalsWhole struct {
 	MinutesWatched        float64 `json:"minutes_watched"`
 	CompletionRate        float64 `json:"completion_rate"`
 	AveragePercentWatched float64 `json:"average_percent_watched"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *VideoTotalsWhole) UnmarshalJSON(b []byte) error {
-	type plain VideoTotalsWhole
-	return decodeObject(b, (*plain)(v), "viewers", "plays", "minutes_watched", "completion_rate", "average_percent_watched")
 }
 
 // VideosArchiveParams holds what Videos.Archive sends besides the ids in its path.
@@ -5052,7 +4602,7 @@ type VideosListPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *VideosListPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true, included: &d.Included}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "pages", included: &d.Included}).UnmarshalJSON(b)
 }
 
 // VideosListParams holds what Videos.List sends besides the ids in its path.
@@ -5458,10 +5008,10 @@ type ViewerRow struct {
 	ChangedAt *string `json:"changed_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *ViewerRow) UnmarshalJSON(b []byte) error {
 	type plain ViewerRow
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "viewer_ref", "live_seconds_watched", "on_demand_seconds_watched")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // WatchLink is a watch-link in the Lakeview API.
@@ -5493,10 +5043,10 @@ type WatchLink struct {
 	CreatedAt string `json:"created_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *WatchLink) UnmarshalJSON(b []byte) error {
 	type plain WatchLink
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "team_id", "allows_download", "status", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // The client sends one of these presets and the server works out `expires_at`. A client can't send its own date, so a Grant never lasts longer than an offered option. A `Never` link lasts until it is revoked.
@@ -5546,10 +5096,10 @@ type WebhookDeadLetter struct {
 	CreatedAt string `json:"created_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *WebhookDeadLetter) UnmarshalJSON(b []byte) error {
 	type plain WebhookDeadLetter
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "event_id", "event_type", "attempt_count", "error_history", "payload", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // WebhookDeadLetterErrorHistory is part of the Lakeview API.
@@ -5562,12 +5112,6 @@ type WebhookDeadLetterErrorHistory struct {
 	ErrorMessage *string `json:"error_message"`
 	// When the attempt was made.
 	OccurredAt *string `json:"occurred_at"`
-}
-
-// UnmarshalJSON checks that the fields the API always sends are there.
-func (v *WebhookDeadLetterErrorHistory) UnmarshalJSON(b []byte) error {
-	type plain WebhookDeadLetterErrorHistory
-	return decodeObject(b, (*plain)(v), "attempt")
 }
 
 // WebhookDeliveryAttempt is a webhook-delivery-attempt in the Lakeview API.
@@ -5591,10 +5135,10 @@ type WebhookDeliveryAttempt struct {
 	CreatedAt string `json:"created_at"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *WebhookDeliveryAttempt) UnmarshalJSON(b []byte) error {
 	type plain WebhookDeliveryAttempt
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "event_id", "event", "attempt_number", "created_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // WebhookEndpoint is a webhook-endpoint in the Lakeview API.
@@ -5624,10 +5168,10 @@ type WebhookEndpoint struct {
 	SigningSecret *string `json:"signing_secret"`
 }
 
-// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.
+// UnmarshalJSON reads the JSON:API resource.
 func (v *WebhookEndpoint) UnmarshalJSON(b []byte) error {
 	type plain WebhookEndpoint
-	return decodeResource(b, &v.ID, (*plain)(v), nil, "url", "subscriptions", "status", "is_default", "created_at", "updated_at")
+	return decodeResource(b, &v.ID, (*plain)(v), nil, nil)
 }
 
 // Whether a webhook endpoint receives deliveries. An `active` endpoint receives every event its subscriptions match. A `disabled` endpoint receives nothing until you enable it again, but keeps its URL, secret and subscriptions, so you can pause an endpoint without deleting it. Lakeview also disables an endpoint itself when many deliveries in a row have failed every retry.
@@ -5672,7 +5216,7 @@ type WebhookEndpointsDeadLettersPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *WebhookEndpointsDeadLettersPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "pages"}).UnmarshalJSON(b)
 }
 
 // WebhookEndpointsDeliveryAttemptsPage is an answer of the API: its data, with what the API sends beside it.
@@ -5683,7 +5227,7 @@ type WebhookEndpointsDeliveryAttemptsPage struct {
 
 // UnmarshalJSON reads the answer's data, meta and included records.
 func (d *WebhookEndpointsDeliveryAttemptsPage) UnmarshalJSON(b []byte) error {
-	return (&document{data: &d.Data, meta: &d.Meta, metaAlways: true}).UnmarshalJSON(b)
+	return (&document{data: &d.Data, meta: &d.Meta, paging: "pages"}).UnmarshalJSON(b)
 }
 
 // WebhookEndpointsUpdateParams holds what WebhookEndpoints.Update sends besides the ids in its path.

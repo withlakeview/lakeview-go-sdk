@@ -326,7 +326,11 @@ if errors.As(err, &failure) {
 
 ### Optional and null fields
 
-In an answer, a field the API has no value for is a nil pointer, slice or map. In a request, a nil field is left out and stays as it is: `lakeview.Ptr` sets a value, and `lakeview.Null` clears a field that can be cleared.
+In an answer, an optional field with no value is a nil pointer, slice or map. If an older Lakeview leaves out a field the API now always sends, or sends it as null, you get the Go zero value. A Video's `SearchListing` is then `false`, its `Status` is `""` and an Export Manifest's `Skipped` has length zero.
+
+The SDK still needs `data` when the call expects it, each resource's `id` and the paging fields on a list page. If one is missing, the call returns `lakeview.ErrMissingField` as its error kind without a retry.
+
+In a request, a nil field is left out and stays as it is: `lakeview.Ptr` sets a value, and `lakeview.Null` clears a field that can be cleared.
 
 ```go
 _, err := client.Screenings.Update(ctx, screeningID, lakeview.ScreeningsUpdateParams{

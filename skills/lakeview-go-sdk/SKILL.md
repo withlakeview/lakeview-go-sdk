@@ -26,6 +26,7 @@ Rules that hold everywhere:
 
 - Every id is a `string`, in answers and in requests. An id from one answer goes into the next call as it is.
 - In an answer, a field the API may leave out or send as null is a pointer, slice or map, and nil then.
+- If Lakeview leaves out a field it normally sends or sends it as null, the field reads as its Go zero value. A Video's `SearchListing` then reads as `false` and an Export Manifest's `Skipped` has length zero.
 - In a params struct, a required field is a plain value; an optional field is a pointer, slice or map, left out while nil (`lakeview.Ptr(v)` makes the pointer). A field that can also be cleared is a `lakeview.Nullable[T]`: zero value leaves it out, `lakeview.Value(v)` sends a value, `lakeview.Null[T]()` sends null.
 - A closed set of values in an answer has its own string type with constants, such as `lakeview.VideoStatusReady`. A value the API adds later is read as it is.
 - A filter that takes several values is a list, such as `Tags: []string{"demo", "launch"}` or `Origin: []lakeview.VideoOrigin{lakeview.VideoOriginLive}`. It is sent as one comma-separated value, and an empty list is left out.
@@ -170,7 +171,7 @@ fmt.Println(video.Title)
 
 - `*Error` fields: `Kind`, `Code` (the API's error code as sent, known or not), `Status`, `Category`, `Title`, `Detail`, `Remediation`, `DocsURL`, `Retryable`, `RetryAfterSeconds *int`, `Cost *OperationCost`, `TraceID`, `Errors []ErrorEntry`, `Field`, `Err`.
 - API kinds include `ErrValidationFailed`, `ErrResourceNotFound`, `ErrUnauthenticated`, `ErrForbidden`, `ErrMissingAbility`, `ErrRateLimited`, `ErrConflict`, `ErrIdempotencyKeyReused`, `ErrIdempotencyConflictInFlight`, `ErrStorageQuotaExceeded`, `ErrFeatureNotOnPlan`, `ErrAllowanceExceeded`, `ErrOverageBudgetExceeded`, `ErrOverageLimitReached`, `ErrServiceUnavailable`, `ErrServerError`, and `ErrUnknown` for a code this version does not know.
-- SDK kinds: `ErrTransport` (no answer from the API), `ErrStorage` (a part of an upload failed for good), `ErrListPaging`, `ErrMissingField` (`Field` names it), `ErrInvalidArgument`.
+- SDK kinds: `ErrTransport` (no answer from the API), `ErrStorage` (a part of an upload failed for good), `ErrListPaging`, `ErrMissingField` (`Field` names the missing `data`, resource `id` or paging field), `ErrInvalidArgument`.
 - Categories: `lakeview.CategoryInvalidRequest`, `CategoryAuthentication`, `CategoryAuthorization`, `CategoryRateLimit`, `CategoryQuota`, `CategoryProvider`, `CategoryServer`.
 - A cancelled context comes back as the context's own error, with no Kind.
 

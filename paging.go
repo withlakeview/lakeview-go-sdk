@@ -97,6 +97,29 @@ func readPagesOnce[T any](ctx context.Context, c *Client, build func(page int) (
 	return items, false, nil
 }
 
+// A caller reading one page gets typed meta. A zero total is valid, so
+// check the answer itself to tell it apart from a missing total.
+func checkPageMeta(top map[string]json.RawMessage, paging string) error {
+	if !present(top, "meta") {
+		if paging == "cursor" {
+			return missingField("next_cursor")
+		}
+		return missingField("last_page")
+	}
+	if paging == "pages" {
+		var meta map[string]json.RawMessage
+		if err := json.Unmarshal(top["meta"], &meta); err != nil {
+			return err
+		}
+		for _, field := range []string{"last_page", "total"} {
+			if !present(meta, field) {
+				return missingField(field)
+			}
+		}
+	}
+	return nil
+}
+
 func metaInt(meta map[string]json.RawMessage, field string, status int) (int, error) {
 	var value *int
 	if json.Unmarshal(meta[field], &value) != nil || value == nil {
