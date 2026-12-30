@@ -194,7 +194,7 @@ Errors the SDK raises itself:
 | `list_paging` | A list cannot be read whole. | `retryable` |
 | `transport` | No answer arrived on any try of an API request. | none |
 | `storage` | A request to a presigned storage URL failed for good. | `status` (`null` when no answer arrived) |
-| `invalid_argument` | The caller's input cannot work: a missing or empty file, a file of another size than its Upload Session, an id that is empty, `.` or `..`, a caller's key that is not 1 to 255 printable ASCII characters. Nothing is sent. | none |
+| `invalid_argument` | The caller's input cannot work: a missing or empty file, a file of another size than its Upload Session, an id that is empty, `.` or `..`, a caller's key that is not 1 to 255 printable ASCII characters, or is only spaces. Nothing is sent. | none |
 
 ## The rules behind the cases
 
@@ -204,7 +204,7 @@ The cases are examples of these rules. Build the rule, not the example.
 
 **Retries.** An API request is sent at most 3 times. It is sent again when no answer arrived, or when the answer is an error that is `retryable` as defined above. Before try 2 the SDK waits 250 ms and before try 3 it waits 500 ms; when the failed answer has a `retry_after_seconds` (as defined above, so already between 1 and 300), that many seconds are added to the wait. After the last try the answer becomes the error, or `transport` when there was none.
 
-**Idempotency.** Every POST, PUT, PATCH and DELETE to the API carries an `Idempotency-Key` header with a fresh random value (a UUID), and every try of that request carries the same one. A GET carries none. Two calls never share a key, unless the caller gives one of its own: that is sent as it is, to repeat a write safely from another call or process. It is 1 to 255 printable ASCII characters (space to `~`); any other is `invalid_argument`. Every call that is one write takes the caller's key, in every SDK. The header goes on every write, also on the few whose `idempotency_key` in `api.json` is false: those routes ignore it, the caller's key included, and the SDK's text for the key says so. A call that is several writes (`uploads.start`, `uploads.resume`, `audioTracks.upload`) takes no key of the caller's: one key cannot stand for them all.
+**Idempotency.** Every POST, PUT, PATCH and DELETE to the API carries an `Idempotency-Key` header with a fresh random value (a UUID), and every try of that request carries the same one. A GET carries none. Two calls never share a key, unless the caller gives one of its own: that is sent as it is, to repeat a write safely from another call or process. It is 1 to 255 printable ASCII characters (space to `~`) and not only spaces, which a header cannot carry; any other is `invalid_argument`. Every call that is one write takes the caller's key, in every SDK. The header goes on every write, also on the few whose `idempotency_key` in `api.json` is false: those routes ignore it, the caller's key included, and the SDK's text for the key says so. A call that is several writes (`uploads.start`, `uploads.resume`, `audioTracks.upload`) takes no key of the caller's: one key cannot stand for them all.
 
 **Page-numbered lists** (`meta.last_page`, `meta.total`). Ask for `page=1`, `2`, and on up to `meta.last_page`; return all items as one list. An item seen twice is kept once, at the place it was last read. Then:
 

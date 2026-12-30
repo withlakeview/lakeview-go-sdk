@@ -163,6 +163,11 @@ func (g *generator) emitErrorKinds() {
 	if code == nil || len(code.Enum) == 0 || meta == nil || meta.field("category") == nil || len(meta.field("category").Enum) == 0 {
 		panic("the ApiError schema does not list its codes and categories")
 	}
+	// errors.go writes these kinds by hand, so a code of the API that prints
+	// as one of them would be declared twice.
+	for _, own := range []string{"unknown", "missing_field", "list_paging", "transport", "storage", "invalid_argument"} {
+		g.sigs["Err"+pascal(own)] = "the SDK's own error kind " + own
+	}
 	var b, known strings.Builder
 	b.WriteString("// The kinds of an error answer: one for each error code of the API. A code\n// this version does not list is ErrUnknown.\nconst (\n")
 	for _, value := range code.Enum {
@@ -343,7 +348,7 @@ func (g *generator) enum(name string, values []string, description string) {
 		if pascal(value) == "" {
 			continue
 		}
-		g.claim([]string{constant}, "the constant "+constant+" of "+name)
+		g.claim([]string{constant}, "the constant of "+name+" for "+value)
 		fmt.Fprintf(&b, "%s %s = %q\n", constant, name, value)
 	}
 	b.WriteString(")\n")
