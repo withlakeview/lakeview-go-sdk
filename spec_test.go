@@ -354,6 +354,21 @@ func TestTheGeneratorStopsOnWhatItCannotPrintAsItIs(t *testing.T) {
 				}
 			}
 		}, "ErrServerError"},
+		"an error code named as one of the SDK's own kinds": {func(t *testing.T, api map[string]any) {
+			for _, row := range api["schemas"].([]any) {
+				if schema := row.(map[string]any); schema["name"] == "ApiError" {
+					code := schema["fields"].([]any)[0].(map[string]any)["items"].(map[string]any)["fields"].([]any)[1].(map[string]any)
+					code["enum"] = append(code["enum"].([]any), "transport")
+				}
+			}
+		}, "ErrTransport"},
+		"two words of one set that print alike": {func(t *testing.T, api map[string]any) {
+			for _, row := range api["schemas"].([]any) {
+				if schema := row.(map[string]any); schema["name"] == "VideoMimeType" {
+					schema["enum"] = append(schema["enum"].([]any), "video-mp4")
+				}
+			}
+		}, "VideoMimeTypeVideoMp4"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := gen.Generate(changedAPI(t, func(api map[string]any) { c.change(t, api) }))

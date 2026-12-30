@@ -152,8 +152,8 @@ type idempotencyKey struct{}
 //
 //	client.Videos.Reprocess(lakeview.WithIdempotencyKey(ctx, "reprocess-"+id), id, params)
 //
-// A key is 1 to 255 printable ASCII characters; any other is refused with
-// [ErrInvalidArgument]. Use it for one write: two different ones cannot share a
+// A key is 1 to 255 printable ASCII characters and not only spaces; any other
+// is refused with [ErrInvalidArgument]. Use it for one write: two different ones cannot share a
 // key. An upload in parts is more than one write, so it takes none. A read
 // ignores it, and so do the few writes that Lakeview reads no key for, such as
 // making a test account.
