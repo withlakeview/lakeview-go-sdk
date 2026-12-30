@@ -2,6 +2,12 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
+## [0.8.1] - 2026-12-30
+
+### Fixed
+
+- Writes and Export reads now have 30 seconds per try by default. Requests carrying a file still have 300 seconds.
+
 ## [0.8.0] - 2026-12-30
 
 One rule in every Lakeview SDK for dry runs, uploads and error categories. Five lines start with "Breaking"; each says what to change.

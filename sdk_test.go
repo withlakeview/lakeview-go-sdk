@@ -370,21 +370,26 @@ func TestARequestWithAFileHasMoreTime(t *testing.T) {
 	}
 }
 
-func TestOnlyACallThatFinishesAnUploadWaitsForASlowAnswer(t *testing.T) {
+func TestWritesAndExportsAllowThirtySecondsButOtherReadsAllowEight(t *testing.T) {
 	video := `{"data":{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
 		"custom_fields":{},"not_matching_fields":[],"status":"pending","origin":"uploaded","search_listing":false,"search_markup":null,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"},"meta":{"available_actions":[]}}}`
 	asked := 0
+	want := 30 * time.Second
 	// Lakeview needs 25 seconds for every answer, so a try with less time gets none.
 	slow := roundTrip(func(r *http.Request) (*http.Response, error) {
 		asked++
-		if deadline, limited := r.Context().Deadline(); limited && time.Until(deadline) < 25*time.Second {
+		deadline, limited := r.Context().Deadline()
+		if left := time.Until(deadline); !limited || left > want || left < want-time.Second {
+			t.Errorf("%s %s has %v left, want %v", r.Method, r.URL.Path, left, want)
+		}
+		if time.Until(deadline) < 25*time.Second {
 			return nil, context.DeadlineExceeded
 		}
 		return answer(200, nil, video), nil
 	})
 	// The default client, so its own time limits hold. Only what sends the request is replaced.
 	client := New("t")
-	client.api.Transport, client.apiFinish.Transport = slow, slow
+	client.api.Transport, client.apiLong.Transport = slow, slow
 	client.sleep = func(context.Context, time.Duration) error { return nil }
 
 	finalized, err := client.Uploads.Finalize(context.Background(), "u-1", UploadsFinalizeParams{Parts: []UploadsFinalizeParamsPart{{PartNumber: 1, ETag: `"a"`}}})
@@ -400,8 +405,17 @@ func TestOnlyACallThatFinishesAnUploadWaitsForASlowAnswer(t *testing.T) {
 	if _, err := client.Videos.ReplaceSource(context.Background(), "vid-1", VideosReplaceSourceParams{UploadSessionID: "u-3"}); errors.Is(err, ErrTransport) || asked != 1 {
 		t.Errorf("replacing the Source gave %v after %d tries, want an answer on the first", err, asked)
 	}
+	ctx := context.Background()
 	asked = 0
-	if _, err := client.Videos.Get(context.Background(), "vid-1", VideosGetParams{}); !errors.Is(err, ErrTransport) || asked != 3 {
+	_ = client.Videos.Delete(ctx, "vid-1")
+	_, _ = client.Exports.ManifestForVideo(ctx, "vid-1", ExportsManifestForVideoParams{})
+	_, _ = client.Exports.Get(ctx, "exp-1")
+	if asked != 3 {
+		t.Errorf("delete and both Export reads took %d tries, want one each", asked)
+	}
+	want = 8 * time.Second
+	asked = 0
+	if _, err := client.Videos.Get(ctx, "vid-1", VideosGetParams{}); !errors.Is(err, ErrTransport) || asked != 3 {
 		t.Errorf("another call gave %v after %d tries, want ErrTransport after 3", err, asked)
 	}
 }

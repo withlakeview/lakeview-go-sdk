@@ -33,7 +33,7 @@ import (
 
 // Version is this package's version. Every API request names it in its
 // User-Agent header.
-const Version = "0.8.0"
+const Version = "0.8.1"
 
 const userAgent = "lakeview-go-sdk/" + Version
 
@@ -48,11 +48,11 @@ type Client struct {
 	baseURL string
 	// token returns the API token. It is a function and not a string so that
 	// printing a Client, by pointer or by value, can never show the token.
-	token     func() string
-	api       *http.Client
-	apiFiles  *http.Client // api, with more time for a request that carries a file
-	apiFinish *http.Client // api, with more time for a call that finishes an upload
-	storage   *http.Client
+	token    func() string
+	api      *http.Client
+	apiFiles *http.Client // api, with more time for a request that carries a file
+	apiLong  *http.Client // api, with more time for writes and Export reads
+	storage  *http.Client
 
 	// Tests replace these two so that no test really waits.
 	sleep  func(ctx context.Context, d time.Duration) error
@@ -69,13 +69,14 @@ func WithBaseURL(baseURL string) Option {
 }
 
 // WithHTTPClient sets the HTTP client for requests to the API. The default
-// allows 3 seconds to connect and 8 seconds for the whole answer, 30 seconds
-// when the call finalizes an upload or replaces a Video's Source, or 300
-// seconds when the request carries a file. Your client's own time limit holds
-// for all of them, so allow at least 30 seconds if you upload: Lakeview can
-// take 25 seconds to finalize a large file. An API request never follows a redirect, whatever the client's CheckRedirect
-// says: the answer that redirects is returned as an [*Error]. Your client
-// itself is not changed.
+// allows 3 seconds to connect. Each try has 8 seconds for a GET, 30 seconds
+// for an Export read or a write, and 300 seconds for a request carrying a file.
+// Your client's time limit applies to every API call. Allow at least 30 seconds
+// for uploads and Exports. Lakeview can take 25 seconds to join the parts of
+// an upload or list an Export's files.
+//
+// A redirect returns an [*Error] regardless of your client's CheckRedirect.
+// Your client itself is unchanged.
 func WithHTTPClient(client *http.Client) Option {
 	return func(c *Client) { c.api = client }
 }
@@ -110,12 +111,12 @@ func New(token string, options ...Option) *Client {
 	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	api := *c.api
 	api.CheckRedirect = stay
-	apiFiles, apiFinish := api, api
+	apiFiles, apiLong := api, api
 	if c.api == defaultAPI {
 		apiFiles.Timeout = 300 * time.Second
-		apiFinish.Timeout = 30 * time.Second
+		apiLong.Timeout = 30 * time.Second
 	}
-	c.api, c.apiFiles, c.apiFinish = &api, &apiFiles, &apiFinish
+	c.api, c.apiFiles, c.apiLong = &api, &apiFiles, &apiLong
 	storage := *c.storage
 	storage.CheckRedirect = stay
 	c.storage = &storage
@@ -123,16 +124,14 @@ func New(token string, options ...Option) *Client {
 	return c
 }
 
-// httpClientFor returns the HTTP client for an API request. A request that
-// carries a file has more time: the file has to travel, and Lakeview may check
-// it before it answers. So has a call that finishes an upload: Lakeview answers
-// it when storage has put the parts together, which it waits up to 25 seconds for.
+// Lakeview can wait up to 15 seconds for another service on a write and
+// 25 seconds to join upload parts or list an Export's files.
 func (c *Client) httpClientFor(r *request) *http.Client {
 	switch {
 	case strings.HasPrefix(r.contentType, "multipart/form-data"):
 		return c.apiFiles
-	case r.method == http.MethodPost && (strings.HasSuffix(r.path, "/finalize") || strings.HasSuffix(r.path, "/replace-source")):
-		return c.apiFinish
+	case r.method != http.MethodGet || strings.HasSuffix(r.path, "/export") || strings.HasPrefix(r.path, "/exports/"):
+		return c.apiLong
 	default:
 		return c.api
 	}
