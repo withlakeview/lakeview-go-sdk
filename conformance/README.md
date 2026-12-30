@@ -174,7 +174,7 @@ An API error, built from an error answer of the API:
 
 | Key | Value |
 |---|---|
-| `kind` | The `code` of the first entry in `errors`, when it is one of the codes below. `unknown` for any other code, no code, or a body that is not an error document. |
+| `kind` | The `code` of the first entry in `errors`, when it is one of the `ApiError` codes in `api.json`. `unknown` for any other code, no code, or a body that is not an error document. |
 | `code` | That `code` as sent; `""` when there is none. |
 | `status` | The HTTP status. |
 | `category` | `meta.category`, which the spec requires on every error. `null` without it: no SDK keeps a category of its own for a code. |
@@ -194,7 +194,7 @@ Errors the SDK raises itself:
 | `list_paging` | A list cannot be read whole. | `retryable` |
 | `transport` | No answer arrived on any try of an API request. | none |
 | `storage` | A request to a presigned storage URL failed for good. | `status` (`null` when no answer arrived) |
-| `invalid_argument` | The caller's input cannot work: a missing or empty file, a file of another size than its Upload Session, an id that is empty, `.` or `..`. Nothing is sent. | none |
+| `invalid_argument` | The caller's input cannot work: a missing or empty file, a file of another size than its Upload Session, an id that is empty, `.` or `..`, a caller's key that is not 1 to 255 printable ASCII characters. Nothing is sent. | none |
 
 ## The rules behind the cases
 
@@ -246,7 +246,7 @@ Where the SDKs once differed, this is the rule. A change to one of them is made 
 - **Secrets.** A field is a credential when `api.json` marks it `secret` or `presigned`, in a request as in an answer, and by nothing else: no SDK decides it from a field's name. The mark comes from the spec's `format: password`; a field that should be hidden and is not gets the mark in Lakeview's spec. A marked field stays out of debug output, logs and stack traces. So does whatever can hold one: an answer's `included` can carry a related record with a secret, so it is hidden wherever a record's own secret would be, and it is handed only to a reader that reads it.
 - **Errors.** The kinds are the spec's codes, written by the generator. The category is the answer's `meta.category`.
 - **Nothing beside the core.** An SDK has one method per operation, the upload in parts, the webhook checks of this file, and what connects and reads lists. It exports no API address, reads no request object of a framework or runtime to check a webhook, and adds no second way to read a list where the language has one.
-- **Generators.** A generator prints what `api.json` says and keeps no list of names. It stops when two things it prints would get one name. A call that is not a GET and answers with a list is sent once and returns every record at once, never a list that pages; `scripts/read-spec.py` stops on one that pages, on a `FooData` beside a `FooRequest`, and on a query parameter `x` beside `filter[x]`, which a generator may print under one name.
+- **Generators.** A generator prints what `api.json` says and keeps no list of names. It stops when two things it prints would get one name. A call that is not a GET and answers with a list is sent once and returns every record at once, never a list that pages; `scripts/read-spec.py` stops on one that pages, on a `FooData` beside a `FooRequest`, and on a query parameter `x` or `x[]` beside `filter[x]`, which a generator may print under one name.
 
 ## Adding a case
 

@@ -3320,20 +3320,20 @@
   },
   {
     "id": "uploads/audio-track",
-    "about": "An audio track goes up like a Video: an Upload Session of its own, the parts without the API token, then a finalize call with every ETag and the file's length.",
+    "about": "An audio track goes up like a Video: an Upload Session of its own, the parts without the API token, then a finalize call with every ETag and the file's length. The content type is the caller's, whatever the file ending.",
     "kind": "call",
     "call": {
       "resource": "audioTracks",
       "method": "upload",
       "args": {
         "video_id": "vid-1",
-        "file": "spanish.mp3",
+        "file": "spanish.bin",
         "duration_seconds": 142,
         "content_type": "audio/mpeg"
       }
     },
     "files": {
-      "spanish.mp3": "0123456789"
+      "spanish.bin": "0123456789"
     },
     "exchanges": [
       {
@@ -3347,7 +3347,7 @@
           },
           "idempotency_key": "create",
           "json": {
-            "file_name": "spanish.mp3",
+            "file_name": "spanish.bin",
             "file_size": 10,
             "content_type": "audio/mpeg"
           }
