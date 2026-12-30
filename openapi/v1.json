@@ -26422,21 +26422,42 @@
                             "skipped": {
                                 "type": "array",
                                 "description": "Videos for which Engine refused requested files on this read. Empty when no files were skipped.",
+                                "examples": [
+                                    [
+                                        {
+                                            "video_id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                            "title": "Onboarding walkthrough",
+                                            "reason": "video_archived"
+                                        }
+                                    ]
+                                ],
                                 "items": {
                                     "type": "object",
                                     "properties": {
                                         "video_id": {
-                                            "type": "string"
+                                            "type": "string",
+                                            "description": "The id of the Video.",
+                                            "examples": [
+                                                "01jh8z3v4w5x6y7z8a9b0c1d2e"
+                                            ]
                                         },
                                         "title": {
-                                            "type": "string"
+                                            "type": "string",
+                                            "description": "The title of the Video.",
+                                            "examples": [
+                                                "Onboarding walkthrough"
+                                            ]
                                         },
                                         "reason": {
                                             "type": "string",
+                                            "description": "Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).",
                                             "enum": [
                                                 "video_archived",
                                                 "no_edition",
                                                 "video_deleted"
+                                            ],
+                                            "examples": [
+                                                "video_archived"
                                             ]
                                         }
                                     },
@@ -26863,21 +26884,42 @@
                                     "skipped": {
                                         "type": "array",
                                         "description": "Videos for which Engine refused requested files on this read. Empty when no files were skipped.",
+                                        "examples": [
+                                            [
+                                                {
+                                                    "video_id": "01jh8z3v4w5x6y7z8a9b0c1d2e",
+                                                    "title": "Onboarding walkthrough",
+                                                    "reason": "video_archived"
+                                                }
+                                            ]
+                                        ],
                                         "items": {
                                             "type": "object",
                                             "properties": {
                                                 "video_id": {
-                                                    "type": "string"
+                                                    "type": "string",
+                                                    "description": "The id of the Video.",
+                                                    "examples": [
+                                                        "01jh8z3v4w5x6y7z8a9b0c1d2e"
+                                                    ]
                                                 },
                                                 "title": {
-                                                    "type": "string"
+                                                    "type": "string",
+                                                    "description": "The title of the Video.",
+                                                    "examples": [
+                                                        "Onboarding walkthrough"
+                                                    ]
                                                 },
                                                 "reason": {
                                                     "type": "string",
+                                                    "description": "Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).",
                                                     "enum": [
                                                         "video_archived",
                                                         "no_edition",
                                                         "video_deleted"
+                                                    ],
+                                                    "examples": [
+                                                        "video_archived"
                                                     ]
                                                 }
                                             },

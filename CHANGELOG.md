@@ -6,7 +6,7 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 ### Added
 
-- `Skipped` on an Export Manifest: each video whose requested files were refused on this read, with its `VideoID`, `Title` and `Reason` (`video_archived`, `no_edition` or `video_deleted`).
+- `Skipped` on an Export Manifest: each video whose requested files were refused on this read, with its `VideoID`, `Title` and `Reason` (`video_archived`, `no_edition` or `video_deleted`), each with a doc comment.
 - `ErrOverageLimitReached`, the kind of a 402 error answer (category `quota`): the action would pass the most Overage the plan allows in a billing period. Lakeview support can raise that limit, or it resets with the next period.
 
 ## [0.6.0] - 2026-12-29
