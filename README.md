@@ -32,7 +32,7 @@ func main() {
 	client := lakeview.New(os.Getenv("LAKEVIEW_API_TOKEN"))
 
 	// Upload the file. The SDK splits it into parts and finishes the upload.
-	upload, err := client.Uploads.Start(ctx, "intro.mp4", lakeview.UploadOptions{})
+	upload, err := client.Uploads.Start(ctx, "intro.mp4", lakeview.VideoMimeTypeVideoMp4, lakeview.UploadOptions{})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -91,13 +91,12 @@ for video, err := range client.Videos.List(ctx, lakeview.VideosListParams{}) {
 
 ### Show upload progress
 
-`OnProgress` is called after each part. Return `false` from it to pause the upload, and continue later with `Uploads.Resume`.
+`OnProgress` is called after each part. You give the file's content type: the SDK reads nothing from the file's name.
 
 ```go
-upload, err := client.Uploads.Start(ctx, "intro.mp4", lakeview.UploadOptions{
-	OnProgress: func(progress lakeview.UploadProgress) bool {
+upload, err := client.Uploads.Start(ctx, "intro.mp4", lakeview.VideoMimeTypeVideoMp4, lakeview.UploadOptions{
+	OnProgress: func(progress lakeview.UploadProgress) {
 		fmt.Printf("%d of %d bytes\n", progress.BytesUploaded, progress.TotalBytes)
-		return true
 	},
 })
 if err != nil {
@@ -105,6 +104,8 @@ if err != nil {
 }
 fmt.Println(upload.Video.ID)
 ```
+
+An upload runs to its end or fails; cancel `ctx` to stop it. When it fails after its Upload Session exists, `upload.Session.ID` is set beside the error, and `Uploads.Resume` with that id sends the parts that are missing. To know the id before the first part goes up, make the session with `Uploads.CreateSession` and send the file with `Uploads.Resume`.
 
 ### Handle an error
 
@@ -241,7 +242,7 @@ for operation.Status == lakeview.OperationStatusQueued || operation.Status == la
 fmt.Println(operation.Status)
 ```
 
-`Videos.PreviewReprocess` asks what the same call would cost and changes nothing.
+`Videos.ReprocessDryRun` asks what the same call would cost and changes nothing.
 
 ### Export a video's files
 

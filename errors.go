@@ -15,43 +15,10 @@ type Kind string
 
 func (k Kind) Error() string { return "lakeview: " + string(k) }
 
-// The kinds of an error answer: one for each error code of the API, and
-// ErrUnknown for a code this version does not know.
-const (
-	ErrValidationFailed            Kind = "validation_failed"
-	ErrResourceNotFound            Kind = "resource_not_found"
-	ErrMethodNotAllowed            Kind = "method_not_allowed"
-	ErrIdempotencyKeyReused        Kind = "idempotency_key_reused"
-	ErrIdempotencyConflictInFlight Kind = "idempotency_conflict_in_flight"
-	ErrLiveStreamStateConflict     Kind = "live_stream_state_conflict"
-	ErrLiveEventNotLive            Kind = "live_event_not_live"
-	ErrEventFileWrongType          Kind = "event_file_wrong_type"
-	ErrEventFileTooLarge           Kind = "event_file_too_large"
-	ErrEventFileLimitReached       Kind = "event_file_limit_reached"
-	ErrEventFileInfected           Kind = "event_file_infected"
-	ErrConflict                    Kind = "conflict"
-	ErrRequestRejected             Kind = "request_rejected"
-	ErrForbidden                   Kind = "forbidden"
-	ErrMissingAbility              Kind = "missing_ability"
-	ErrTeamBlocked                 Kind = "team_blocked"
-	ErrUnauthenticated             Kind = "unauthenticated"
-	ErrRateLimited                 Kind = "rate_limited"
-	ErrStorageQuotaExceeded        Kind = "storage_quota_exceeded"
-	ErrFeatureNotOnPlan            Kind = "feature_not_on_plan"
-	ErrAllowanceExceeded           Kind = "allowance_exceeded"
-	ErrOverageBudgetExceeded       Kind = "overage_budget_exceeded"
-	ErrOverageLimitReached         Kind = "overage_limit_reached"
-	ErrLiveAllowanceExhausted      Kind = "live_allowance_exhausted"
-	ErrLiveConcurrencyLimitReached Kind = "live_concurrency_limit_reached"
-	ErrProviderBudgetExhausted     Kind = "provider_budget_exhausted"
-	ErrLiveCapacityUnavailable     Kind = "live_capacity_unavailable"
-	ErrLiveBridgeDispatchFailed    Kind = "live_bridge_dispatch_failed"
-	ErrUploadSizeUnverified        Kind = "upload_size_unverified"
-	ErrEventFileCheckUnavailable   Kind = "event_file_check_unavailable"
-	ErrServiceUnavailable          Kind = "service_unavailable"
-	ErrServerError                 Kind = "server_error"
-	ErrUnknown                     Kind = "unknown"
-)
+// ErrUnknown is the kind of an error answer whose code this version does not
+// know, or that has none. The kinds of the codes it knows are generated from
+// the API description, one for each code.
+const ErrUnknown Kind = "unknown"
 
 // The kinds of the errors this package raises itself.
 const (
@@ -68,34 +35,6 @@ const (
 	ErrInvalidArgument Kind = "invalid_argument"
 )
 
-// The categories that group the kinds of an error answer.
-const (
-	CategoryInvalidRequest = "invalid_request"
-	CategoryAuthentication = "authentication"
-	CategoryAuthorization  = "authorization"
-	CategoryRateLimit      = "rate_limit"
-	CategoryQuota          = "quota"
-	CategoryProvider       = "provider"
-	CategoryServer         = "server"
-)
-
-// The category a kind has when the answer names none.
-var kindCategories = map[Kind]string{
-	ErrValidationFailed: CategoryInvalidRequest, ErrResourceNotFound: CategoryInvalidRequest,
-	ErrMethodNotAllowed: CategoryInvalidRequest, ErrIdempotencyKeyReused: CategoryInvalidRequest,
-	ErrIdempotencyConflictInFlight: CategoryInvalidRequest, ErrLiveStreamStateConflict: CategoryInvalidRequest,
-	ErrLiveEventNotLive: CategoryInvalidRequest, ErrEventFileWrongType: CategoryInvalidRequest, ErrEventFileTooLarge: CategoryInvalidRequest,
-	ErrEventFileLimitReached: CategoryInvalidRequest, ErrEventFileInfected: CategoryInvalidRequest,
-	ErrConflict: CategoryInvalidRequest, ErrRequestRejected: CategoryInvalidRequest,
-	ErrForbidden: CategoryAuthorization, ErrMissingAbility: CategoryAuthorization, ErrTeamBlocked: CategoryAuthorization,
-	ErrUnauthenticated:      CategoryAuthentication,
-	ErrRateLimited:          CategoryRateLimit,
-	ErrStorageQuotaExceeded: CategoryQuota, ErrFeatureNotOnPlan: CategoryQuota, ErrAllowanceExceeded: CategoryQuota,
-	ErrOverageBudgetExceeded: CategoryQuota, ErrOverageLimitReached: CategoryQuota, ErrLiveAllowanceExhausted: CategoryQuota, ErrLiveConcurrencyLimitReached: CategoryQuota,
-	ErrProviderBudgetExhausted: CategoryProvider, ErrLiveCapacityUnavailable: CategoryProvider, ErrLiveBridgeDispatchFailed: CategoryProvider,
-	ErrUploadSizeUnverified: CategoryServer, ErrEventFileCheckUnavailable: CategoryServer, ErrServiceUnavailable: CategoryServer, ErrServerError: CategoryServer,
-}
-
 // Error is every error this package makes. Only a context's own error, when
 // it ends a call, is passed on as it is. A field is empty when it does not
 // apply or the answer did not carry it.
@@ -106,7 +45,9 @@ type Error struct {
 	// Code is the API's error code exactly as sent, known or not.
 	Code string
 	// Status is the HTTP status of the answer; 0 when no answer arrived.
-	Status      int
+	Status int
+	// Category is the group the API puts the error in, one of the Category
+	// constants. It is the answer's own word: empty when the answer has none.
 	Category    string
 	Title       string
 	Detail      string
@@ -220,11 +161,8 @@ func apiErrorFrom(status int, header http.Header, body []byte) *Error {
 		first := document.Errors[0]
 		e.Code, e.Title, e.Detail = text(first.Code), text(first.Title), text(first.Detail)
 		e.Remediation, e.Category, e.DocsURL = text(first.Meta.Remediation), text(first.Meta.Category), text(first.Links.About)
-		if category, known := kindCategories[Kind(e.Code)]; known {
+		if apiKinds[Kind(e.Code)] {
 			e.Kind = Kind(e.Code)
-			if e.Category == "" {
-				e.Category = category
-			}
 		}
 		if retryable, ok := first.Meta.Retryable.(bool); ok {
 			e.Retryable = retryable

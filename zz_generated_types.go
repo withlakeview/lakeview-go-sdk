@@ -713,6 +713,90 @@ func (v *DuplicateContentVideo) UnmarshalJSON(b []byte) error {
 	return decodeObject(b, (*plain)(v), "id", "title")
 }
 
+// The kinds of an error answer: one for each error code of the API. A code
+// this version does not list is ErrUnknown.
+const (
+	ErrValidationFailed            Kind = "validation_failed"
+	ErrUnauthenticated             Kind = "unauthenticated"
+	ErrForbidden                   Kind = "forbidden"
+	ErrMissingAbility              Kind = "missing_ability"
+	ErrTeamBlocked                 Kind = "team_blocked"
+	ErrResourceNotFound            Kind = "resource_not_found"
+	ErrMethodNotAllowed            Kind = "method_not_allowed"
+	ErrConflict                    Kind = "conflict"
+	ErrRequestRejected             Kind = "request_rejected"
+	ErrRateLimited                 Kind = "rate_limited"
+	ErrStorageQuotaExceeded        Kind = "storage_quota_exceeded"
+	ErrFeatureNotOnPlan            Kind = "feature_not_on_plan"
+	ErrProviderBudgetExhausted     Kind = "provider_budget_exhausted"
+	ErrAllowanceExceeded           Kind = "allowance_exceeded"
+	ErrOverageBudgetExceeded       Kind = "overage_budget_exceeded"
+	ErrOverageLimitReached         Kind = "overage_limit_reached"
+	ErrIdempotencyKeyReused        Kind = "idempotency_key_reused"
+	ErrIdempotencyConflictInFlight Kind = "idempotency_conflict_in_flight"
+	ErrLiveCapacityUnavailable     Kind = "live_capacity_unavailable"
+	ErrLiveAllowanceExhausted      Kind = "live_allowance_exhausted"
+	ErrLiveConcurrencyLimitReached Kind = "live_concurrency_limit_reached"
+	ErrLiveBridgeDispatchFailed    Kind = "live_bridge_dispatch_failed"
+	ErrLiveStreamStateConflict     Kind = "live_stream_state_conflict"
+	ErrLiveEventNotLive            Kind = "live_event_not_live"
+	ErrEventFileWrongType          Kind = "event_file_wrong_type"
+	ErrEventFileTooLarge           Kind = "event_file_too_large"
+	ErrEventFileLimitReached       Kind = "event_file_limit_reached"
+	ErrEventFileInfected           Kind = "event_file_infected"
+	ErrEventFileCheckUnavailable   Kind = "event_file_check_unavailable"
+	ErrUploadSizeUnverified        Kind = "upload_size_unverified"
+	ErrServiceUnavailable          Kind = "service_unavailable"
+	ErrServerError                 Kind = "server_error"
+)
+
+// apiKinds holds every kind the API has a code for.
+var apiKinds = map[Kind]bool{
+	ErrValidationFailed:            true,
+	ErrUnauthenticated:             true,
+	ErrForbidden:                   true,
+	ErrMissingAbility:              true,
+	ErrTeamBlocked:                 true,
+	ErrResourceNotFound:            true,
+	ErrMethodNotAllowed:            true,
+	ErrConflict:                    true,
+	ErrRequestRejected:             true,
+	ErrRateLimited:                 true,
+	ErrStorageQuotaExceeded:        true,
+	ErrFeatureNotOnPlan:            true,
+	ErrProviderBudgetExhausted:     true,
+	ErrAllowanceExceeded:           true,
+	ErrOverageBudgetExceeded:       true,
+	ErrOverageLimitReached:         true,
+	ErrIdempotencyKeyReused:        true,
+	ErrIdempotencyConflictInFlight: true,
+	ErrLiveCapacityUnavailable:     true,
+	ErrLiveAllowanceExhausted:      true,
+	ErrLiveConcurrencyLimitReached: true,
+	ErrLiveBridgeDispatchFailed:    true,
+	ErrLiveStreamStateConflict:     true,
+	ErrLiveEventNotLive:            true,
+	ErrEventFileWrongType:          true,
+	ErrEventFileTooLarge:           true,
+	ErrEventFileLimitReached:       true,
+	ErrEventFileInfected:           true,
+	ErrEventFileCheckUnavailable:   true,
+	ErrUploadSizeUnverified:        true,
+	ErrServiceUnavailable:          true,
+	ErrServerError:                 true,
+}
+
+// The categories the API groups its errors in, as Error.Category holds them.
+const (
+	CategoryInvalidRequest = "invalid_request"
+	CategoryAuthentication = "authentication"
+	CategoryAuthorization  = "authorization"
+	CategoryRateLimit      = "rate_limit"
+	CategoryQuota          = "quota"
+	CategoryProvider       = "provider"
+	CategoryServer         = "server"
+)
+
 // EventFile is a event-file in the Lakeview API.
 type EventFile struct {
 	ID string `json:"-"`

@@ -2553,7 +2553,7 @@
   },
   {
     "id": "errors/validation_failed-without-meta",
-    "about": "Without `meta`, `validation_failed` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `validation_failed` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -2598,7 +2598,7 @@
         "kind": "validation_failed",
         "code": "validation_failed",
         "status": 422,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -2607,7 +2607,7 @@
   },
   {
     "id": "errors/unauthenticated-without-meta",
-    "about": "Without `meta`, `unauthenticated` gets its own category `authentication` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `unauthenticated` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -2652,7 +2652,7 @@
         "kind": "unauthenticated",
         "code": "unauthenticated",
         "status": 401,
-        "category": "authentication",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -2661,7 +2661,7 @@
   },
   {
     "id": "errors/forbidden-without-meta",
-    "about": "Without `meta`, `forbidden` gets its own category `authorization` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `forbidden` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -2706,7 +2706,7 @@
         "kind": "forbidden",
         "code": "forbidden",
         "status": 403,
-        "category": "authorization",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -2715,7 +2715,7 @@
   },
   {
     "id": "errors/missing_ability-without-meta",
-    "about": "Without `meta`, `missing_ability` gets its own category `authorization` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `missing_ability` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -2760,7 +2760,7 @@
         "kind": "missing_ability",
         "code": "missing_ability",
         "status": 403,
-        "category": "authorization",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -2769,7 +2769,7 @@
   },
   {
     "id": "errors/team_blocked-without-meta",
-    "about": "Without `meta`, `team_blocked` gets its own category `authorization` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `team_blocked` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -2814,7 +2814,7 @@
         "kind": "team_blocked",
         "code": "team_blocked",
         "status": 403,
-        "category": "authorization",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -2823,7 +2823,7 @@
   },
   {
     "id": "errors/resource_not_found-without-meta",
-    "about": "Without `meta`, `resource_not_found` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `resource_not_found` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -2868,7 +2868,7 @@
         "kind": "resource_not_found",
         "code": "resource_not_found",
         "status": 404,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -2877,7 +2877,7 @@
   },
   {
     "id": "errors/method_not_allowed-without-meta",
-    "about": "Without `meta`, `method_not_allowed` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `method_not_allowed` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -2922,7 +2922,7 @@
         "kind": "method_not_allowed",
         "code": "method_not_allowed",
         "status": 405,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -2931,7 +2931,7 @@
   },
   {
     "id": "errors/rate_limited-without-meta",
-    "about": "Without `meta`, `rate_limited` gets its own category `rate_limit` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `rate_limited` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3034,7 +3034,7 @@
         "kind": "rate_limited",
         "code": "rate_limited",
         "status": 429,
-        "category": "rate_limit",
+        "category": null,
         "remediation": null,
         "retryable": true,
         "retry_after_seconds": null
@@ -3043,7 +3043,7 @@
   },
   {
     "id": "errors/storage_quota_exceeded-without-meta",
-    "about": "Without `meta`, `storage_quota_exceeded` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `storage_quota_exceeded` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3088,7 +3088,7 @@
         "kind": "storage_quota_exceeded",
         "code": "storage_quota_exceeded",
         "status": 402,
-        "category": "quota",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3097,7 +3097,7 @@
   },
   {
     "id": "errors/feature_not_on_plan-without-meta",
-    "about": "Without `meta`, `feature_not_on_plan` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `feature_not_on_plan` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3142,7 +3142,7 @@
         "kind": "feature_not_on_plan",
         "code": "feature_not_on_plan",
         "status": 402,
-        "category": "quota",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3151,7 +3151,7 @@
   },
   {
     "id": "errors/allowance_exceeded-without-meta",
-    "about": "Without `meta`, `allowance_exceeded` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `allowance_exceeded` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3196,7 +3196,7 @@
         "kind": "allowance_exceeded",
         "code": "allowance_exceeded",
         "status": 402,
-        "category": "quota",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3205,7 +3205,7 @@
   },
   {
     "id": "errors/overage_budget_exceeded-without-meta",
-    "about": "Without `meta`, `overage_budget_exceeded` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `overage_budget_exceeded` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3250,7 +3250,7 @@
         "kind": "overage_budget_exceeded",
         "code": "overage_budget_exceeded",
         "status": 402,
-        "category": "quota",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3259,7 +3259,7 @@
   },
   {
     "id": "errors/overage_limit_reached-without-meta",
-    "about": "Without `meta`, `overage_limit_reached` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `overage_limit_reached` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3304,7 +3304,7 @@
         "kind": "overage_limit_reached",
         "code": "overage_limit_reached",
         "status": 402,
-        "category": "quota",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3313,7 +3313,7 @@
   },
   {
     "id": "errors/provider_budget_exhausted-without-meta",
-    "about": "Without `meta`, `provider_budget_exhausted` gets its own category `provider` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `provider_budget_exhausted` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3416,7 +3416,7 @@
         "kind": "provider_budget_exhausted",
         "code": "provider_budget_exhausted",
         "status": 503,
-        "category": "provider",
+        "category": null,
         "remediation": null,
         "retryable": true,
         "retry_after_seconds": null
@@ -3425,7 +3425,7 @@
   },
   {
     "id": "errors/idempotency_key_reused-without-meta",
-    "about": "Without `meta`, `idempotency_key_reused` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `idempotency_key_reused` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3470,7 +3470,7 @@
         "kind": "idempotency_key_reused",
         "code": "idempotency_key_reused",
         "status": 422,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3479,7 +3479,7 @@
   },
   {
     "id": "errors/idempotency_conflict_in_flight-without-meta",
-    "about": "Without `meta`, `idempotency_conflict_in_flight` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `idempotency_conflict_in_flight` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3524,7 +3524,7 @@
         "kind": "idempotency_conflict_in_flight",
         "code": "idempotency_conflict_in_flight",
         "status": 409,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3533,7 +3533,7 @@
   },
   {
     "id": "errors/live_capacity_unavailable-without-meta",
-    "about": "Without `meta`, `live_capacity_unavailable` gets its own category `provider` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `live_capacity_unavailable` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3636,7 +3636,7 @@
         "kind": "live_capacity_unavailable",
         "code": "live_capacity_unavailable",
         "status": 503,
-        "category": "provider",
+        "category": null,
         "remediation": null,
         "retryable": true,
         "retry_after_seconds": null
@@ -3645,7 +3645,7 @@
   },
   {
     "id": "errors/live_allowance_exhausted-without-meta",
-    "about": "Without `meta`, `live_allowance_exhausted` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `live_allowance_exhausted` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3690,7 +3690,7 @@
         "kind": "live_allowance_exhausted",
         "code": "live_allowance_exhausted",
         "status": 402,
-        "category": "quota",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3699,7 +3699,7 @@
   },
   {
     "id": "errors/live_concurrency_limit_reached-without-meta",
-    "about": "Without `meta`, `live_concurrency_limit_reached` gets its own category `quota` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `live_concurrency_limit_reached` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3744,7 +3744,7 @@
         "kind": "live_concurrency_limit_reached",
         "code": "live_concurrency_limit_reached",
         "status": 409,
-        "category": "quota",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3753,7 +3753,7 @@
   },
   {
     "id": "errors/live_bridge_dispatch_failed-without-meta",
-    "about": "Without `meta`, `live_bridge_dispatch_failed` gets its own category `provider` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `live_bridge_dispatch_failed` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3856,7 +3856,7 @@
         "kind": "live_bridge_dispatch_failed",
         "code": "live_bridge_dispatch_failed",
         "status": 502,
-        "category": "provider",
+        "category": null,
         "remediation": null,
         "retryable": true,
         "retry_after_seconds": null
@@ -3865,7 +3865,7 @@
   },
   {
     "id": "errors/live_stream_state_conflict-without-meta",
-    "about": "Without `meta`, `live_stream_state_conflict` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `live_stream_state_conflict` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3910,7 +3910,7 @@
         "kind": "live_stream_state_conflict",
         "code": "live_stream_state_conflict",
         "status": 409,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3919,7 +3919,7 @@
   },
   {
     "id": "errors/live_event_not_live-without-meta",
-    "about": "Without `meta`, `live_event_not_live` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `live_event_not_live` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -3964,7 +3964,7 @@
         "kind": "live_event_not_live",
         "code": "live_event_not_live",
         "status": 409,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -3973,7 +3973,7 @@
   },
   {
     "id": "errors/event_file_wrong_type-without-meta",
-    "about": "Without `meta`, `event_file_wrong_type` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `event_file_wrong_type` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4018,7 +4018,7 @@
         "kind": "event_file_wrong_type",
         "code": "event_file_wrong_type",
         "status": 422,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -4027,7 +4027,7 @@
   },
   {
     "id": "errors/event_file_too_large-without-meta",
-    "about": "Without `meta`, `event_file_too_large` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `event_file_too_large` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4072,7 +4072,7 @@
         "kind": "event_file_too_large",
         "code": "event_file_too_large",
         "status": 422,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -4081,7 +4081,7 @@
   },
   {
     "id": "errors/event_file_limit_reached-without-meta",
-    "about": "Without `meta`, `event_file_limit_reached` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `event_file_limit_reached` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4126,7 +4126,7 @@
         "kind": "event_file_limit_reached",
         "code": "event_file_limit_reached",
         "status": 409,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -4135,7 +4135,7 @@
   },
   {
     "id": "errors/event_file_infected-without-meta",
-    "about": "Without `meta`, `event_file_infected` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `event_file_infected` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4180,7 +4180,7 @@
         "kind": "event_file_infected",
         "code": "event_file_infected",
         "status": 422,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -4189,7 +4189,7 @@
   },
   {
     "id": "errors/event_file_check_unavailable-without-meta",
-    "about": "Without `meta`, `event_file_check_unavailable` gets its own category `server` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `event_file_check_unavailable` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4292,7 +4292,7 @@
         "kind": "event_file_check_unavailable",
         "code": "event_file_check_unavailable",
         "status": 503,
-        "category": "server",
+        "category": null,
         "remediation": null,
         "retryable": true,
         "retry_after_seconds": null
@@ -4301,7 +4301,7 @@
   },
   {
     "id": "errors/upload_size_unverified-without-meta",
-    "about": "Without `meta`, `upload_size_unverified` gets its own category `server` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `upload_size_unverified` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4404,7 +4404,7 @@
         "kind": "upload_size_unverified",
         "code": "upload_size_unverified",
         "status": 503,
-        "category": "server",
+        "category": null,
         "remediation": null,
         "retryable": true,
         "retry_after_seconds": null
@@ -4413,7 +4413,7 @@
   },
   {
     "id": "errors/service_unavailable-without-meta",
-    "about": "Without `meta`, `service_unavailable` gets its own category `server` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `service_unavailable` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4516,7 +4516,7 @@
         "kind": "service_unavailable",
         "code": "service_unavailable",
         "status": 503,
-        "category": "server",
+        "category": null,
         "remediation": null,
         "retryable": true,
         "retry_after_seconds": null
@@ -4525,7 +4525,7 @@
   },
   {
     "id": "errors/server_error-without-meta",
-    "about": "Without `meta`, `server_error` gets its own category `server` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `server_error` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4628,7 +4628,7 @@
         "kind": "server_error",
         "code": "server_error",
         "status": 500,
-        "category": "server",
+        "category": null,
         "remediation": null,
         "retryable": true,
         "retry_after_seconds": null
@@ -4637,7 +4637,7 @@
   },
   {
     "id": "errors/conflict-without-meta",
-    "about": "Without `meta`, `conflict` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `conflict` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4682,7 +4682,7 @@
         "kind": "conflict",
         "code": "conflict",
         "status": 409,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -4691,7 +4691,7 @@
   },
   {
     "id": "errors/request_rejected-without-meta",
-    "about": "Without `meta`, `request_rejected` gets its own category `invalid_request` and is retryable only on a 429 or a 5xx.",
+    "about": "Without `meta`, `request_rejected` has no category and is retryable only on a 429 or a 5xx.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -4736,7 +4736,7 @@
         "kind": "request_rejected",
         "code": "request_rejected",
         "status": 415,
-        "category": "invalid_request",
+        "category": null,
         "remediation": null,
         "retryable": false,
         "retry_after_seconds": null
@@ -5210,7 +5210,7 @@
       "error": {
         "kind": "rate_limited",
         "status": 429,
-        "category": "rate_limit",
+        "category": null,
         "retryable": false
       }
     }

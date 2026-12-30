@@ -24,17 +24,13 @@ type UploadProgress struct {
 
 // UploadOptions are the optional settings of Uploads.Start and Uploads.Resume.
 type UploadOptions struct {
-	// ContentType is the file's media type. Empty means it is taken from the
-	// file ending: mp4, webm, mov, qt, mkv or ts. Resume does not use it.
-	ContentType VideoMimeType
 	// SourceMetadata is what the caller knows about the file. Lakeview
 	// measures the duration and the resolution when they are left out.
 	SourceMetadata UploadsFinalizeParamsSourceMetadata
 	// FolderID puts the new Video in a Folder. Empty means the top level.
 	FolderID string
-	// OnProgress is called after each part. Return false to pause the upload;
-	// continue it later with Uploads.Resume.
-	OnProgress func(UploadProgress) bool
+	// OnProgress is called after each part.
+	OnProgress func(UploadProgress)
 }
 
 // UploadResult is the outcome of Uploads.Start and Uploads.Resume. When an
@@ -42,33 +38,30 @@ type UploadOptions struct {
 // the error with Session set, so Uploads.Resume can continue it.
 type UploadResult struct {
 	Session UploadSession
-	// Video is the new Video, or nil when OnProgress paused the upload.
+	// Video is the new Video. It is nil only in a result returned beside an error.
 	Video *Video
 }
 
-var videoContentTypes = map[string]VideoMimeType{
-	".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".qt": "video/quicktime",
-	".mkv": "video/x-matroska", ".ts": "video/mp2t",
-}
-
-var audioContentTypes = map[string]AudioTrackMimeType{".aac": "audio/aac", ".mp3": "audio/mpeg", ".wav": "audio/wav"}
-
 // Start uploads a file as a new Video: it creates an Upload Session, sends
 // the file to storage one part at a time and finalizes the session.
-func (s *UploadsService) Start(ctx context.Context, filePath string, options UploadOptions) (*UploadResult, error) {
+// contentType is the file's media type, sent as it is: Lakeview says which
+// types it takes, and nothing is read from the file's name.
+//
+// An upload runs to its end or fails. To stop one, cancel ctx. To continue
+// one that failed, call Uploads.Resume with the id of its Upload Session: the
+// result beside the error has it, and a caller who needs the id before the
+// first part goes up makes the session with Uploads.CreateSession and sends
+// the file with Uploads.Resume.
+func (s *UploadsService) Start(ctx context.Context, filePath string, contentType VideoMimeType, options UploadOptions) (*UploadResult, error) {
 	if err := refuseOwnKey(ctx); err != nil {
 		return nil, err
+	}
+	if contentType == "" {
+		return nil, invalidArgument("an upload needs the file's content type, such as video/mp4")
 	}
 	size, err := fileSize(filePath)
 	if err != nil {
 		return nil, err
-	}
-	contentType := options.ContentType
-	if contentType == "" {
-		ending := strings.ToLower(filepath.Ext(filePath))
-		if contentType = videoContentTypes[ending]; contentType == "" {
-			return nil, invalidArgument("no content type is known for the file ending %q; set UploadOptions.ContentType", ending)
-		}
 	}
 	session, err := s.CreateSession(ctx, UploadsCreateSessionParams{FileName: filepath.Base(filePath), FileSize: size, ContentType: contentType})
 	if err != nil {
@@ -77,8 +70,9 @@ func (s *UploadsService) Start(ctx context.Context, filePath string, options Upl
 	return s.finish(ctx, session, filePath, options)
 }
 
-// Resume continues an upload that was paused or interrupted, sending only the
-// parts the server does not have yet. The file must be the one the session
+// Resume continues an upload that was interrupted, or sends the file of an
+// Upload Session made with Uploads.CreateSession, sending only the parts the
+// server does not have yet. The file must be the one the session
 // was started for.
 func (s *UploadsService) Resume(ctx context.Context, uploadSessionID, filePath string, options UploadOptions) (*UploadResult, error) {
 	if err := refuseOwnKey(ctx); err != nil {
@@ -97,7 +91,7 @@ func (s *UploadsService) Resume(ctx context.Context, uploadSessionID, filePath s
 func (s *UploadsService) finish(ctx context.Context, session *UploadSession, filePath string, options UploadOptions) (*UploadResult, error) {
 	result := &UploadResult{Session: *session}
 	parts, err := s.c.uploadParts(ctx, filePath, session, options.OnProgress)
-	if err != nil || parts == nil {
+	if err != nil {
 		return result, err
 	}
 	params := UploadsFinalizeParams{SourceMetadata: &options.SourceMetadata}
@@ -122,20 +116,19 @@ func (s *UploadsService) finish(ctx context.Context, session *UploadSession, fil
 	return result, nil
 }
 
-// Upload sends an audio file as a new Audio Track of a Video. The file ending
-// must be aac, mp3 or wav, and durationSeconds is the track's length.
-func (s *AudioTracksService) Upload(ctx context.Context, videoID, filePath string, durationSeconds int64) (*AudioTrack, error) {
+// Upload sends an audio file as a new Audio Track of a Video. contentType is
+// the file's media type, sent as it is, and durationSeconds is the track's
+// length.
+func (s *AudioTracksService) Upload(ctx context.Context, videoID, filePath string, contentType AudioTrackMimeType, durationSeconds int64) (*AudioTrack, error) {
 	if err := refuseOwnKey(ctx); err != nil {
 		return nil, err
+	}
+	if contentType == "" {
+		return nil, invalidArgument("an audio track upload needs the file's content type, such as audio/mpeg")
 	}
 	size, err := fileSize(filePath)
 	if err != nil {
 		return nil, err
-	}
-	ending := strings.ToLower(filepath.Ext(filePath))
-	contentType := audioContentTypes[ending]
-	if contentType == "" {
-		return nil, invalidArgument("cannot upload %q as an audio track: Lakeview accepts aac, mp3 and wav", ending)
 	}
 	session, err := s.CreateUpload(ctx, videoID, AudioTracksCreateUploadParams{FileName: filepath.Base(filePath), FileSize: size, ContentType: contentType})
 	if err != nil {
@@ -166,9 +159,8 @@ type uploadedPart struct {
 }
 
 // uploadParts sends every part the server still misses, in the order the
-// server lists them, and returns all parts in ascending order. It returns nil
-// parts when onProgress paused the upload.
-func (c *Client) uploadParts(ctx context.Context, filePath string, session *UploadSession, onProgress func(UploadProgress) bool) ([]uploadedPart, error) {
+// server lists them, and returns all parts in ascending order.
+func (c *Client) uploadParts(ctx context.Context, filePath string, session *UploadSession, onProgress func(UploadProgress)) ([]uploadedPart, error) {
 	size, err := fileSize(filePath)
 	if err != nil {
 		return nil, err
@@ -200,8 +192,8 @@ func (c *Client) uploadParts(ctx context.Context, filePath string, session *Uplo
 		parts = append(parts, uploadedPart{PartNumber: part.PartNumber, ETag: etag})
 		progress.BytesUploaded += partLength(part.PartNumber)
 		progress.PartsCompleted++
-		if onProgress != nil && !onProgress(progress) {
-			return nil, nil
+		if onProgress != nil {
+			onProgress(progress)
 		}
 	}
 	sort.Slice(parts, func(i, j int) bool { return parts[i].PartNumber < parts[j].PartNumber })

@@ -117,6 +117,7 @@ func Generate(apiJSON []byte) (files map[string][]byte, err error) {
 		g.operation(op, pascal(op.Method))
 	}
 	g.emitIncluded()
+	g.emitErrorKinds()
 
 	var types strings.Builder
 	types.WriteString(header + "import (\n\"encoding/json\"\n\"fmt\"\n)\n\n")
@@ -148,6 +149,37 @@ func Generate(apiJSON []byte) (files map[string][]byte, err error) {
 		files[name] = formatted
 	}
 	return files, nil
+}
+
+// emitErrorKinds writes a Kind for each error code of the API and a constant
+// for each category, from the error document's own lists.
+func (g *generator) emitErrorKinds() {
+	document := g.schemas["ApiError"]
+	if document == nil || document.field("errors") == nil || document.field("errors").Items == nil {
+		panic("no ApiError schema with a list of errors")
+	}
+	entry := document.field("errors").Items
+	code, meta := entry.field("code"), entry.field("meta")
+	if code == nil || len(code.Enum) == 0 || meta == nil || meta.field("category") == nil || len(meta.field("category").Enum) == 0 {
+		panic("the ApiError schema does not list its codes and categories")
+	}
+	var b, known strings.Builder
+	b.WriteString("// The kinds of an error answer: one for each error code of the API. A code\n// this version does not list is ErrUnknown.\nconst (\n")
+	for _, value := range code.Enum {
+		constant := "Err" + pascal(value)
+		g.claim([]string{constant}, "the error kind "+value)
+		fmt.Fprintf(&b, "%s Kind = %q\n", constant, value)
+		fmt.Fprintf(&known, "%s: true,\n", constant)
+	}
+	fmt.Fprintf(&b, ")\n\n// apiKinds holds every kind the API has a code for.\nvar apiKinds = map[Kind]bool{\n%s}\n\n", known.String())
+	b.WriteString("// The categories the API groups its errors in, as Error.Category holds them.\nconst (\n")
+	for _, value := range meta.field("category").Enum {
+		constant := "Category" + pascal(value)
+		g.claim([]string{constant}, "the error category "+value)
+		fmt.Fprintf(&b, "%s = %q\n", constant, value)
+	}
+	b.WriteString(")\n")
+	g.types["ErrKinds"] = b.String()
 }
 
 // claim returns the first of the names that is free or already holds the
@@ -593,7 +625,16 @@ func (g *generator) operation(op apiOperation, method string) {
 
 	// The private builder turns the arguments into a request.
 	w := &g.ops
-	builder := lowerFirst(method) + "Request"
+	// A method of a service has a name no other of its methods has: two
+	// operations, or one and the dry run of another, must not print as one.
+	only := func(name string) string {
+		if _, taken := g.sigs[service+"."+name]; taken {
+			panic("two methods named " + service + "." + name)
+		}
+		g.sigs[service+"."+name] = "a method"
+		return name
+	}
+	builder := only(lowerFirst(method) + "Request")
 	fmt.Fprintf(w, "func (s *%s) %s(%s) (*request, error) {\n%sr := &request{method: %q, path: %s, query: url.Values{}}\n", service, builder, strings.Join(args, ", "), checks.String(), verb, expression)
 	for _, f := range fields {
 		switch {
@@ -640,7 +681,7 @@ func (g *generator) operation(op apiOperation, method string) {
 	}
 	doc += ".\n"
 	open := func(name, note, returns, failed string) {
-		fmt.Fprintf(w, doc, name, note)
+		fmt.Fprintf(w, doc, only(name), note)
 		fmt.Fprintf(w, "func (s *%s) %s(%s) %s {\nr, err := %s\nif err != nil {\nreturn %s\n}\n", service, name, signature, returns, call, failed)
 	}
 
@@ -655,19 +696,23 @@ func (g *generator) operation(op apiOperation, method string) {
 		open(method, "", "(*"+main.result+", error)", "nil, err")
 		fmt.Fprintf(w, "var out %s\nif err := s.c.call(ctx, r, %s); err != nil {\nreturn nil, err\n}\nreturn &out, nil\n}\n\n", main.result, main.target)
 	case "pages", "cursor":
-		pageName := method + "Page"
+		// A write is sent once: a list it answers with comes whole.
+		if verb != "GET" {
+			panic(op.OperationID + " is not a GET and answers with a list that pages")
+		}
+		pageName := only(method + "Page")
 		step, set, lister, identity := "page int", `r.query.Set("page", strconv.Itoa(page))`, "listPages", fmt.Sprintf(", func(v %s) string { return v.ID }", main.item)
 		if main.kind == "cursor" {
 			step, set, lister, identity = "cursor string", "if cursor != \"\" {\nr.query.Set(\"cursor\", cursor)\n}", "listCursor["+main.item+"]", ""
 		}
-		fmt.Fprintf(w, doc, method, ", page after page until the list ends")
+		fmt.Fprintf(w, doc, only(method), ", page after page until the list ends")
 		fmt.Fprintf(w, "func (s *%s) %s(%s) iter.Seq2[%s, error] {\nreturn %s(ctx, s.c, func(%s) (*request, error) {\nr, err := %s\nif err != nil {\nreturn nil, err\n}\n%s\nreturn r, nil\n}%s)\n}\n\n", service, method, signature, main.item, lister, step, call, set, identity)
 		fmt.Fprintf(w, doc, pageName, " for one page")
 		fmt.Fprintf(w, "func (s *%s) %s(%s, %s) (*%s, error) {\nr, err := %s\nif err != nil {\nreturn nil, err\n}\n%s\nvar out %s\nif err := s.c.call(ctx, r, &out); err != nil {\nreturn nil, err\n}\nreturn &out, nil\n}\n\n", service, pageName, signature, step, main.result, call, set, main.result)
 	}
 	if op.DryRunAnswer != nil {
-		dry := g.answer(resource, "Preview"+method, op.DryRunAnswer)
-		open("Preview"+method, " as a dry run that changes nothing and returns what the call would cost", "(*"+dry.result+", error)", "nil, err")
+		dry := g.answer(resource, method+"DryRun", op.DryRunAnswer)
+		open(method+"DryRun", " as a dry run that changes nothing and returns what the call would cost", "(*"+dry.result+", error)", "nil, err")
 		fmt.Fprintf(w, "r.dryRun = true\nvar out %s\nif err := s.c.call(ctx, r, %s); err != nil {\nreturn nil, err\n}\nreturn &out, nil\n}\n\n", dry.result, dry.target)
 	}
 }

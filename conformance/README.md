@@ -154,9 +154,9 @@ The names are the PHP SDK's, as in `names.json`; use your language's casing. Arg
 | `videos.renditions` | `video_id` | `{ "ids" }`: the id of every Rendition, in order |
 | `videos.list` | `tags?`, `include?`: each a list of words, for the `filter[tags]` and `include` parameters | `{ "ids" }`: the id of every Video, in order |
 | `stats.dailyRows` | none | `{ "ids" }`: the id of every Daily Row, in order |
-| `uploads.start` | `file`, `content_type?`, `source_metadata?`, `folder_id?`, `pause_after?` | `{ "complete", "session_id", "video_id" }`; `video_id` is `null` when paused |
-| `uploads.resume` | `upload_session_id`, `file`, `pause_after?` | the same |
-| `audioTracks.upload` | `video_id`, `file`, `duration_seconds` | `{ "id" }` of the Audio Track |
+| `uploads.start` | `file`, `content_type`, `source_metadata?`, `folder_id?` | `{ "session_id", "video_id" }` |
+| `uploads.resume` | `upload_session_id`, `file` | the same |
+| `audioTracks.upload` | `video_id`, `file`, `content_type`, `duration_seconds` | `{ "id" }` of the Audio Track |
 | `liveEvents.list` | none | `{ "ids" }`: the id of every Live Event, in order |
 | `liveEvents.createRegistration` | `live_event_id`, `first_name`, `last_name`, `email`, `notify?` | `{ "id", "join_url" }` of the Registration |
 | `liveStreams.prepare` | `live_stream_id` | `{ "id", "preparation" }` of the Live Stream; `preparation` as the API sent it, or `null` |
@@ -165,7 +165,6 @@ The names are the PHP SDK's, as in `names.json`; use your language's casing. Arg
 - `idempotency_key` is the caller's own key, given the way the SDK takes one.
 - `liveEvents.createRegistration` sends `first_name`, `last_name` and `email` as a JSON body, and `notify` only when it is given.
 - A list that the SDK hands out as an iterator or a stream is read to its end. An error on the way is the call's error.
-- `pause_after: n` means the progress callback asks to pause when it receives event number `n`, counting from 1. Without it the callback never asks.
 
 ### Errors
 
@@ -175,28 +174,17 @@ An API error, built from an error answer of the API:
 
 | Key | Value |
 |---|---|
-| `kind` | The `code` of the first entry in `errors`, when the SDK knows it (see the table below). `unknown` for any other code, no code, or a body that is not an error document. |
+| `kind` | The `code` of the first entry in `errors`, when it is one of the codes below. `unknown` for any other code, no code, or a body that is not an error document. |
 | `code` | That `code` as sent; `""` when there is none. |
 | `status` | The HTTP status. |
-| `category` | `meta.category`; without it, the kind's own category from the table below. |
+| `category` | `meta.category`, which the spec requires on every error. `null` without it: no SDK keeps a category of its own for a code. |
 | `title`, `detail` | The entry's `title` and `detail`. |
 | `remediation` | `meta.remediation`. |
 | `retryable` | `meta.retryable` when it is a boolean; otherwise true only for a 429 or a 5xx. |
 | `retry_after_seconds` | `meta.retry_after_seconds`, or else the `Retry-After` header, rounded up to whole seconds and kept between 1 and 300. `null` when neither is a number. |
 | `docs_url` | `links.about`. |
 
-| Kind (and code) | Own category |
-|---|---|
-| `validation_failed`, `resource_not_found`, `method_not_allowed`, `idempotency_key_reused`, `idempotency_conflict_in_flight`, `live_stream_state_conflict`, `live_event_not_live`, `event_file_wrong_type`, `event_file_too_large`, `event_file_limit_reached`, `event_file_infected`, `conflict`, `request_rejected` | `invalid_request` |
-| `forbidden`, `missing_ability`, `team_blocked` | `authorization` |
-| `unauthenticated` | `authentication` |
-| `rate_limited` | `rate_limit` |
-| `storage_quota_exceeded`, `feature_not_on_plan`, `allowance_exceeded`, `overage_budget_exceeded`, `overage_limit_reached`, `live_allowance_exhausted`, `live_concurrency_limit_reached` | `quota` |
-| `provider_budget_exhausted`, `live_capacity_unavailable`, `live_bridge_dispatch_failed` | `provider` |
-| `upload_size_unverified`, `event_file_check_unavailable`, `service_unavailable`, `server_error` | `server` |
-| `unknown` | none (`null`) |
-
-The codes are the `code` enum of `ApiError` in `openapi/v1.json`. `cases/errors.json` has two cases for each.
+The codes are the `code` enum of `ApiError`, which `api.json` carries. Each SDK's generator writes its kinds from that list; none is copied by hand. `cases/errors.json` has two cases for each.
 
 Errors the SDK raises itself:
 
@@ -206,7 +194,7 @@ Errors the SDK raises itself:
 | `list_paging` | A list cannot be read whole. | `retryable` |
 | `transport` | No answer arrived on any try of an API request. | none |
 | `storage` | A request to a presigned storage URL failed for good. | `status` (`null` when no answer arrived) |
-| `invalid_argument` | The caller's input cannot work: a missing or empty file, a file ending with no known content type, a file of another size than its Upload Session, an id that is empty, `.` or `..`. Nothing is sent. | none |
+| `invalid_argument` | The caller's input cannot work: a missing or empty file, a file of another size than its Upload Session, an id that is empty, `.` or `..`. Nothing is sent. | none |
 
 ## The rules behind the cases
 
@@ -216,7 +204,7 @@ The cases are examples of these rules. Build the rule, not the example.
 
 **Retries.** An API request is sent at most 3 times. It is sent again when no answer arrived, or when the answer is an error that is `retryable` as defined above. Before try 2 the SDK waits 250 ms and before try 3 it waits 500 ms; when the failed answer has a `retry_after_seconds` (as defined above, so already between 1 and 300), that many seconds are added to the wait. After the last try the answer becomes the error, or `transport` when there was none.
 
-**Idempotency.** Every POST, PUT, PATCH and DELETE to the API carries an `Idempotency-Key` header with a fresh random value (a UUID), and every try of that request carries the same one. A GET carries none. Two calls never share a key, unless the caller gives one of its own: that is sent as it is, to repeat a write safely from another call or process. It is 1 to 255 printable ASCII characters (space to `~`). The header goes on every write, also on the few whose `idempotency_key` in `api.json` is false: those routes ignore it.
+**Idempotency.** Every POST, PUT, PATCH and DELETE to the API carries an `Idempotency-Key` header with a fresh random value (a UUID), and every try of that request carries the same one. A GET carries none. Two calls never share a key, unless the caller gives one of its own: that is sent as it is, to repeat a write safely from another call or process. It is 1 to 255 printable ASCII characters (space to `~`); any other is `invalid_argument`. Every call that is one write takes the caller's key, in every SDK. The header goes on every write, also on the few whose `idempotency_key` in `api.json` is false: those routes ignore it, the caller's key included, and the SDK's text for the key says so. A call that is several writes (`uploads.start`, `uploads.resume`, `audioTracks.upload`) takes no key of the caller's: one key cannot stand for them all.
 
 **Page-numbered lists** (`meta.last_page`, `meta.total`). Ask for `page=1`, `2`, and on up to `meta.last_page`; return all items as one list. An item seen twice is kept once, at the place it was last read. Then:
 
@@ -227,9 +215,11 @@ The cases are examples of these rules. Build the rule, not the example.
 
 **Cursor lists** (`meta.next_cursor`). Ask without `cursor`, then with each `meta.next_cursor` as `cursor`, until it is null. A page without the `next_cursor` key is `missing_field`. An empty cursor, or one already followed, is `list_paging`, not retryable.
 
-**Uploads.** `POST /uploads` with `file_name`, `file_size` and `content_type` returns the Upload Session with, in its attributes, a presigned URL for each part still missing (`presigned_urls`) and the parts the server already has (`completed_parts`). The part size is the session's `part_size`. Each part is PUT to its URL with `Content-Type: application/octet-stream`, without the API token, in the order the server lists the URLs. The `ETag` of each answer is kept exactly as sent, quotes included. Then `POST /uploads/{id}/finalize` with every part in ascending order and `source_metadata` (the caller's values over `duration_seconds`, `resolution_width` and `resolution_height` as null). The content type comes from the file ending, case ignored: `mp4`, `webm`, `mov` and `qt`, `mkv`, `ts`.
+**Uploads.** `POST /uploads` with `file_name`, `file_size` and `content_type` returns the Upload Session with, in its attributes, a presigned URL for each part still missing (`presigned_urls`) and the parts the server already has (`completed_parts`). The part size is the session's `part_size`. Each part is PUT to its URL with `Content-Type: application/octet-stream`, without the API token, in the order the server lists the URLs. The `ETag` of each answer is kept exactly as sent, quotes included. Then `POST /uploads/{id}/finalize` with every part in ascending order and `source_metadata` (the caller's values over `duration_seconds`, `resolution_width` and `resolution_height` as null). The content type is an argument the caller must give, sent as it is. No SDK holds a list of file endings: Lakeview says which types it takes.
 
-An audio track goes the same way through `POST /videos/{id}/audio-track-uploads` and its `/{session}/finalize`, which takes `declared_duration_seconds` and the parts, and no `source_metadata`. The file endings are `aac`, `mp3` and `wav`; any other is `invalid_argument`.
+An upload runs to its end or fails. It has no pause and no callback for its session. A caller who wants to continue after a failure makes the Upload Session with `uploads.createSession`, keeps its id, and sends the file with `uploads.resume`, again after a failure.
+
+An audio track goes the same way through `POST /videos/{id}/audio-track-uploads` and its `/{session}/finalize`, which takes `declared_duration_seconds` and the parts, and no `source_metadata`. Its content type is the caller's argument too.
 
 **Storage requests** (part PUTs). Sent at most 3 times: again after no answer, a 5xx, a 408 or a 429, waiting 100 ms then 200 ms. Any other failure ends at once. A PUT answered without an `ETag` is a failure with that status.
 
@@ -242,11 +232,21 @@ These hold for every SDK, but no case here can show them:
 - An API error gives the trace id of the answer's `X-Trace-Id` header. An SDK sends no trace id of its own.
 - Every API request names the SDK in `User-Agent`, as `lakeview-<language>-sdk/<version>`, where the runtime lets the SDK set it.
 - Without a token, or with an empty one, an API request carries no `Authorization` header. The cases always have a token.
-- Each of the six writes the API can estimate has a dry run, which sends the same request with `Prefer: dry-run` and returns the cost as one `cost-estimates` record: `uploads.createSession`, and `retranscribe`, `transcribeAnyway`, `reprocess`, `retryFailed` and `requestCaptionTranslations` on `videos`. `api.json` names the answer as `dry_run_answer`.
+- Each of the six writes the API can estimate has a dry run, which sends the same request with `Prefer: dry-run` and returns the cost as one `cost-estimates` record. Its name is the call's name and `DryRun`, in the language's casing (`createSessionDryRun`, `CreateSessionDryRun`, `create_session_dry_run`): `uploads.createSession`, and `retranscribe`, `transcribeAnyway`, `reprocess`, `retryFailed` and `requestCaptionTranslations` on `videos`. `api.json` names the answer as `dry_run_answer`.
 - A quota or budget error carries the cost estimate from the document's top-level `meta.cost`, when it can be read.
 - Time limits, for each try: 3 seconds to connect to the API and 8 seconds for its answer; 10 seconds to connect to storage. A call that finishes an upload (a POST whose path ends in `/finalize` or `/replace-source`) has 30 seconds for its answer: Lakeview waits up to 25 seconds for storage to put the parts together. A time limit the caller sets, where an SDK takes one, holds for every call. A part upload has 300 seconds for the whole transfer, and so has an API request that carries a file (a `multipart/form-data` body): the file has to travel, and Lakeview may check it before it answers.
 - The PHP SDK is the exception for a call that finishes an upload: 26 seconds for one try and 29 in all, tries and waits included, because PHP may end a web request after 30. It leaves out a try that no longer fits.
 - A write that carries a file sends the whole file again on every try.
+
+## One rule in every SDK
+
+Where the SDKs once differed, this is the rule. A change to one of them is made here first.
+
+- **Names.** An operation has the name `names.json` gives it, and its dry run that name and `DryRun`. Nothing has a second name.
+- **Secrets.** A field is a credential when `api.json` marks it `secret` or `presigned`, in a request as in an answer, and by nothing else: no SDK decides it from a field's name. The mark comes from the spec's `format: password`; a field that should be hidden and is not gets the mark in Lakeview's spec. A marked field stays out of debug output, logs and stack traces. So does whatever can hold one: an answer's `included` can carry a related record with a secret, so it is hidden wherever a record's own secret would be, and it is handed only to a reader that reads it.
+- **Errors.** The kinds are the spec's codes, written by the generator. The category is the answer's `meta.category`.
+- **Nothing beside the core.** An SDK has one method per operation, the upload in parts, the webhook checks of this file, and what connects and reads lists. It exports no API address, reads no request object of a framework or runtime to check a webhook, and adds no second way to read a list where the language has one.
+- **Generators.** A generator prints what `api.json` says and keeps no list of names. It stops when two things it prints would get one name. A call that is not a GET and answers with a list is sent once and returns every record at once, never a list that pages; `scripts/read-spec.py` stops on one that pages, on a `FooData` beside a `FooRequest`, and on a query parameter `x` beside `filter[x]`, which a generator may print under one name.
 
 ## Adding a case
 

@@ -2322,8 +2322,8 @@ func (s *UploadsService) CreateSession(ctx context.Context, p UploadsCreateSessi
 	return &out, nil
 }
 
-// PreviewCreateSession sends POST /uploads as a dry run that changes nothing and returns what the call would cost: Start an Upload Session.
-func (s *UploadsService) PreviewCreateSession(ctx context.Context, p UploadsCreateSessionParams) (*CostEstimate, error) {
+// CreateSessionDryRun sends POST /uploads as a dry run that changes nothing and returns what the call would cost: Start an Upload Session.
+func (s *UploadsService) CreateSessionDryRun(ctx context.Context, p UploadsCreateSessionParams) (*CostEstimate, error) {
 	r, err := s.createSessionRequest(p)
 	if err != nil {
 		return nil, err
@@ -2447,8 +2447,8 @@ func (s *VideosService) RequestCaptionTranslations(ctx context.Context, videoID 
 	return out, nil
 }
 
-// PreviewRequestCaptionTranslations sends POST /videos/{video}/caption-translations as a dry run that changes nothing and returns what the call would cost: Request a caption translation.
-func (s *VideosService) PreviewRequestCaptionTranslations(ctx context.Context, videoID string, p VideosRequestCaptionTranslationsParams) (*CostEstimate, error) {
+// RequestCaptionTranslationsDryRun sends POST /videos/{video}/caption-translations as a dry run that changes nothing and returns what the call would cost: Request a caption translation.
+func (s *VideosService) RequestCaptionTranslationsDryRun(ctx context.Context, videoID string, p VideosRequestCaptionTranslationsParams) (*CostEstimate, error) {
 	r, err := s.requestCaptionTranslationsRequest(videoID, p)
 	if err != nil {
 		return nil, err
@@ -2743,8 +2743,8 @@ func (s *VideosService) Reprocess(ctx context.Context, videoID string, p VideosR
 	return &out, nil
 }
 
-// PreviewReprocess sends POST /videos/{video}/reprocess as a dry run that changes nothing and returns what the call would cost: Reprocess a Video.
-func (s *VideosService) PreviewReprocess(ctx context.Context, videoID string, p VideosReprocessParams) (*CostEstimate, error) {
+// ReprocessDryRun sends POST /videos/{video}/reprocess as a dry run that changes nothing and returns what the call would cost: Reprocess a Video.
+func (s *VideosService) ReprocessDryRun(ctx context.Context, videoID string, p VideosReprocessParams) (*CostEstimate, error) {
 	r, err := s.reprocessRequest(videoID, p)
 	if err != nil {
 		return nil, err
@@ -2786,8 +2786,8 @@ func (s *VideosService) Retranscribe(ctx context.Context, videoID string, p Vide
 	return &out, nil
 }
 
-// PreviewRetranscribe sends POST /videos/{video}/retranscribe as a dry run that changes nothing and returns what the call would cost: Transcribe a Video again.
-func (s *VideosService) PreviewRetranscribe(ctx context.Context, videoID string, p VideosRetranscribeParams) (*CostEstimate, error) {
+// RetranscribeDryRun sends POST /videos/{video}/retranscribe as a dry run that changes nothing and returns what the call would cost: Transcribe a Video again.
+func (s *VideosService) RetranscribeDryRun(ctx context.Context, videoID string, p VideosRetranscribeParams) (*CostEstimate, error) {
 	r, err := s.retranscribeRequest(videoID, p)
 	if err != nil {
 		return nil, err
@@ -2824,8 +2824,8 @@ func (s *VideosService) RetryFailed(ctx context.Context, videoID string, p Video
 	return &out, nil
 }
 
-// PreviewRetryFailed sends POST /videos/{video}/retry-failed as a dry run that changes nothing and returns what the call would cost: Retry a Video's failed stages.
-func (s *VideosService) PreviewRetryFailed(ctx context.Context, videoID string, p VideosRetryFailedParams) (*CostEstimate, error) {
+// RetryFailedDryRun sends POST /videos/{video}/retry-failed as a dry run that changes nothing and returns what the call would cost: Retry a Video's failed stages.
+func (s *VideosService) RetryFailedDryRun(ctx context.Context, videoID string, p VideosRetryFailedParams) (*CostEstimate, error) {
 	r, err := s.retryFailedRequest(videoID, p)
 	if err != nil {
 		return nil, err
@@ -2912,8 +2912,8 @@ func (s *VideosService) TranscribeAnyway(ctx context.Context, videoID string, p 
 	return &out, nil
 }
 
-// PreviewTranscribeAnyway sends POST /videos/{video}/transcribe-anyway as a dry run that changes nothing and returns what the call would cost: Transcribe a Video anyway.
-func (s *VideosService) PreviewTranscribeAnyway(ctx context.Context, videoID string, p VideosTranscribeAnywayParams) (*CostEstimate, error) {
+// TranscribeAnywayDryRun sends POST /videos/{video}/transcribe-anyway as a dry run that changes nothing and returns what the call would cost: Transcribe a Video anyway.
+func (s *VideosService) TranscribeAnywayDryRun(ctx context.Context, videoID string, p VideosTranscribeAnywayParams) (*CostEstimate, error) {
 	r, err := s.transcribeAnywayRequest(videoID, p)
 	if err != nil {
 		return nil, err

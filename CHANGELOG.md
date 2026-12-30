@@ -2,6 +2,21 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
+## [0.8.0] - 2026-12-30
+
+One rule in every Lakeview SDK for dry runs, uploads and error categories. Five lines start with "Breaking"; each says what to change.
+
+### Changed
+
+- Breaking: a dry run is named after its call. `Uploads.PreviewCreateSession` is `Uploads.CreateSessionDryRun`, and on `Videos`, `PreviewReprocess`, `PreviewRetranscribe`, `PreviewTranscribeAnyway`, `PreviewRetryFailed` and `PreviewRequestCaptionTranslations` are `ReprocessDryRun`, `RetranscribeDryRun`, `TranscribeAnywayDryRun`, `RetryFailedDryRun` and `RequestCaptionTranslationsDryRun`. The arguments and the answer are the same.
+- Breaking: `Uploads.Start` and `AudioTracks.Upload` take the file's content type as an argument, after the file path: `Uploads.Start(ctx, path, lakeview.VideoMimeTypeVideoMp4, options)` and `AudioTracks.Upload(ctx, videoID, path, lakeview.AudioTrackMimeTypeAudioMpeg, durationSeconds)`. The SDK no longer reads a type from the file ending, and `UploadOptions.ContentType` is gone. An empty content type is refused with `ErrInvalidArgument`; any other is sent as it is, and Lakeview says whether it takes it.
+- Breaking: `UploadOptions.OnProgress` returns nothing (was `bool`), and an upload can no longer be paused from it. Cancel the context to stop an upload. `Uploads.Resume` continues it with the session id from the result beside the error, or from `Uploads.CreateSession` when you need the id before the first part goes up.
+- Breaking: `Error.Category` is the answer's `meta.category` and nothing else. An error answer without it has an empty `Category`; before, the SDK filled in a category of its own for the code. Lakeview sends the category on every error.
+
+### Removed
+
+- Breaking: `DefaultBaseURL`. A client without `WithBaseURL` still uses Lakeview's address; write the address yourself if you need it.
+
 ## [0.7.0] - 2026-12-30
 
 The videos an Export skipped, and the error kind for the Overage limit. Nothing needs a change in your code.

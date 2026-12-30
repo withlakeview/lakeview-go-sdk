@@ -61,7 +61,7 @@ func main() {
 	if !errors.Is(err, lakeview.ErrResourceNotFound) {
 		panic(fmt.Sprint("want resource_not_found, got ", err))
 	}
-	fmt.Println("scratch module: built and ran against", lakeview.DefaultBaseURL[:8]+"...")
+	fmt.Println("scratch module: built and ran, version", lakeview.Version)
 }
 GO
 (cd "$scratch" && GOFLAGS=-mod=mod GOPROXY=off go run .) || die "a module outside the repo could not use the SDK."
