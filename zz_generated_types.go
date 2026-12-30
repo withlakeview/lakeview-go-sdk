@@ -852,9 +852,12 @@ const (
 
 // ExportManifestSkipped is part of the Lakeview API.
 type ExportManifestSkipped struct {
-	VideoID string                      `json:"video_id"`
-	Title   string                      `json:"title"`
-	Reason  ExportManifestSkippedReason `json:"reason"`
+	// The id of the Video.
+	VideoID string `json:"video_id"`
+	// The title of the Video.
+	Title string `json:"title"`
+	// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+	Reason ExportManifestSkippedReason `json:"reason"`
 }
 
 // UnmarshalJSON checks that the fields the API always sends are there.
@@ -1044,9 +1047,12 @@ const (
 
 // ExportOperationManifestSkipped is part of the Lakeview API.
 type ExportOperationManifestSkipped struct {
-	VideoID string                               `json:"video_id"`
-	Title   string                               `json:"title"`
-	Reason  ExportOperationManifestSkippedReason `json:"reason"`
+	// The id of the Video.
+	VideoID string `json:"video_id"`
+	// The title of the Video.
+	Title string `json:"title"`
+	// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+	Reason ExportOperationManifestSkippedReason `json:"reason"`
 }
 
 // UnmarshalJSON checks that the fields the API always sends are there.
