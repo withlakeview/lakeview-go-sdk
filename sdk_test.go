@@ -704,6 +704,41 @@ func TestAListAnswerThatIsNoListIsAMissingField(t *testing.T) {
 	}
 }
 
+func TestRetryAddsLongServerWaitsToBackoff(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		header map[string]string
+		body   string
+		wait   time.Duration
+	}{
+		{"Retry-After", map[string]string{"Retry-After": "45"}, `{"errors":[{"code":"rate_limited"}]}`, 45 * time.Second},
+		{"retry_after_seconds capped at 300", nil, `{"errors":[{"code":"rate_limited","meta":{"retryable":true,"retry_after_seconds":1000}}]}`, 300 * time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tries := 0
+			var slept time.Duration
+			client := testClient(func(*http.Request) (*http.Response, error) {
+				tries++
+				if tries == 1 {
+					return answer(429, tc.header, tc.body), nil
+				}
+				if want := tc.wait + 250*time.Millisecond; slept != want {
+					t.Errorf("slept %v before retry, want %v", slept, want)
+				}
+				return answer(204, nil, ""), nil
+			})
+			client.jitter = func() time.Duration { return 0 }
+			client.sleep = func(_ context.Context, d time.Duration) error {
+				slept += d
+				return nil
+			}
+			if err := client.Videos.Delete(t.Context(), "vid-1"); err != nil || tries != 2 {
+				t.Fatalf("got %d tries and error %v, want success on second try", tries, err)
+			}
+		})
+	}
+}
+
 func TestAnErrorEntryWithAnOddSourceKeepsItsCode(t *testing.T) {
 	body := `{"errors":[{"status":"429","code":"rate_limited","title":"Slow down","source":[],"meta":{"retryable":false,"retry_after_seconds":30,"category":"rate_limit"}}]}`
 	client := testClient(func(*http.Request) (*http.Response, error) { return answer(429, nil, body), nil })
