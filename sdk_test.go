@@ -408,7 +408,7 @@ func TestWritesAndExportsAllowThirtySecondsButOtherReadsAllowEight(t *testing.T)
 	ctx := context.Background()
 	asked = 0
 	_ = client.Videos.Delete(ctx, "vid-1")
-	_, _ = client.Exports.ManifestForVideo(ctx, "vid-1", ExportsManifestForVideoParams{})
+	_, _ = client.Exports.ManifestForVideo(ctx, "vid-1", ExportsManifestForVideoParams{Tiers: []ExportTier{ExportTierRenditions}})
 	_, _ = client.Exports.Get(ctx, "exp-1")
 	if asked != 3 {
 		t.Errorf("delete and both Export reads took %d tries, want one each", asked)
@@ -713,6 +713,7 @@ func TestRetryAddsLongServerWaitsToBackoff(t *testing.T) {
 	}{
 		{"Retry-After", map[string]string{"Retry-After": "45"}, `{"errors":[{"code":"rate_limited"}]}`, 45 * time.Second},
 		{"retry_after_seconds capped at 300", nil, `{"errors":[{"code":"rate_limited","meta":{"retryable":true,"retry_after_seconds":1000}}]}`, 300 * time.Second},
+		{"retry_after_seconds of 9000000000", nil, `{"errors":[{"code":"rate_limited","meta":{"retryable":true,"retry_after_seconds":9000000000}}]}`, 300 * time.Second},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tries := 0
