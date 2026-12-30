@@ -72,8 +72,8 @@ func WithBaseURL(baseURL string) Option {
 // allows 3 seconds to connect. Each try has 8 seconds for a GET, 30 seconds
 // for an Export read or a write, and 300 seconds for a request carrying a file.
 // Your client's time limit applies to every API call. Allow at least 30 seconds
-// for uploads and Exports. Lakeview can take 25 seconds to join the parts of
-// an upload or list an Export's files.
+// for writes, uploads and Exports. Lakeview can take 25 seconds to join the
+// parts of an upload or list an Export's files.
 //
 // A redirect returns an [*Error] regardless of your client's CheckRedirect.
 // Your client itself is unchanged.

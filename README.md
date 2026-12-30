@@ -349,7 +349,7 @@ Two things still write the real value: `encoding/json`, and so the JSON handler 
 | Option | Purpose |
 |---|---|
 | `lakeview.WithBaseURL(url)` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
-| `lakeview.WithHTTPClient(client)` | Your own `*http.Client` for API requests. By default, each try has 8 seconds for a GET, 30 seconds for an Export read or a write, and 300 seconds for a request carrying a file. Your client's own time limit holds for all of them, so allow at least 30 seconds for uploads and Exports. A redirect is never followed. |
+| `lakeview.WithHTTPClient(client)` | Your own `*http.Client` for API requests. By default, each try has 8 seconds for a GET, 30 seconds for an Export read or a write, and 300 seconds for a request carrying a file. Your client's own time limit holds for all of them, so allow at least 30 seconds for writes, uploads and Exports. A redirect is never followed. |
 | `lakeview.WithStorageHTTPClient(client)` | Your own `*http.Client` for the parts of an upload. |
 
 Pass them to `lakeview.New` after the token. Every call takes a `context.Context` first and stops when it is cancelled.
