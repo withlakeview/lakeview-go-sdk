@@ -1,7 +1,7 @@
 [
   {
     "id": "missing-fields/resource-field-left-out",
-    "about": "When the answer leaves out a Video's `status`, the field reads as empty and the call succeeds.",
+    "about": "When the answer leaves out a Video's `status`, the call succeeds and returns the Video.",
     "kind": "call",
     "call": {
       "resource": "videos",
@@ -118,7 +118,7 @@
   },
   {
     "id": "missing-fields/resource-field-null",
-    "about": "When a Video's `status` is null, the field reads as empty and the call succeeds.",
+    "about": "When a Video's `status` is null, the call succeeds and returns the Video.",
     "kind": "call",
     "call": {
       "resource": "videos",

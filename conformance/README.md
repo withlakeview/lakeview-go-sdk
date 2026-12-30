@@ -190,7 +190,7 @@ Errors the SDK raises itself:
 
 | Kind | When | Keys |
 |---|---|---|
-| `missing_field` | A 2xx answer lacks required top-level `data`, a resource lacks its `id`, or a list page lacks a paging field. | `field` (the field's name, without its parents), `status`, `retryable` (false) |
+| `missing_field` | A 2xx answer lacks required top-level `data`, a resource lacks its `id`, or a list page lacks a paging field. In Go also a resource without `attributes`. | `field` (the field's name, without its parents), `status`, `retryable` (false) |
 | `list_paging` | A list cannot be read whole. | `retryable` |
 | `transport` | No answer arrived on any try of an API request. | none |
 | `storage` | A request to a presigned storage URL failed for good. | `status` (`null` when no answer arrived) |
@@ -206,9 +206,9 @@ The cases are examples of these rules. Build the rule, not the example.
 
 **Idempotency.** Every POST, PUT, PATCH and DELETE to the API carries an `Idempotency-Key` header with a fresh random value (a UUID), and every try of that request carries the same one. A GET carries none. Two calls never share a key, unless the caller gives one of its own: that is sent as it is, to repeat a write safely from another call or process. It is 1 to 255 printable ASCII characters (space to `~`) and not only spaces, which a header cannot carry; any other is `invalid_argument`. Every call that is one write takes the caller's key, in every SDK. The header goes on every write, also on the few whose `idempotency_key` in `api.json` is false: those routes ignore it, the caller's key included, and the SDK's text for the key says so. A call that is several writes (`uploads.start`, `uploads.resume`, `audioTracks.upload`) takes no key of the caller's: one key cannot stand for them all.
 
-**Answers.** When a 2xx answer leaves out a field the spec says the API always sends, or sends it as null, the call succeeds and the field reads as `false`, `0`, `""`, an empty list or an empty map, according to its type. For a closed set of words, use the language's unknown value if it has one (`Unknown` in Rust). A nested object reads as an object with its own fields read the same way. This holds for a resource's own `meta` too. Without `attributes`, every attribute reads as empty.
+**Answers.** When a 2xx answer leaves out a field the spec says the API always sends, or sends it as null, the call succeeds and the field reads as `false`, `0`, `""`, an empty list or an empty map, according to its type. A field that may be null reads as null. For a closed set of words, use the language's unknown value if it has one (`Unknown` in Rust), and otherwise the empty string. A nested object reads as an object with its own fields read the same way. This holds for a resource's own `meta` too. The cases show that the call succeeds; each SDK's own tests check the empty value. A resource without `attributes` reads with every attribute empty in PHP, TypeScript and Rust. Go still answers `missing_field` for it, as it did before this rule; no case covers it and no SDK adds that refusal.
 
-Only the frame of the answer can give `missing_field`, with no retry. The SDK needs top-level `data` where the call requires it, each resource's `id`, and the paging fields below. The server answered and may have done the work, so even an SDK released ahead of a Lakeview deploy must still read the answer, as it must after a rollback. Each SDK's changelog names the Lakeview version a new field needs.
+Apart from that, only the frame of the answer can give `missing_field`, with no retry. This happens when required top-level `data` is absent or null, a resource lacks its `id`, or a page lacks one of the paging fields below. The server answered and may have done the work, so even an SDK released ahead of a Lakeview deploy must still read the answer, as it must after a rollback. Each SDK's changelog says from which Lakeview deploy date a new field is sent.
 
 **Page-numbered lists** (`meta.last_page`, `meta.total`). Ask for `page=1`, `2`, and on up to `meta.last_page`; return all items as one list. An item seen twice is kept once, at the place it was last read. Then:
 
