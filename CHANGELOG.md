@@ -2,9 +2,23 @@
 
 All notable changes to this package are listed here. Releases follow [Semantic Versioning](https://semver.org).
 
+## [0.8.1] - 2026-12-30
+
+This version needs the same Lakeview as 0.8.0 (see below).
+
+### Fixed
+
+- Writes and Export reads now have 30 seconds per try by default. If Lakeview never answers, a write now takes about 90 seconds to fail instead of about 25 (three 30-second tries plus waits). Set a context deadline for a shorter limit. Requests carrying a file still have 300 seconds.
+
 ## [0.8.0] - 2026-12-30
 
 One rule in every Lakeview SDK for dry runs, uploads and error categories. Five lines start with "Breaking"; each says what to change.
+
+The deployed Lakeview does not yet send a Video's `search_listing` or `search_markup`. Without `search_listing`, every read or write that returns a Video fails with `lakeview.ErrMissingField`. This includes `Videos.Get` and `Videos.Update`. One Video without that field makes the whole page fail in `Videos.List`.
+
+A write may still have taken effect. When an upload returns a Video without `search_listing`, the SDK reports the error after Lakeview has created the Video.
+
+Stay on 0.6.0 until Lakeview sends these fields and `skipped` in an Export Manifest (see 0.7.0 below).
 
 ### Changed
 
@@ -23,7 +37,9 @@ One rule in every Lakeview SDK for dry runs, uploads and error categories. Five 
 
 ## [0.7.0] - 2026-12-30
 
-The videos an Export skipped, and the error kind for the Overage limit. Nothing needs a change in your code.
+The videos an Export skipped, and the error kind for the Overage limit.
+
+This version needs a Lakeview that sends `skipped` in an Export Manifest, and Lakeview does not send it yet. Until it does, `Exports.Get` for a finished Export and `Exports.ManifestForVideo` fail with error kind `lakeview.ErrMissingField`. Stay on 0.6.0 for exports until then.
 
 ### Added
 
