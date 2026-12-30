@@ -50,7 +50,7 @@ func readPagesOnce[T any](ctx context.Context, c *Client, build func(page int) (
 		if err != nil {
 			return nil, false, err
 		}
-		if err := json.Unmarshal(body, &document{data: &data, meta: &meta}); err != nil {
+		if err := json.Unmarshal(body, &document{data: &data, meta: &meta, paging: "pages"}); err != nil {
 			return nil, false, readError(status, err)
 		}
 		lastPage, err := metaInt(meta, "last_page", status)
@@ -97,12 +97,34 @@ func readPagesOnce[T any](ctx context.Context, c *Client, build func(page int) (
 	return items, false, nil
 }
 
+// checkPageMeta requires last_page and total on numbered pages and
+// next_cursor on cursor pages. A null next_cursor ends the list.
+func checkPageMeta(top map[string]json.RawMessage, paging string) error {
+	var meta map[string]json.RawMessage
+	if present(top, "meta") {
+		// document has already decoded meta as an object.
+		_ = json.Unmarshal(top["meta"], &meta)
+	}
+	if paging == "cursor" {
+		if _, sent := meta["next_cursor"]; !sent {
+			return missingField("next_cursor")
+		}
+		return nil
+	}
+	for _, field := range []string{"last_page", "total"} {
+		if !present(meta, field) {
+			return missingField(field)
+		}
+	}
+	return nil
+}
+
 func metaInt(meta map[string]json.RawMessage, field string, status int) (int, error) {
-	var value *int
-	if json.Unmarshal(meta[field], &value) != nil || value == nil {
+	var value int
+	if json.Unmarshal(meta[field], &value) != nil {
 		return 0, readError(status, missingField(field))
 	}
-	return *value, nil
+	return value, nil
 }
 
 // listCursor reads a cursor list one page at a time, handing out each page's
@@ -127,13 +149,12 @@ func listCursor[T any](ctx context.Context, c *Client, build func(cursor string)
 				fail(err)
 				return
 			}
-			if err := json.Unmarshal(body, &document{data: &data, meta: &meta}); err != nil {
+			if err := json.Unmarshal(body, &document{data: &data, meta: &meta, paging: "cursor"}); err != nil {
 				fail(readError(status, err))
 				return
 			}
-			raw, sent := meta["next_cursor"]
 			var next *string
-			if !sent || json.Unmarshal(raw, &next) != nil {
+			if json.Unmarshal(meta["next_cursor"], &next) != nil {
 				fail(readError(status, missingField("next_cursor")))
 				return
 			}

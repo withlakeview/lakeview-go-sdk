@@ -76,7 +76,6 @@ type generator struct {
 
 type field struct {
 	name, typ, wire, doc string
-	always               bool
 	requiredList         bool
 	joined               bool // a list sent as one comma-separated query value
 	secret               bool // a credential, hidden when the struct is printed
@@ -365,9 +364,8 @@ func (g *generator) fields(owner string, properties []*apiType, dir string) []fi
 		f := field{name: pascal(key), wire: key, doc: property.Description, secret: property.Secret}
 		switch {
 		case dir == inAnswer:
-			f.always = required && !nullable
 			f.typ = t
-			if !f.always {
+			if !required || nullable {
 				f.typ = pointer(t)
 			}
 		case required && !nullable:
@@ -425,18 +423,6 @@ func marshaler(name string, fields []field) string {
 	return fmt.Sprintf("\n// MarshalJSON sends a required list that is nil as an empty list.\nfunc (p %s) MarshalJSON() ([]byte, error) {\ntype plain %s\n%sreturn json.Marshal(plain(p))\n}\n", name, name, fix.String())
 }
 
-// always returns the arguments that tell decodeObject and decodeResource
-// what to check: every field the API always sends.
-func always(fields []field) string {
-	var b strings.Builder
-	for _, f := range fields {
-		if f.always {
-			fmt.Fprintf(&b, ", %q", f.wire)
-		}
-	}
-	return b.String()
-}
-
 // hiding returns a Format method for a struct that holds credentials, so
 // printing the struct does not show them. The method is on the value, which
 // covers a pointer to it too. A credential behind a pointer needs nothing:
@@ -473,9 +459,6 @@ func (g *generator) structType(t *apiType, names []string, dir string) string {
 	fmt.Fprintf(&b, "%stype %s struct {\n", comment(t.Description, name+" is part of the Lakeview API."), name)
 	writeFields(&b, fields)
 	b.WriteString("}\n")
-	if list := always(fields); dir == inAnswer && list != "" {
-		fmt.Fprintf(&b, "\n// UnmarshalJSON checks that the fields the API always sends are there.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\nreturn decodeObject(b, (*plain)(v)%s)\n}\n", name, name, list)
-	}
 	if dir == inRequest {
 		b.WriteString(marshaler(name, fields))
 	}
@@ -509,17 +492,19 @@ func (g *generator) resource(s *apiType) string {
 		relationships = "&v.Relationships"
 	}
 	// The meta the resource carries itself, beside its attributes.
-	meta := ""
+	meta, initMeta := "nil", ""
 	if own := s.field("meta"); own != nil {
 		t, _ := g.typ(own, []string{name + "Meta"}, inAnswer)
-		absent := "nil when the answer has none"
+		meta = "&v.Meta"
+		absent := "nil"
 		if own.Required {
-			absent = "the API always sends it"
+			absent = "empty"
+			initMeta = fmt.Sprintf("v.Meta = new(%s)\n", t)
+			meta = "v.Meta"
 		}
-		fmt.Fprintf(&b, "// Meta is what the API says about this resource beside its attributes; %s.\nMeta *%s `json:\"-\"`\n", absent, t)
-		meta = fmt.Sprintf("if err := decodeResourceMeta(b, &v.Meta, %t); err != nil {\nreturn err\n}\n", own.Required)
+		fmt.Fprintf(&b, "// Meta is what the API says about this resource beside its attributes. It is %s when the answer has none.\nMeta *%s `json:\"-\"`\n", absent, t)
 	}
-	fmt.Fprintf(&b, "}\n\n// UnmarshalJSON reads the JSON:API resource and checks that the fields the API always sends are there.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\n%sreturn decodeResource(b, &v.ID, (*plain)(v), %s%s)\n}\n", name, name, meta, relationships, always(fields))
+	fmt.Fprintf(&b, "}\n\n// UnmarshalJSON reads the JSON:API resource.\nfunc (v *%s) UnmarshalJSON(b []byte) error {\ntype plain %s\n%sreturn decodeResource(b, &v.ID, (*plain)(v), %s, %s)\n}\n", name, name, initMeta, relationships, meta)
 	b.WriteString(hiding(name, fields))
 	g.types[name] = b.String()
 	return name
@@ -766,8 +751,8 @@ func (g *generator) answer(resource, method string, a *apiType) answer {
 		t, _ := g.typ(meta, metaNames, inAnswer)
 		fmt.Fprintf(&b, "Meta %s\n", t)
 		targets += ", meta: &d.Meta"
-		if meta.Required {
-			targets += ", metaAlways: true"
+		if isList {
+			targets += fmt.Sprintf(", paging: %q", a.Form)
 		}
 	}
 	if included != nil {

@@ -4,10 +4,11 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 ## [0.8.1] - 2026-12-30
 
-This version needs the same Lakeview as 0.8.0 (see below).
+0.8.1 reads answers from older Lakeview servers. A field an older Lakeview does not send yet reads as the Go zero value instead of failing the call with `ErrMissingField`. A Video's `SearchListing` is then `false` and an Export Manifest's `Skipped` is empty. Only an answer without required `data`, a resource without `id` or `attributes`, or a list page without its paging fields still fails for a missing field.
 
 ### Fixed
 
+- A write that returns a Video without `search_listing` now returns the Video. Do not repeat the write to get that field.
 - Writes and Export reads now have 30 seconds per try by default. If Lakeview never answers, a write now takes about 90 seconds to fail instead of about 25 (three 30-second tries plus waits). Set a context deadline for a shorter limit. Requests carrying a file still have 300 seconds.
 
 ## [0.8.0] - 2026-12-30
@@ -18,7 +19,7 @@ The deployed Lakeview does not yet send a Video's `search_listing` or `search_ma
 
 A write may still have taken effect. When an upload returns a Video without `search_listing`, the SDK reports the error after Lakeview has created the Video.
 
-Stay on 0.6.0 until Lakeview sends these fields and `skipped` in an Export Manifest (see 0.7.0 below).
+Use 0.8.1, which reads a missing `search_listing`, `search_markup` or `skipped` as empty and works with any Lakeview, or stay on 0.6.0 until Lakeview sends these fields (see 0.7.0 below).
 
 ### Changed
 
@@ -39,7 +40,7 @@ Stay on 0.6.0 until Lakeview sends these fields and `skipped` in an Export Manif
 
 The videos an Export skipped, and the error kind for the Overage limit.
 
-This version needs a Lakeview that sends `skipped` in an Export Manifest, and Lakeview does not send it yet. Until it does, `Exports.Get` for a finished Export and `Exports.ManifestForVideo` fail with error kind `lakeview.ErrMissingField`. Stay on 0.6.0 for exports until then.
+This version needs a Lakeview that sends `skipped` in an Export Manifest, and Lakeview does not send it yet. Until it does, `Exports.Get` for a finished Export and `Exports.ManifestForVideo` fail with error kind `lakeview.ErrMissingField`. Use 0.8.1, which reads a missing `skipped` as empty, or stay on 0.6.0 for exports until Lakeview sends it.
 
 ### Added
 

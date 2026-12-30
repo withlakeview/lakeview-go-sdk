@@ -861,6 +861,35 @@ func TestAListedVideoReadsItsSearchMarkup(t *testing.T) {
 	}
 }
 
+func TestUpdateReturnsTheVideoWithNullFields(t *testing.T) {
+	client := testClient(func(*http.Request) (*http.Response, error) {
+		return answer(200, nil, `{"data":{"id":"vid-1","attributes":{"title":"New title","status":null}}}`), nil
+	})
+	video, err := client.Videos.Update(context.Background(), "vid-1", VideosUpdateParams{Title: "New title"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if video.ID != "vid-1" || video.Title != "New title" || video.Status != "" || video.SearchListing {
+		t.Errorf("unexpected Video after update: %+v", video)
+	}
+	if video.Meta == nil || len(video.Meta.AvailableActions) != 0 {
+		t.Errorf("expected empty Video meta, got %+v", video.Meta)
+	}
+}
+
+func TestExportManifestWithoutSkippedHasNoSkippedVideos(t *testing.T) {
+	client := testClient(func(*http.Request) (*http.Response, error) {
+		return answer(200, nil, `{"data":{"id":"export-1","attributes":{"export":{},"counts":{},"videos":[],"objects":[]}}}`), nil
+	})
+	manifest, err := client.Exports.ManifestForVideo(context.Background(), "vid-1", ExportsManifestForVideoParams{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if manifest.ID != "export-1" || len(manifest.Skipped) != 0 {
+		t.Errorf("got manifest %q with %d skipped Videos", manifest.ID, len(manifest.Skipped))
+	}
+}
+
 func TestAResourceReadsItsOwnMeta(t *testing.T) {
 	video := func(meta string) []byte {
 		return []byte(`{"id":"vid-1","type":"videos","attributes":{"team_id":"1","created_by":{"type":"api_key","id":"4"},"title":"Intro","tags":[],
@@ -876,14 +905,6 @@ func TestAResourceReadsItsOwnMeta(t *testing.T) {
 	}
 	if got.Meta == nil || strings.Join(got.Meta.AvailableActions, ",") != "show_video,archive_video" {
 		t.Errorf("a Video's actions were read as %+v", got.Meta)
-	}
-
-	// The API always sends a Video's meta and the list inside it.
-	for _, meta := range []string{``, `,"meta":{}`} {
-		var missing *Error
-		if err := json.Unmarshal(video(meta), new(Video)); !errors.As(err, &missing) {
-			t.Errorf("a Video with the meta %q was read with the error %v", meta, err)
-		}
 	}
 
 	var listed, written Folder
@@ -975,5 +996,23 @@ func TestAWriteThatAnswersWithAListReturnsItWhole(t *testing.T) {
 	translations, err := client.Videos.RequestCaptionTranslations(context.Background(), "vid-1", VideosRequestCaptionTranslationsParams{})
 	if err != nil || len(translations) != 0 || sent != 1 {
 		t.Errorf("got %v, %v after %d requests", translations, err, sent)
+	}
+}
+
+func TestOnePageStillNeedsPagingFields(t *testing.T) {
+	for field, meta := range map[string]string{"last_page": `{"total":0}`, "total": `{"last_page":1}`, "next_cursor": `{}`} {
+		client := testClient(func(*http.Request) (*http.Response, error) {
+			return answer(200, nil, `{"data":[],"meta":`+meta+`}`), nil
+		})
+		var err error
+		if field == "next_cursor" {
+			_, err = client.LiveEvents.ListPage(context.Background(), LiveEventsListParams{}, "")
+		} else {
+			_, err = client.Videos.ListPage(context.Background(), VideosListParams{}, 1)
+		}
+		var missing *Error
+		if !errors.Is(err, ErrMissingField) || !errors.As(err, &missing) || missing.Field != field {
+			t.Errorf("without %s, got %v", field, err)
+		}
 	}
 }
