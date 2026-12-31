@@ -33,7 +33,7 @@ import (
 
 // Version is this package's version. Every API request names it in its
 // User-Agent header.
-const Version = "0.8.1"
+const Version = "0.8.2"
 
 const userAgent = "lakeview-go-sdk/" + Version
 
