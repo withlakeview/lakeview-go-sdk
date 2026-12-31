@@ -1,7 +1,11 @@
 # The tests run on GitHub, on each pull request (.github/workflows/ci.yml). A push checks
-# only the formatting. `files:` makes the check run on every push, also one of a tag.
+# the formatting and, because GitHub cannot read the private hub, that the hub's copies
+# match the hub's main. `files:` makes both run on every push, also one of a tag.
 pre-push:
   commands:
+    hub:
+      files: git ls-files go.mod
+      run: test -n "{files}" && bash scripts/check-hub.sh
     gofmt:
       files: git ls-files go.mod
       run: test -n "{files}" && { test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w ."; exit 1; }; }

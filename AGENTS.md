@@ -8,7 +8,7 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 - The hand-written core, and nothing else is written by hand: `client.go` (connect and auth), `transport.go` (send with retries, idempotency), `errors.go` (the one error type), `decode.go` and `nullable.go` (what the generated code reads and writes with), `paging.go` (lists), `uploads.go` (the multipart upload), `webhook.go` (the signature check), `secret.go` (what hides a credential when a value is printed).
 - No convenience helpers: no polling, no downloading, no second name for a request. A caller gets URLs and statuses and loops itself.
 - The generator has no table of special cases: no list of hand-written operations and no name exceptions. A case that seems to need one is fixed in the API or in the hub's `api.json`.
-- `openapi/v1.json`, `names.json`, `api.json`, `conformance/`, `scripts/signoff-after-push.sh`, `scripts/within.sh`: copies from the shared hub, `lakeview-sdks`. Never edit them here: change the hub and copy with its `sync.sh`.
+- `openapi/v1.json`, `names.json`, `api.json`, `conformance/`, `scripts/signoff-after-push.sh`, `scripts/within.sh`, `scripts/check-hub.sh`: copies from the shared hub, `lakeview-sdks`. Never edit them here: change the hub and copy with its `sync.sh`.
 
 ## Rules
 
@@ -26,7 +26,7 @@ The Lakeview Go SDK: module `github.com/withlakeview/lakeview-go-sdk`, package `
 - What the caller passes wrong (an id that is empty, `.` or `..`, a file that is missing or empty) is refused with an `Error` of the kind `ErrInvalidArgument` before anything is sent.
 - Every error is the one `*Error`. It has a `Kind` and answers `errors.Is` for it.
 - Every Go snippet in `README.md` is compiled by `TestReadmeSnippetsCompile`.
-- Commits are conventional commits. `scripts/check.sh` holds every check. GitHub runs it on each pull request that is ready for review (`.github/workflows/ci.yml`), and `main` requires it to pass. A push checks only the formatting.
+- Commits are conventional commits. `scripts/check.sh` holds every check. GitHub runs it on each pull request that is ready for review (`.github/workflows/ci.yml`), and `main` requires it to pass. A push checks the formatting and, with `scripts/check-hub.sh`, that the hub's copies match the hub's main on GitHub.
 - Never push a version tag by hand. A pushed tag is a release the Go module proxy keeps for good; `scripts/release.sh` is the only way to make one, and `scripts/release.sh -n <version>` is its dry run. The version lives in `Version` in `client.go`, and the changelog entry carries the release date.
 
 More: [comments](.ai/rules/comments.md), [tests](.ai/rules/tests.md), [domain language](.ai/rules/domain-language.md).
