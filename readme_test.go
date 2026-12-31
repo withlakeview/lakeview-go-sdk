@@ -25,6 +25,13 @@ func TestSkillSnippetsCompile(t *testing.T) {
 	checkSnippets(t, "skills/lakeview-go-sdk/SKILL.md")
 }
 
+func TestSkillDoesNotRecommendRequireTimestamp(t *testing.T) {
+	guide := readFile(t, "skills/lakeview-go-sdk/SKILL.md")
+	if regexp.MustCompile(`\bRequireTimestamp\s*:\s*true\b`).Match(guide) {
+		t.Fatal("SKILL.md recommends RequireTimestamp even though VerifyWebhook requires a timestamp by default")
+	}
+}
+
 func checkSnippets(t *testing.T, file string) {
 	t.Helper()
 	snippets := goSnippet.FindAllStringSubmatch(string(readFile(t, file)), -1)

@@ -264,8 +264,10 @@ http.HandleFunc("/webhooks/lakeview", func(w http.ResponseWriter, r *http.Reques
 
 - Pass the body exactly as received, before any JSON decoding.
 - While rotating a secret, pass both the old and new one. An empty secret never matches.
-- A delivery with `Lakeview-Signature` is judged by it alone and refused when its time is more than 5 minutes from the clock (`WebhookCheck.Tolerance`).
-- A delivery without it passes on `Signature` alone, which a replayed delivery also does: set `WebhookCheck{RequireTimestamp: true}` to refuse it. `VerifyWebhookSignature` checks `Signature` alone and gives no replay protection.
+- By default, `VerifyWebhook` refuses deliveries without `Lakeview-Signature`. When the header is present, `VerifyWebhook` checks it alone. `WebhookCheck.Tolerance` defaults to 5 minutes either side of your server's clock.
+- Without `Lakeview-Signature`, `WebhookCheck{AllowMissingTimestamp: true}` accepts a valid `Signature` alone. Use it only until you fix a proxy that drops the header or fixtures signed with `Signature` alone. This option is deprecated and will be removed.
+- `RequireTimestamp` is deprecated and only overrides `AllowMissingTimestamp`.
+- `VerifyWebhookSignature` checks `Signature` alone and gives no replay protection.
 - A delivery can arrive twice inside the tolerance: ignore a `meta.event_id` you already handled.
 - Manage endpoints with `WebhookEndpoints.Create(ctx, lakeview.WebhookEndpointsCreateParams{URL: url, Subscriptions: ...})` (event names such as `video.created`, with constants named `WebhookSubscription...`), `List`, `Get`, `Update`, `Delete`, `RotateSecret` (the answer's `SigningSecret` is the new secret), `DeliveryAttempts`, `DeadLetters`, `ReplayDeadLetter`.
 

@@ -9,6 +9,10 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 - Set `ReplaceVideoID` in `Uploads.CreateSession` to replace a Video's Source. The Upload Session's purpose is `replace_source`. Only the change in size counts against your storage Quota.
 - An Export can skip a Video with the reason `trim_pending`. Read the Export again once the Video's cut plays.
 
+### Fixed
+
+- The agent guide now explains that since 0.8.0, `VerifyWebhook` refuses deliveries without `Lakeview-Signature` by default.
+
 ## [0.8.1] - 2026-12-30
 
 0.8.1 reads answers from older Lakeview servers. A field an older Lakeview does not send yet reads as the Go zero value instead of failing the call with `ErrMissingField`. A Video's `SearchListing` is then `false` and an Export Manifest's `Skipped` is empty. Only an answer without required `data`, a resource without `id` or `attributes`, or a list page without its paging fields still fails for a missing field.
