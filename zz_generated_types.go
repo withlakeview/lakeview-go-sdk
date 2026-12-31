@@ -777,7 +777,7 @@ type ExportManifest struct {
 	Videos []ExportManifestVideo `json:"videos"`
 	// One entry per stored file, each with a presigned download URL.
 	Objects []ExportManifestObject `json:"objects"`
-	// Videos for which Engine refused requested files on this read. Empty when no files were skipped.
+	// Videos with requested files skipped on this read. Empty when no files were skipped.
 	Skipped []ExportManifestSkipped `json:"skipped"`
 }
 
@@ -862,7 +862,7 @@ type ExportManifestSkipped struct {
 	VideoID string `json:"video_id"`
 	// The title of the Video.
 	Title string `json:"title"`
-	// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+	// An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.
 	Reason ExportManifestSkippedReason `json:"reason"`
 }
 
@@ -876,6 +876,7 @@ const (
 	ExportManifestSkippedReasonVideoArchived ExportManifestSkippedReason = "video_archived"
 	ExportManifestSkippedReasonNoEdition     ExportManifestSkippedReason = "no_edition"
 	ExportManifestSkippedReasonVideoDeleted  ExportManifestSkippedReason = "video_deleted"
+	ExportManifestSkippedReasonTrimPending   ExportManifestSkippedReason = "trim_pending"
 )
 
 // ExportManifestVideo is part of the Lakeview API.
@@ -927,8 +928,8 @@ type ExportOperationError struct {
 	// unexpected reason.
 	Class *string `json:"class"`
 	// Why it was turned down: `too_many_objects` when the library holds more files
-	// than one export may list. Export per Video, or in smaller batches. Null when it
-	// failed for an unexpected reason.
+	// than one export may list. Export without `renditions`, or export each Video
+	// by itself. Null when it failed for an unexpected reason.
 	Reason *string `json:"reason"`
 }
 
@@ -942,7 +943,7 @@ type ExportOperationManifest struct {
 	Videos []ExportOperationManifestVideo `json:"videos"`
 	// One entry per stored file, each with a presigned download URL.
 	Objects []ExportOperationManifestObject `json:"objects"`
-	// Videos for which Engine refused requested files on this read. Empty when no files were skipped.
+	// Videos with requested files skipped on this read. Empty when no files were skipped.
 	Skipped []ExportOperationManifestSkipped `json:"skipped"`
 }
 
@@ -1021,7 +1022,7 @@ type ExportOperationManifestSkipped struct {
 	VideoID string `json:"video_id"`
 	// The title of the Video.
 	Title string `json:"title"`
-	// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+	// An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.
 	Reason ExportOperationManifestSkippedReason `json:"reason"`
 }
 
@@ -1035,6 +1036,7 @@ const (
 	ExportOperationManifestSkippedReasonVideoArchived ExportOperationManifestSkippedReason = "video_archived"
 	ExportOperationManifestSkippedReasonNoEdition     ExportOperationManifestSkippedReason = "no_edition"
 	ExportOperationManifestSkippedReasonVideoDeleted  ExportOperationManifestSkippedReason = "video_deleted"
+	ExportOperationManifestSkippedReasonTrimPending   ExportOperationManifestSkippedReason = "trim_pending"
 )
 
 // ExportOperationManifestVideo is part of the Lakeview API.
@@ -3908,10 +3910,10 @@ type UploadSession struct {
 	// The Video this upload belongs to. For a new Video it is null until the upload is
 	// finalized.
 	VideoID *string `json:"video_id"`
-	// `video` for a new Video, or `audio_track` for an extra Audio Track on an existing
-	// one.
+	// `video` for a new Video, `replace_source` for a new Source on an existing Video,
+	// or `audio_track` for an extra Audio Track.
 	Purpose UploadSessionPurpose `json:"purpose"`
-	// The existing Video an `audio_track` upload adds to. Null for a `video` upload.
+	// The Video for a new Source or Audio Track. Null for a `video` upload.
 	TargetVideoID *string `json:"target_video_id"`
 	// Where to send each part that is not stored yet: `PUT` the part's bytes to its `url`
 	// and keep the `ETag` header of the answer for the finalize call. Set only on the
@@ -3956,8 +3958,9 @@ type UploadSessionPurpose string
 
 // The values of UploadSessionPurpose this version knows.
 const (
-	UploadSessionPurposeVideo      UploadSessionPurpose = "video"
-	UploadSessionPurposeAudioTrack UploadSessionPurpose = "audio_track"
+	UploadSessionPurposeVideo         UploadSessionPurpose = "video"
+	UploadSessionPurposeReplaceSource UploadSessionPurpose = "replace_source"
+	UploadSessionPurposeAudioTrack    UploadSessionPurpose = "audio_track"
 )
 
 // UploadSessionStatus is one of a set of words the API uses.
@@ -3987,9 +3990,8 @@ type UploadsCreateSessionParams struct {
 	FileSize int64 `json:"file_size"`
 	// The file's MIME type.
 	ContentType VideoMimeType `json:"content_type"`
-	// The frame rate your client read from the file. Optional. It is used only to refuse a
-	// file that is clearly over your Plan's limits before you upload it, and never approves a
-	// file. Zero counts as not sent.
+	// Optional. Lakeview accepts this number for compatibility and ignores it.
+	// A frame rate above your plan's limit does not prevent an upload.
 	DeclaredFrameRate Nullable[float64] `json:"declared_frame_rate,omitzero"`
 	// The length your client read from the file, in whole seconds. Optional. It refuses a
 	// file that is clearly over your Plan's limits before you upload it, and never approves a
@@ -3999,6 +4001,8 @@ type UploadsCreateSessionParams struct {
 	DeclaredDurationSeconds Nullable[int64] `json:"declared_duration_seconds,omitzero"`
 	// The SHA-256 of the file, as 64 lowercase hex characters. Optional. The Video keeps it.
 	ContentHash Nullable[string] `json:"content_hash,omitzero"`
+	// The Video whose Source this upload will replace. Only the change in size counts against the storage Quota.
+	ReplaceVideoID Nullable[string] `json:"replace_video_id,omitzero"`
 }
 
 // UploadsFinalizeParams holds what Uploads.Finalize sends besides the ids in its path.

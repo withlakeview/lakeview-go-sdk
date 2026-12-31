@@ -6283,7 +6283,7 @@
                         }
                     },
                     "402": {
-                        "description": "The Team's storage exceeds its Quota when uploads and imports in progress are counted (storage_quota_exceeded). Or the import would exceed the Team's plan overage limit for this billing period (overage_limit_reached).",
+                        "description": "The Team's storage exceeds its Quota when uploads and imports in progress are counted (storage_quota_exceeded). Or the import would exceed the overage limit Lakeview set for your Team for this billing period (overage_limit_reached).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -9690,7 +9690,7 @@
                         }
                     },
                     "402": {
-                        "description": "The plan does not include live streaming (feature_not_on_plan). The live-minutes allowance for the period is exhausted (live_allowance_exhausted). Going past the live-minutes allowance would exceed the monthly overage budget the User set (overage_budget_exceeded). Going past the live-minutes allowance would pass the most Overage the plan allows in a billing period; Lakeview support can raise it (overage_limit_reached).",
+                        "description": "The plan does not include live streaming (feature_not_on_plan). The live-minutes allowance for the period is exhausted (live_allowance_exhausted). Going past the live-minutes allowance would exceed the monthly overage budget the User set (overage_budget_exceeded). Going past the live-minutes allowance would pass the overage limit Lakeview set for your Team; Lakeview support can raise it (overage_limit_reached).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -10032,7 +10032,7 @@
                         }
                     },
                     "402": {
-                        "description": "The plan does not include live streaming or the meeting bridge (feature_not_on_plan). The live-minutes allowance for the period is exhausted (live_allowance_exhausted). Going past the live-minutes allowance would exceed the monthly overage budget the User set (overage_budget_exceeded). Going past the live-minutes allowance would pass the most Overage the plan allows in a billing period; Lakeview support can raise it (overage_limit_reached).",
+                        "description": "The plan does not include live streaming or the meeting bridge (feature_not_on_plan). The live-minutes allowance for the period is exhausted (live_allowance_exhausted). Going past the live-minutes allowance would exceed the monthly overage budget the User set (overage_budget_exceeded). Going past the live-minutes allowance would pass the overage limit Lakeview set for your Team; Lakeview support can raise it (overage_limit_reached).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -17898,7 +17898,7 @@
                         }
                     },
                     "402": {
-                        "description": "The Team reached its processing Allowance (allowance_exceeded), the file would exceed its storage Quota (storage_quota_exceeded), or the work would exceed its plan overage limit (overage_limit_reached). The error `code` identifies the reason. The cost estimate is in `meta.cost`.",
+                        "description": "The Team reached its processing Allowance (allowance_exceeded), the file would exceed its storage Quota (storage_quota_exceeded), or the work would exceed the overage limit Lakeview set for your Team (overage_limit_reached). The error `code` identifies the reason. The cost estimate is in `meta.cost`.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -18664,7 +18664,7 @@
                         }
                     },
                     "402": {
-                        "description": "Semantic search is not on the plan (feature_not_on_plan). The Team has used its semantic search Allowance (allowance_exceeded). The search would exceed the monthly overage budget the User set (overage_budget_exceeded). The search would pass the most Overage the plan allows in a billing period; Lakeview support can raise it (overage_limit_reached).",
+                        "description": "Semantic search is not on the plan (feature_not_on_plan). The Team has used its semantic search Allowance (allowance_exceeded). The search would exceed the monthly overage budget the User set (overage_budget_exceeded). The search would pass the overage limit Lakeview set for your Team; Lakeview support can raise it (overage_limit_reached).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -20292,7 +20292,7 @@
                         }
                     },
                     "402": {
-                        "description": "The Team reached its processing Allowance (allowance_exceeded), the file would exceed its storage Quota (storage_quota_exceeded), or the work would exceed its plan overage limit (overage_limit_reached). The error `code` identifies the reason. The cost estimate is in `meta.cost`.",
+                        "description": "The Team reached its processing Allowance (allowance_exceeded), the file would exceed its storage Quota (storage_quota_exceeded), or the work would exceed the overage limit Lakeview set for your Team (overage_limit_reached). The error `code` identifies the reason. The cost estimate is in `meta.cost`.",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -21908,146 +21908,6 @@
             }
         },
         "/v1/watch-links/{watchLink}": {
-            "delete": {
-                "operationId": "v1.watch-links.destroy",
-                "description": "The link stops working at once. People already watching are cut off when their current\nplaylist expires. Revoking a link twice is harmless. A Screening's HLS link is revoked\nhere too. A Folder share link id returns 403;\nrevoke it through `DELETE /folder-share-links/{shareLink}`. Returns no content.",
-                "summary": "Revoke a watch link",
-                "tags": [
-                    "WatchLinks"
-                ],
-                "parameters": [
-                    {
-                        "name": "watchLink",
-                        "in": "path",
-                        "required": true,
-                        "description": "The watch link ID",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "$ref": "#/components/parameters/IdempotencyKey"
-                    },
-                    {
-                        "$ref": "#/components/parameters/TraceId"
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No content",
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "The requested resource does not exist.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "The principal may not perform this action.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Authentication is required or failed.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict).",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "The request failed validation.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests; retry after the Retry-After delay.",
-                        "content": {
-                            "application/vnd.api+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "X-Trace-Id": {
-                                "$ref": "#/components/headers/TraceId"
-                            }
-                        }
-                    }
-                }
-            },
             "patch": {
                 "operationId": "v1.watch-links.update",
                 "description": "Turns `allows_download` on or off for a link that was already sent. The link's address stays\nthe same and is not in the answer. After it is turned off, a download address that someone\nalready got works for up to 24 hours. Turning it on needs a paid plan, and a link with a\n`viewer_watermark` answers 422. A revoked or expired link answers 409. A Folder share link, a\nPublic Link and an HLS link answer 403.",
@@ -22153,6 +22013,146 @@
                     },
                     "409": {
                         "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected server error; retry after the Retry-After delay (server_error).",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request failed validation.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests; retry after the Retry-After delay.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.watch-links.destroy",
+                "description": "The link stops working at once. People already watching are cut off when their current\nplaylist expires. Revoking a link twice is harmless. A Screening's HLS link is revoked\nhere too. A Folder share link id returns 403;\nrevoke it through `DELETE /folder-share-links/{shareLink}`. Returns no content.",
+                "summary": "Revoke a watch link",
+                "tags": [
+                    "WatchLinks"
+                ],
+                "parameters": [
+                    {
+                        "name": "watchLink",
+                        "in": "path",
+                        "required": true,
+                        "description": "The watch link ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/TraceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content",
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The requested resource does not exist.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The principal may not perform this action.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication is required or failed.",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Trace-Id": {
+                                "$ref": "#/components/headers/TraceId"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A request with the same Idempotency-Key is still being processed; retry after the Retry-After delay (idempotency_conflict_in_flight). Staff took the Video down and keep it, because it may be evidence; it cannot be changed or deleted until they decide, so do not retry (conflict).",
                         "content": {
                             "application/vnd.api+json": {
                                 "schema": {
@@ -25319,7 +25319,7 @@
             },
             "CreateUploadSessionData": {
                 "type": "object",
-                "description": "Starts a multipart upload of a video file. The dashboard accepts the same body and applies\nthe same plan limits.\n\n`declared_frame_rate` and `declared_duration_seconds` are what your client read from the\nfile. They let a file that is clearly over your plan's limits be refused before you upload\nit. They never approve a file: Lakeview checks the real values after the upload.\n\nIf your Team stops at its processing allowance, Lakeview reserves the declared length plus\na margin. A longer file fails processing. Without a declaration, the upload reserves nothing.\nAt finalize, Lakeview reserves the duration you send plus a margin, up to your plan's limit.\nEngine still accepts files up to that limit.\n\n`content_hash` is the lowercase hex SHA-256 of the file, computed before the upload starts.\nIt is optional. When you send it, the Video keeps it, so an upload and an import of the same\nfile have the same hash.",
+                "description": "Starts a multipart upload of a video file. The dashboard accepts the same body and applies\nthe same plan limits.\n\nLakeview ignores `declared_frame_rate`. A faster video is processed at your plan's frame\nrate. Lakeview can refuse an upload early if `declared_duration_seconds` exceeds your\nplan's duration limit.\n\nIf your Team stops at its processing allowance, Lakeview reserves the declared length plus\na margin. A longer file fails processing. Without a declaration, the upload reserves nothing.\nAt finalize, Lakeview reserves the duration you send plus a margin, up to your plan's limit.\nEngine still accepts files up to that limit.\n\n`content_hash` is the lowercase hex SHA-256 of the file, computed before the upload starts.\nIt is optional. When you send it, the Video keeps it, so an upload and an import of the same\nfile have the same hash.",
                 "examples": [
                     {
                         "file_name": "intro.mp4",
@@ -25359,7 +25359,7 @@
                             "number",
                             "null"
                         ],
-                        "description": "The frame rate your client read from the file. Optional. It is used only to refuse a\nfile that is clearly over your Plan's limits before you upload it, and never approves a\nfile. Zero counts as not sent.",
+                        "description": "Optional. Lakeview accepts this number for compatibility and ignores it.\nA frame rate above your plan's limit does not prevent an upload.",
                         "examples": [
                             29.97
                         ],
@@ -25385,6 +25385,16 @@
                         "pattern": "^[0-9a-f]{64}$",
                         "examples": [
                             "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                        ]
+                    },
+                    "replace_video_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The Video whose Source this upload will replace. Only the change in size counts against the storage Quota.",
+                        "examples": [
+                            "01jq8z6f6b4e9hedh8zpdqvq3p"
                         ]
                     }
                 },
@@ -26421,7 +26431,7 @@
                             },
                             "skipped": {
                                 "type": "array",
-                                "description": "Videos for which Engine refused requested files on this read. Empty when no files were skipped.",
+                                "description": "Videos with requested files skipped on this read. Empty when no files were skipped.",
                                 "examples": [
                                     [
                                         {
@@ -26450,11 +26460,12 @@
                                         },
                                         "reason": {
                                             "type": "string",
-                                            "description": "Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).",
+                                            "description": "An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.",
                                             "enum": [
                                                 "video_archived",
                                                 "no_edition",
-                                                "video_deleted"
+                                                "video_deleted",
+                                                "trim_pending"
                                             ],
                                             "examples": [
                                                 "video_archived"
@@ -26606,7 +26617,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "Why it was turned down: `too_many_objects` when the library holds more files\nthan one export may list. Export per Video, or in smaller batches. Null when it\nfailed for an unexpected reason.",
+                                        "description": "Why it was turned down: `too_many_objects` when the library holds more files\nthan one export may list. Export without `renditions`, or export each Video\nby itself. Null when it failed for an unexpected reason.",
                                         "enum": [
                                             "too_many_objects",
                                             null
@@ -26883,7 +26894,7 @@
                                     },
                                     "skipped": {
                                         "type": "array",
-                                        "description": "Videos for which Engine refused requested files on this read. Empty when no files were skipped.",
+                                        "description": "Videos with requested files skipped on this read. Empty when no files were skipped.",
                                         "examples": [
                                             [
                                                 {
@@ -26912,11 +26923,12 @@
                                                 },
                                                 "reason": {
                                                     "type": "string",
-                                                    "description": "Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).",
+                                                    "description": "An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.",
                                                     "enum": [
                                                         "video_archived",
                                                         "no_edition",
-                                                        "video_deleted"
+                                                        "video_deleted",
+                                                        "trim_pending"
                                                     ],
                                                     "examples": [
                                                         "video_archived"
@@ -33193,9 +33205,10 @@
                             },
                             "purpose": {
                                 "type": "string",
-                                "description": "`video` for a new Video, or `audio_track` for an extra Audio Track on an existing\none.",
+                                "description": "`video` for a new Video, `replace_source` for a new Source on an existing Video,\nor `audio_track` for an extra Audio Track.",
                                 "enum": [
                                     "video",
+                                    "replace_source",
                                     "audio_track"
                                 ],
                                 "examples": [
@@ -33207,7 +33220,7 @@
                                     "string",
                                     "null"
                                 ],
-                                "description": "The existing Video an `audio_track` upload adds to. Null for a `video` upload.",
+                                "description": "The Video for a new Source or Audio Track. Null for a `video` upload.",
                                 "examples": [
                                     "01jh8z3v4w5x6y7z8a9b0c1d2e"
                                 ]
