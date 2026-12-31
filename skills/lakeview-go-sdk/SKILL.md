@@ -264,7 +264,7 @@ http.HandleFunc("/webhooks/lakeview", func(w http.ResponseWriter, r *http.Reques
 
 - Pass the body exactly as received, before any JSON decoding.
 - While rotating a secret, pass both the old and new one. An empty secret never matches.
-- By default, `VerifyWebhook` refuses deliveries without `Lakeview-Signature`. When the header is present, `VerifyWebhook` checks it alone. `WebhookCheck.Tolerance` defaults to 5 minutes either side of your server's clock.
+- By default, `VerifyWebhook` refuses deliveries without `Lakeview-Signature`. When the header is present, `VerifyWebhook` checks it alone and refuses the delivery when its time is more than 5 minutes from your server's clock, earlier or later (`WebhookCheck.Tolerance`).
 - Without `Lakeview-Signature`, `WebhookCheck{AllowMissingTimestamp: true}` accepts a valid `Signature` alone. Use it only until you fix a proxy that drops the header or fixtures signed with `Signature` alone. This option is deprecated and will be removed.
 - `RequireTimestamp` is deprecated and only overrides `AllowMissingTimestamp`.
 - `VerifyWebhookSignature` checks `Signature` alone and gives no replay protection.

@@ -11,7 +11,7 @@ All notable changes to this package are listed here. Releases follow [Semantic V
 
 ### Fixed
 
-- The agent guide now explains that since 0.8.0, `VerifyWebhook` refuses deliveries without `Lakeview-Signature` by default.
+- The agent guide now explains that since 0.6.0, `VerifyWebhook` refuses deliveries without `Lakeview-Signature` by default.
 
 ## [0.8.1] - 2026-12-30
 
