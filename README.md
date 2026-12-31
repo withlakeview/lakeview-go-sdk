@@ -107,6 +107,8 @@ fmt.Println(upload.Video.ID)
 
 An upload runs to its end or fails; cancel `ctx` to stop it. When it fails after its Upload Session exists, `upload.Session.ID` is set beside the error, and `Uploads.Resume` with that id sends the parts that are missing. To know the id before the first part goes up, make the session with `Uploads.CreateSession` and send the file with `Uploads.Resume`.
 
+To replace a Video's Source, set `ReplaceVideoID: lakeview.Value(videoID)` in `lakeview.UploadsCreateSessionParams` when you call `Uploads.CreateSession`. Pass the returned Upload Session's id to `Uploads.Resume` to send the file.
+
 ### Handle an error
 
 Every error from the SDK is a `*lakeview.Error`, and its `Kind` can be tested with `errors.Is`. For an error answer from the API the kind is the API's error code, also in `Code`. For a validation error, `Errors` names each field that failed.

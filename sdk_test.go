@@ -675,10 +675,10 @@ func TestEveryAPIRequestNamesTheSDKAndItsVersion(t *testing.T) {
 	if agent := r.last.Header.Get("User-Agent"); agent != "lakeview-go-sdk/"+Version {
 		t.Errorf("User-Agent is %q", agent)
 	}
-	// The changelog's newest entry is the version the code names.
-	newest := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindSubmatch(readFile(t, "CHANGELOG.md"))
+	// Unreleased changes have no version yet, so Version must match the latest release.
+	newest := regexp.MustCompile(`(?m)^## \[([0-9][^\]]*)\]`).FindSubmatch(readFile(t, "CHANGELOG.md"))
 	if newest == nil || string(newest[1]) != Version {
-		t.Errorf("CHANGELOG.md's newest entry is %q, Version is %q", newest, Version)
+		t.Errorf("CHANGELOG.md's latest release is %q, Version is %q", newest, Version)
 	}
 }
 
